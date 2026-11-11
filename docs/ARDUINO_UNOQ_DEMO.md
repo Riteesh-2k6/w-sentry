@@ -10,7 +10,7 @@
   │                       │ HTTP 8000  │   --enforce iptables --threads 4        │  │ http://<BOARD_IP>:8000 │
   │                       │───────────▶│   InferenceEngine -> hybrid_model.pt    │◀─│ (aarch64 reported)     │
   │ ping -t <BOARD_IP>    │◀── 403 ────│   Firewall -> iptables chain WSENTRY    │  └────────────────────────┘
-  │  (kernel DROP test)   │   ICMP     │   lights_loop --(Bridge RPC)──┐         │
+  │  (kernel DROP test)   │   ICMP     │   wsentry-lights app ─(Bridge RPC)┐     │
   │                       │───── X ───▶│                               │         │
   └──────────────────────┘            │ MCU Side (STM32U585): LED matrix        │
                                       │  8x13 live packet graph / DDOS BLOCKED  │
@@ -38,13 +38,23 @@ Run through this checklist 15 minutes before the presentation:
 2. **Start the Board Detector:**
    On the Arduino (via SSH or attached terminal):
    ```bash
-   bash ~/w-sentry/scripts/unoq/run_detector.sh --lights bridge
+   bash ~/w-sentry/scripts/unoq/run_detector.sh
    ```
-   *(Or in live packet mode if enabled: `bash ~/w-sentry/scripts/unoq/run_detector.sh --mode live --never-block <LAPTOP_A_IP> --lights bridge`)*.
-   Wait until `model ready` appears.
+   *(Or in live packet mode if enabled: `bash ~/w-sentry/scripts/unoq/run_detector.sh --mode live --never-block <LAPTOP_A_IP>`)*.
+   Wait until `model ready` appears. Don't add `--lights bridge`: the `wsentry-lights` app below
+   already drives the matrix and reads the button, and two button readers cancel each press.
 
 3. **Verify MCU LED Matrix & Firewall Button:**
-   - Ensure App Lab app `wsentry-lights` is running on the board.
+   - The App Lab app `wsentry-lights` drives the matrix. It is installed once, and it keeps running
+     across detector restarts. Check it with `arduino-app-cli app ps` (STATUS `running`). If it is
+     missing or stopped, (re)install it, no sudo needed:
+     ```bash
+     bash ~/w-sentry/scripts/unoq/install_lights_app.sh
+     ```
+     The app's Python runs in a container with Bridge access and polls the detector's `/api/status`
+     at the container's gateway (seen as `detector found at http://172.18.0.1:8000` in
+     `arduino-app-cli app logs ~/ArduinoApps/wsentry-lights`).
+   - If the matrix shows a static `OFF` while the detector runs, the app can't reach the detector.
    - The 8x13 LED matrix should show an animated packet histogram alternating with `ON`.
    - Pressing the pushbutton (D2 to GND) toggles the firewall to `OFF` (static text `OFF`), and pressing it again restores `ON`.
 
@@ -140,6 +150,7 @@ When presenting to judges and technical evaluators, use this precise wording:
 4. **Console or detector shows: `Address already in use`**
    - *Cause:* Previous detector instance still running in background.
    - *Fix:* On the board, run: `sudo pkill -f detector_server.py`.
-5. **Bridge RPC or LED Matrix not updating (`[lights] bridge call failed`)**
-   - *Cause:* Arduino App Lab sketch `wsentry-lights` not started.
-   - *Fix:* Open Arduino App Lab on the board, open `wsentry-lights`, and click Upload/Run. If unavailable, detector gracefully continues full defense without lights.
+5. **LED matrix stuck on `OFF`, or not updating**
+   - *Cause:* the `wsentry-lights` app isn't running (the sketch shows `OFF` when nothing has updated it for 3 s), or it can't reach the detector.
+   - *Fix:* On the board: `arduino-app-cli app ps`. If the app is missing or stopped, run `bash ~/w-sentry/scripts/unoq/install_lights_app.sh`. Then read `arduino-app-cli app logs ~/ArduinoApps/wsentry-lights` and look for `detector found at ...`. Detection and the firewall keep working without the lights.
+   - Don't fix it with `--lights bridge`: that path needs root to reach the Bridge socket, and with the app also running each button press toggles twice.
