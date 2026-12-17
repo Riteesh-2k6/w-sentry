@@ -1,0 +1,412 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+% Local XeTeX builds (Tectonic) lack IEEEtran's Times; use its clone so pages match Overleaf's pdfLaTeX.
+\usepackage{iftex}
+\ifXeTeX\usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf,
+  UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]\fi
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\hyphenation{Edge-IIoTset BiLSTM}
+
+% Starts a new, centered row of author blocks (IEEEtran centers the list only as a whole).
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}
+  \hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}
+}
+\makeatother
+
+\begin{document}
+
+\title{W-SENTRY: Within- and Cross-Dataset Evaluation of Attack-Type Detectors for Wireless and IoT Networks}
+
+\author{
+\IEEEauthorblockN{Riteesh Thiruveedhula}
+\IEEEauthorblockA{\textit{Dept. of CSE (AIML)} \\
+\textit{KG Reddy College of Eng. \& Tech.}\\
+Hyderabad, India \\
+riteesh.vnsp@gmail.com}
+\and
+\IEEEauthorblockN{Velagala Sai Tarun Reddy}
+\IEEEauthorblockA{\textit{Dept. of CSE (AIML)} \\
+\textit{KG Reddy College of Eng. \& Tech.}\\
+Hyderabad, India \\
+saitarunrdy@gmail.com}
+\and
+\IEEEauthorblockN{Mogili Vikas Goud}
+\IEEEauthorblockA{\textit{Dept. of CSE (AIML)} \\
+\textit{KG Reddy College of Eng. \& Tech.}\\
+Hyderabad, India \\
+vikasgoud@kgr.ac.in}
+\linebreakand
+\IEEEauthorblockN{Shaik Gafar}
+\IEEEauthorblockA{\textit{Dept. of CSE (AIML)} \\
+\textit{KG Reddy College of Eng. \& Tech.}\\
+Hyderabad, India \\
+shaikgafar@kgr.ac.in}
+\and
+\IEEEauthorblockN{Bapu Sreenivas}
+\IEEEauthorblockA{\textit{Associate Professor, Dept. of CSE (AIML)} \\
+\textit{KG Reddy College of Eng. \& Tech.}\\
+Hyderabad, India \\
+bapu.sreenivas@kgr.ac.in}
+}
+
+\maketitle
+
+\begin{abstract}
+W-SENTRY classifies wireless and Internet of Things (IoT) traffic into five classes (normal, jamming, spoofing, flooding, and intrusion/probe) and blocks a source when it predicts an attack with high confidence. Detectors of this kind are usually trained and tested on a single benchmark. We evaluate W-SENTRY's classifiers, Random Forest, XGBoost, and a hybrid network that combines convolutions, a bidirectional long short-term memory, and self-attention, on WSN-DS, CICIoT2023, and Edge-IIoTset. With the same features, split, and class weighting for every model and five seeds, same-dataset accuracy is 82.7\% to 99.7\%, but macro-F1 on CICIoT2023 and Edge-IIoTset is only 73.4\% to 82.9\%, and the hybrid network does not outperform the tree ensembles. Keeping seven Edge-IIoTset session fields that an audit flags as shortcuts would raise accuracy by 4.8 to 8.6 points. When one attack family is withheld from training, the tree ensembles still label at least 98.1\% of the unseen flooding traffic in CICIoT2023 and Edge-IIoTset as an attack, but in WSN-DS fewer than 1\% of unseen flooding records are predicted as an attack. In single runs across datasets, with a hand-mapped 20-slot feature schema, Random Forest accuracy falls to 0.2\% to 67.6\%, each below the share of the target's largest class; the hybrid network reaches at most 80.7\% on the classes it shares with its source. These results give no support for deploying a detector trained on one of these benchmarks on another network without data from that network.
+\end{abstract}
+
+\begin{IEEEkeywords}
+intrusion detection, cross-dataset evaluation, unseen attacks, Internet of Things, wireless sensor networks
+\end{IEEEkeywords}
+
+\section{Introduction}
+Wireless sensor networks and Internet of Things (IoT) deployments expose many resource-constrained devices to flooding, spoofing, and reconnaissance attacks. Learning-based intrusion detection systems (IDSs) for these networks often report accuracies above 95\% on standard benchmarks \cite{ferrag2020,zhukabayeva2025}. Such a score measures how well a model recognizes attacks produced by one capture process, feature extractor, and label set. A deployed detector sees a different network, which calls for careful evaluation \cite{sommer2010}.
+
+W-SENTRY is a detect-and-respond system. A classifier assigns each input one of five classes with a confidence, and a fixed policy blocks the source of a confident spoofing, flooding, or intrusion/probe prediction. Such a policy is only as good as the classifier on the traffic it actually sees. We therefore ask three questions on three public datasets that differ in network layer and measurement level, WSN-DS \cite{almomani2016}, CICIoT2023 \cite{neto2023}, and Edge-IIoTset \cite{ferrag2022}. (i) Under matched protocols and repeated runs, how do tree ensembles and a hybrid convolutional-recurrent network compare on held-out data from their own dataset, beyond accuracy? (ii) Does the detector still predict an attack for an attack family it never saw in training? (iii) How much accuracy remains when a model trained on one dataset is tested on another?
+Our contributions are:
+\begin{itemize}
+\item a five-class label mapping and a 20-slot feature schema for the three datasets, with the places where slot meanings differ (Section~\ref{sec:pipelines});
+\item a five-seed comparison of Random Forest (RF) \cite{breiman2001}, XGBoost \cite{chen2016}, and the hybrid network with identical features, splits, and class weights, reporting macro-F1, balanced accuracy, and the area under the receiver operating characteristic curve (ROC-AUC) next to accuracy, with and without Edge-IIoTset session fields;
+\item a withheld-family test showing which unseen attack families the classifiers still predict as attacks and which they call normal;
+\item transfer matrices compared with majority-class baselines, and a pooled domain adversarial result, with the protocol differences that limit both.
+\end{itemize}
+
+\section{Related Work}\label{sec:related}
+Table~\ref{tab:lit} summarizes recent single-benchmark studies of learning-based IDSs for wireless and IoT networks \cite{zhukabayeva2025,sinha2025,khan2025,terraf2026,duan2025,phalaagae2025}. Hybrid networks combining convolutional neural networks (CNNs), long short-term memory (LSTM) \cite{hochreiter1997} in bidirectional form \cite{schuster1997}, and attention \cite{vaswani2017} are common in this work, for example on wireless IoT sensor networks \cite{phalaagae2025}. Our hybrid belongs to this family; we configured it ourselves and did not reproduce that study.
+
+\begin{table*}[t]
+\caption{Recent Single-Benchmark Studies of Learning-Based IDSs for Wireless and IoT Networks}
+\label{tab:lit}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|L{3.0cm}|L{3.6cm}|L{4.6cm}|}
+\hline
+\textbf{Reference} & \textbf{Year} & \textbf{Data} & \textbf{Method} & \textbf{Scope Limitation} \\
+\hline
+Zhukabayeva et al. \cite{zhukabayeva2025} & 2025 & Real-time IoT testbed & RF, XGBoost, Isolation Forest & Single testbed; no cross-dataset test \\
+\hline
+Sinha et al. \cite{sinha2025} & 2025 & NSL-KDD, CICIDS, UNSW & CNN + RNN & Each benchmark evaluated separately \\
+\hline
+Khan et al. \cite{khan2025} & 2025 & Kitsune, 5G-NIDD & Transformer, 1D-CNN, VAE-LSTM & No 6G data exists; 5G and IoT data used as proxies \\
+\hline
+Terraf et al. \cite{terraf2026} & 2026 & Application-layer traffic features & CNN with transfer learning & Jamming attacks only \\
+\hline
+Duan \cite{duan2025} & 2025 & Wi-Fi-supported sensor network data & CNN, DNN, LSTM & Single dataset; no transfer test \\
+\hline
+Phalaagae et al. \cite{phalaagae2025} & 2025 & WSN-DS & CNN-LSTM with attention & No cross-dataset test \\
+\hline
+\multicolumn{5}{l}{RNN: recurrent neural network; DNN: deep fully connected network; VAE: variational autoencoder.}
+\end{tabular}
+\end{table*}
+
+Cross-dataset studies of network intrusion detection report large drops when a model is tested on a dataset it was not trained on \cite{dhooge2023,layeghy2022,cantone2024}, including macro-F1 losses of up to 30 points between Edge-IIoTset, CICIoT2023, and TII-SSRC-23 \cite{bilal2026} and a precision-recall area below the target's attack prevalence with CICIoT2023 as the target \cite{jin2026}. Audits of these IoT datasets find shortcuts: session identifiers such as acknowledgment numbers and checksums in Edge-IIoTset \cite{kim2026}, and CICIoT2023 scores that fall when test capture files are kept out of training \cite{aziz2026}. Withheld-family tests with confidence-based rejection exist for both IoT datasets \cite{wu2026}. Our study is thus a replication on a new dataset combination: it adds a wireless sensor network dataset, compares each transfer score with the target's majority-class share, and runs withheld-family tests on all three datasets. Sarhan et al.\ re-express datasets in a common NetFlow-based feature set \cite{sarhan2021}; our 20-slot schema is a cruder mapping by hand. The domain adversarial neural network (DANN) learns features that do not reveal their domain through a gradient reversal layer \cite{ganin2016}; it was formulated for unlabeled target data, whereas our DANN run uses labels from both domains.
+
+\section{Datasets and Label Mapping}\label{sec:data}
+WSN-DS is a simulated wireless sensor network running the low-energy adaptive clustering hierarchy (LEACH) protocol \cite{heinzelman2000} with four denial-of-service (DoS) attacks \cite{almomani2016}. CICIoT2023 contains 33 attacks in seven categories executed against 105 IoT devices \cite{neto2023}. Edge-IIoTset was captured on an IoT and industrial IoT testbed and contains 14 attacks in five categories \cite{ferrag2022}. We use two data pipelines (Section~\ref{sec:pipelines}), whose inputs Table~\ref{tab:data} lists. The CICIoT2023 and WSN-DS copies come from Kaggle listings that are not under the original authors' names, and we did not verify them against the original releases.
+
+\begin{table}[t]
+\caption{Data Used by Each Pipeline}
+\label{tab:data}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|l|L{2.75cm}|L{2.05cm}|c|}
+\hline
+\textbf{Dataset} & \textbf{Pipeline A: Rows (Features)} & \textbf{Pipeline B: Rows} & \textbf{Largest Class} \\
+\hline
+WSN-DS & 374{,}661, all (16) & 374{,}661, all & 90.8 / 90.8\% \\
+\hline
+CICIoT2023 & 300{,}000 of the official CSV export, parts 0--9 (45) & $\approx$200{,}000 of a 1.05M-row copy & 95.8 / 95.8\% \\
+\hline
+Edge-IIoTset & 157{,}800, ``ML'' file (34) & $\approx$200{,}000 of the ``DNN'' file$^{\mathrm{a}}$ & 52.5 / 72.8\% \\
+\hline
+\multicolumn{4}{p{8.2cm}}{Samples are class-stratified. Largest class: its share of the Pipeline A / Pipeline B baseline test set. $^{\mathrm{a}}$The native-track models of Pipeline B read the ``ML'' file. Pipeline B counts are those of its RF and XGBoost runs; its hybrid and DANN runs did not save test-set sizes.}
+\end{tabular}
+\end{table}
+
+We map raw labels to five classes and discard records whose label is not mapped. \textbf{0~Normal:} legitimate traffic in all three datasets. \textbf{1~Jamming:} WSN-DS time-division multiple access (TDMA) scheduling attacks only. \textbf{2~Spoofing:} WSN-DS blackhole and grayhole; CICIoT2023 address resolution protocol (ARP) and domain name system (DNS) spoofing; Edge-IIoTset man-in-the-middle (MITM). \textbf{3~Flooding:} WSN-DS flooding; 19 CICIoT2023 distributed DoS (DDoS), DoS, and Mirai flood labels; Edge-IIoTset UDP, ICMP, TCP, and HTTP DDoS. \textbf{4~Intrusion/Probe:} 12 CICIoT2023 labels (reconnaissance, vulnerability scan, web attacks, brute force, backdoor, uploading) and 9 Edge-IIoTset labels (scanning, fingerprinting, injection, cross-site scripting (XSS), password, uploading, backdoor, ransomware). We built this taxonomy by judgment and did not validate it. Class~2 groups routing misbehavior in WSN-DS with ARP, DNS, and MITM spoofing elsewhere, which are different mechanisms observed through different features. We say \emph{class} for these five classes and \emph{family} for an attack category of one dataset (Section~\ref{sec:protocol}).
+
+\section{W-SENTRY and Evaluation Methods}\label{sec:methods}
+\subsection{Detection and Response}
+Fig.~\ref{fig:pipeline} shows the system. The classifier outputs a class and a confidence, its largest class probability; the hybrid network's probabilities are temperature-scaled \cite{guo2017}. If the class is spoofing, flooding, or intrusion/probe and the confidence is at least 0.85, W-SENTRY blocks the source address for 45~s; a jamming prediction only raises an alert, because a firewall cannot stop radio jamming. A reference implementation applies this policy in real time to the outputs of a saved hybrid network. We do not evaluate the response, its latency, or live traffic.
+
+\begin{figure}[t]
+\centering
+\footnotesize
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=1pt, align=center, inner sep=2.5pt, minimum height=0.5cm},
+  wide/.style={box, text width=7.7cm},
+  half/.style={box, text width=3.65cm},
+  arr/.style={-{Stealth[length=3.5pt]}},
+  node distance=0.22cm]
+\node[box, text width=2.25cm] (c) {CICIoT2023};
+\node[box, text width=2.25cm, left=0.25cm of c] (w) {WSN-DS};
+\node[box, text width=2.25cm, right=0.25cm of c] (e) {Edge-IIoTset};
+\node[wide, below=of c] (lab) {Label mapping to five classes; unmapped labels dropped};
+\node[wide, below=of lab] (feat) {Pipeline A: all numeric columns of each dataset\\ Pipeline B: 20-slot schema (Table~\ref{tab:slots}) or native fields};
+\node[wide, below=of feat] (pre) {Signed logarithm \eqref{eq:log}, clip to $[-50,50]$; stratified 70/10/20 split; robust scaler fit on the training split};
+\node[half, below=0.32cm of pre.south west, anchor=north west] (rows) {Single rows\\[1pt] \textbf{RF, XGBoost}};
+\node[half, below=0.32cm of pre.south east, anchor=north east] (win) {Windows of five shuffled rows\\[1pt] \textbf{Hybrid, DANN}};
+\node[wide, below=1.45cm of pre] (out) {Class and confidence (temperature-scaled for the hybrid network)};
+\node[wide, below=of out] (resp) {Response (not evaluated): spoofing, flooding, or intrusion/probe with confidence $\ge 0.85$ $\rightarrow$ block source for 45~s; jamming $\rightarrow$ alert only};
+\foreach \s in {w,c,e} \draw[arr] (\s.south) -- (\s.south |- lab.north);
+\draw[arr] (lab) -- (feat);
+\draw[arr] (feat) -- (pre);
+\draw[arr] (rows.north |- pre.south) -- (rows.north);
+\draw[arr] (win.north |- pre.south) -- (win.north);
+\draw[arr] (rows.south) -- (rows.south |- out.north);
+\draw[arr] (win.south) -- (win.south |- out.north);
+\draw[arr] (out) -- (resp);
+\end{tikzpicture}
+\caption{W-SENTRY pipeline. Both pipelines share the preprocessing stages. Each dataset gets its own robust scaler.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Feature Pipelines}\label{sec:pipelines}
+\emph{Pipeline A} (Experiments 1 and 2) uses every numeric column of a dataset except identifiers, capture-time fields, and label copies. It drops the node and cluster-head identifiers of WSN-DS; \texttt{IAT} in CICIoT2023, which in this export holds the absolute capture time at every 20th packet; and in Edge-IIoTset \texttt{Attack\_label}, \texttt{icmp.transmit\_timestamp}, \texttt{udp.stream}, and seven session fields that an audit names as shortcuts \cite{kim2026}: the TCP sequence, acknowledgment (two forms), and checksum, the ICMP checksum and sequence, and the Modbus transaction identifier. It keeps the WSN-DS simulation time \texttt{Time}; dropping it lowers RF macro-F1 from 97.67\% to 97.27\% for seed 0. Each value passes through a signed logarithm,
+\begin{equation}
+\tilde{x} = \operatorname{sign}(x)\,\log\!\bigl(1+|x|\bigr),
+\label{eq:log}
+\end{equation}
+and is clipped to $[-50,50]$. Some raw Edge-IIoTset values, such as \texttt{dns.qry.name}, reach $2.9\times10^{6}$. Both steps act on single values, so applying them before the split leaks nothing. A robust scaler is then fit on the training partition. Every model is trained with class weights $w_c=\min\{5,\max\{0.5,\,N/(C\,n_c)\}\}$, where $n_c$ is the number of training samples of class $c$, $N$ their total, and $C$ the number of classes; there is no oversampling.
+
+\emph{Pipeline B} (Experiments 3 and 4 and the calibration results) is an earlier pipeline built for transfer. Its \emph{behavioral track} defines 20 named slots (volume, rate, send/receive ratio, acknowledgment ratio, and so on) and fills each with a hand-written expression over each dataset's own columns. Only the slot names are shared: as Table~\ref{tab:slots} shows, the ``energy'' slot holds expended energy in WSN-DS, total packet size in CICIoT2023, and a UDP stream index in Edge-IIoTset. Its \emph{native track} uses the same 20 columns for WSN-DS and CICIoT2023 and 35 raw protocol fields for Edge-IIoTset. Pipeline B applies the same transform and scaler, but its RF and XGBoost runs oversample the training partition with the synthetic minority oversampling technique (SMOTE) \cite{chawla2002} instead of using class weights, and its windows drop the first four rows of each partition instead of padding them. Unlike Pipeline A, Pipeline B keeps capture-time and capture-order fields: WSN-DS \texttt{Time} and CICIoT2023 \texttt{IAT} fill its timing slot, Edge-IIoTset \texttt{udp.stream} fills its energy slot and is a native field, and its Edge-IIoTset variability, burst, and anomaly slots are built from TCP and ICMP session fields that Pipeline A drops. Its same-dataset scores may therefore be inflated. In short, Experiments 1 and 2 are five-seed runs of our current code, while Experiments 3 and 4 and the calibration results are single runs of earlier scripts.
+
+\begin{table*}[t]
+\caption{Examples of Behavioral Slot Definitions in Pipeline B; Only the Slot Names Are Shared}
+\label{tab:slots}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{|l|l|l|l|}
+\hline
+\textbf{Slot} & \textbf{WSN-DS} & \textbf{CICIoT2023} & \textbf{Edge-IIoTset} \\
+\hline
+volume & \texttt{DATA\_S} + \texttt{DATA\_R} & \texttt{Tot sum} & \texttt{tcp.len} + \texttt{mqtt.len} \\
+\hline
+ack ratio & \texttt{ADV\_R} / (\texttt{ADV\_S} + 1) & \texttt{ack\_count} / \texttt{Number} & \texttt{tcp.flags.ack} \\
+\hline
+energy & \texttt{Expaned Energy} & \texttt{Tot size} & \texttt{udp.stream} \\
+\hline
+port entropy & \texttt{Rank} / (max \texttt{Rank} + 1) & \texttt{Covariance} & $|$\texttt{tcp.srcport} $-$ \texttt{tcp.dstport}$|$ / (sum + 1) \\
+\hline
+mqtt activity & constant 0 & \texttt{DNS} + \texttt{DHCP} + \texttt{ARP} & \texttt{mqtt.len} + \texttt{mqtt.ver} \\
+\hline
+\multicolumn{4}{l}{Column names and spellings follow the datasets.}
+\end{tabular}
+\end{table*}
+
+\subsection{Models}\label{sec:models}
+\subsubsection{Tree ensembles} RF uses 100 trees of the scikit-learn implementation \cite{pedregosa2011} with default settings otherwise. XGBoost uses 100 trees, maximum depth 6, learning rate 0.1, and the multiclass probability objective (\texttt{multi:softprob}).
+
+\subsubsection{Hybrid network} Each row becomes a window of $T=5$ rows ending at it (zero-padded at the start in Pipeline A). Two one-dimensional convolutions over the window (kernel 3, 32 then 64 channels, batch normalization, rectified linear units (ReLU), dropout 0.2) feed a two-layer bidirectional LSTM with 128 units per direction and dropout 0.3 between layers. A single-head self-attention layer \cite{vaswani2017}, $\operatorname{softmax}(QK^{\top}/\sqrt{256})\,V$, follows, then an average over the five steps and a head $256\to128\to C$ (ReLU, dropout 0.3). Training uses AdamW \cite{loshchilov2019} (learning rate $10^{-3}$, weight decay $10^{-4}$), batch size 256, and at most 20 epochs; the learning rate halves after four consecutive epochs without validation improvement, and early stopping has patience 7 on validation loss. The split shuffles rows before windows are cut, so a window holds five unrelated records rather than consecutive packets, and our results say nothing about temporal modeling.
+
+\subsubsection{DANN} DANN \cite{ganin2016} reuses the hybrid encoder $G_f$, whose 256-dimensional output feeds a threat head $G_y$ and, through a gradient reversal layer $R_\alpha$, a domain head $G_d$ ($256\to128\to2$). $R_\alpha$ is the identity in the forward pass and multiplies the gradient by $-\alpha$ in the backward pass. Training minimizes
+\begin{equation}
+\mathcal{L}=\mathcal{L}_y\bigl(G_y(G_f(\mathbf{x})),y\bigr)+\lambda\,\mathcal{L}_d\bigl(G_d(R_\alpha(G_f(\mathbf{x}))),d\bigr),
+\end{equation}
+with $\lambda=0.1$, a class-weighted threat loss, and $\alpha(p)=2/(1+e^{-5p})-1$, where $p$ is the fraction of adversarial epochs completed. It runs eight threat-only epochs, then up to 25 adversarial epochs. Early stopping (patience 7) monitors a validation loss that includes the domain term in both phases, so the kept checkpoint may come from the threat-only phase; the training history was not saved.
+
+\subsection{Experiments}\label{sec:protocol}
+\emph{Experiment 1, same dataset (Pipeline A):} each model is trained on a dataset's training partition and scored on its test partition, for seeds 0--4. The seed sets the split and the model initialization; the sampled subset is fixed. We report accuracy, macro-F1, balanced accuracy (mean per-class recall), macro one-vs-rest ROC-AUC, and the false alarm rate (FAR), the share of normal test rows predicted as any attack.
+
+\emph{Experiment 2, withheld family (Pipeline A):} for each attack family (the four WSN-DS attacks, the seven CICIoT2023 categories, and the five Edge-IIoTset categories), we remove the family from the training and validation partitions and keep it in the test partition. For some families, such as WSN-DS flooding or CICIoT2023 spoofing, this removes their whole class from training. The unknown score is $1-\max_c p_c$ \cite{hendrycks2017}. We report its ROC-AUC for separating the withheld family's test rows from the known test rows, the share of withheld rows it detects at the threshold that flags 5\% of known test rows, and the share of withheld rows predicted as any attack class regardless of confidence, which is the most the response policy could act on. We ran RF and XGBoost, five seeds each.
+
+\emph{Experiment 3, transfer (Pipeline B, behavioral track):} a model trained on a source dataset is scored on a target's test partition for all nine pairs, with the target scaled by its own scaler. RF is scored on the full target test set, so target classes the source never had count as errors. For the hybrid network, the target test set is first restricted to classes present in the source. The two protocols differ, so their accuracies should not be differenced. Each configuration ran once.
+
+\emph{Experiment 4, pooled DANN (Pipeline B, behavioral track):} DANN is trained on the pooled training partitions of CICIoT2023 and Edge-IIoTset with threat labels from both, and scored on each dataset's own test partition, once. No domain is held out.
+
+\section{Results}\label{sec:results}
+\subsection{Same Dataset (Experiment 1)}
+Accuracy is at least 82.67\% for every model and dataset (Table~\ref{tab:step0}), but on CICIoT2023 and Edge-IIoTset macro-F1 is 73.4\% to 82.9\% and balanced accuracy 72.2\% to 81.6\%. On CICIoT2023, flooding makes up 95.8\% of the test set, and spoofing and intrusion/probe have the lowest per-class F1 for every model (61\% to 74\%, averaged over seeds). On Edge-IIoTset, all three models have the same mean recall, 31.9\%, on the spoofing (MITM) test rows, which points to the data rather than to any one model. ROC-AUC is at least 95.1\% everywhere, so the class scores rank samples well even where the predicted labels miss minority classes. With the seven Edge-IIoTset session fields kept, accuracy is 4.8 to 8.6 points higher, macro-F1 4.1 to 7.3 points higher, and FAR 0.56\% to 1.30\% instead of 3.68\% to 7.15\%, so session identifiers carry much of the separation of normal traffic in that dataset.
+
+\begin{table}[t]
+\caption{Same-Dataset Results, Matched Protocols, Five Seeds (\%)}
+\label{tab:step0}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Bal. Acc.} & \textbf{ROC-AUC} & \textbf{FAR} \\
+\hline
+\multicolumn{6}{|l|}{\textit{WSN-DS} (74{,}933 test rows; largest class 90.8\%)} \\
+\hline
+RF & 99.71$_{\pm 0.01}$ & 97.73$_{\pm 0.07}$ & 98.14$_{\pm 0.19}$ & 99.52$_{\pm 0.10}$ & 0.18$_{\pm 0.02}$ \\
+XGBoost & 99.63$_{\pm 0.02}$ & 97.41$_{\pm 0.05}$ & 98.23$_{\pm 0.18}$ & 99.74$_{\pm 0.03}$ & 0.27$_{\pm 0.02}$ \\
+Hybrid & 99.60$_{\pm 0.01}$ & 97.18$_{\pm 0.04}$ & 98.18$_{\pm 0.22}$ & 99.52$_{\pm 0.05}$ & 0.30$_{\pm 0.02}$ \\
+\hline
+\multicolumn{6}{|l|}{\textit{CICIoT2023} (60{,}000 test rows; largest class 95.8\%)} \\
+\hline
+RF & 99.10$_{\pm 0.02}$ & 82.16$_{\pm 0.45}$ & 81.37$_{\pm 0.43}$ & 99.70$_{\pm 0.07}$ & 6.81$_{\pm 0.41}$ \\
+XGBoost & 99.19$_{\pm 0.02}$ & 82.85$_{\pm 0.62}$ & 81.60$_{\pm 0.68}$ & 99.83$_{\pm 0.01}$ & 6.43$_{\pm 0.53}$ \\
+Hybrid & 98.73$_{\pm 0.04}$ & 76.78$_{\pm 0.67}$ & 77.02$_{\pm 1.05}$ & 99.69$_{\pm 0.02}$ & 8.01$_{\pm 1.57}$ \\
+\hline
+\multicolumn{6}{|l|}{\textit{Edge-IIoTset} (31{,}560 test rows; largest class 52.5\%)} \\
+\hline
+RF & 89.36$_{\pm 0.13}$ & 79.18$_{\pm 0.52}$ & 75.64$_{\pm 0.49}$ & 95.97$_{\pm 0.10}$ & 7.15$_{\pm 0.46}$ \\
+XGBoost & 90.19$_{\pm 0.19}$ & 79.74$_{\pm 0.53}$ & 76.23$_{\pm 0.46}$ & 96.56$_{\pm 0.05}$ & 3.68$_{\pm 0.39}$ \\
+Hybrid & 82.67$_{\pm 0.42}$ & 73.43$_{\pm 0.52}$ & 72.23$_{\pm 0.41}$ & 95.08$_{\pm 0.11}$ & 5.63$_{\pm 2.07}$ \\
+\hline
+\multicolumn{6}{p{8.1cm}}{Mean over seeds 0--4, sample standard deviation as subscript. All models share features, split, transform, and class weights (Pipeline A).}
+\end{tabular}
+\end{table}
+
+The hybrid network scores below both tree ensembles in accuracy and macro-F1 on all three datasets: by 0.03 to 0.11 points of accuracy on WSN-DS, and by 5.4 to 6.1 points of macro-F1 on CICIoT2023 and 5.7 to 6.3 on Edge-IIoTset. It has the highest FAR on CICIoT2023 (8.01\% against 6.43\% to 6.81\%), and XGBoost has the lowest on Edge-IIoTset (3.68\% against 5.63\% and 7.15\%). Apart from that FAR, RF and XGBoost differ by less than one point on every metric.
+
+\subsection{Withheld Attack Family (Experiment 2)}
+Table~\ref{tab:unknown} shows two behaviors. In CICIoT2023, one of the two signals catches at least 99\% of every withheld family's rows for RF. The three flooding families are predicted as an attack ($\ge$99.8\%), although the unknown score barely separates DDoS and DoS from known traffic (ROC-AUC 0.60 and 0.56). The four other families are separated well by the unknown score (ROC-AUC 0.99, detection $\ge$0.99), but only 25\% to 65\% of their rows are predicted as an attack; the rest are called normal. In Edge-IIoTset, 71\% to 98\% of withheld rows are still predicted as an attack (86\% to 100\% for XGBoost), while the unknown score detects at most 13\% (ROC-AUC 0.50 to 0.83). In WSN-DS, withheld flooding is almost entirely missed: 0.2\% (RF) and 0.7\% (XGBoost) of its rows are predicted as an attack, and the unknown score detects 24\% (RF). Withholding Edge-IIoTset DDoS also empties its class, yet those rows are still predicted as an attack, so an empty class alone does not explain the WSN-DS result. XGBoost's ROC-AUC is below RF's for 12 of the 16 families.
+
+\begin{table}[t]
+\caption{Withheld Attack Family: Unknown-Score ROC-AUC, Detection When 5\% of Known Rows Are Flagged, and Share Predicted as an Attack}
+\label{tab:unknown}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+ & \multicolumn{3}{c|}{\textbf{RF}} & \multicolumn{2}{c|}{\textbf{XGBoost}} \\
+\cline{2-6}
+\textbf{Withheld Family} & \textbf{ROC-AUC} & \textbf{Detected} & \textbf{Attack} & \textbf{ROC-AUC} & \textbf{Attack} \\
+\hline
+\multicolumn{6}{|l|}{\textit{WSN-DS}} \\
+\hline
+Blackhole & 0.72 & 0.40 & 0.84 & 0.47 & 0.92 \\
+Flooding & 0.74 & 0.24 & 0.00 & 0.56 & 0.01 \\
+Grayhole & 0.91 & 0.72 & 0.40 & 0.45 & 0.40 \\
+TDMA & 0.96 & 0.93 & 0.46 & 0.94 & 0.48 \\
+\hline
+\multicolumn{6}{|l|}{\textit{CICIoT2023}} \\
+\hline
+Brute force & 0.99 & 1.00 & 0.49 & 0.99 & 0.53 \\
+DDoS & 0.60 & 0.03 & 1.00 & 0.56 & 1.00 \\
+DoS & 0.56 & 0.13 & 1.00 & 0.65 & 1.00 \\
+Mirai & 0.97 & 0.99 & 1.00 & 0.92 & 1.00 \\
+Reconnaissance & 0.99 & 0.99 & 0.53 & 0.99 & 0.58 \\
+Spoofing & 0.99 & 0.99 & 0.25 & 0.99 & 0.22 \\
+Web-based & 0.99 & 1.00 & 0.65 & 0.99 & 0.70 \\
+\hline
+\multicolumn{6}{|l|}{\textit{Edge-IIoTset}} \\
+\hline
+DDoS & 0.83 & 0.03 & 0.98 & 0.74 & 0.98 \\
+Injection & 0.60 & 0.07 & 0.89 & 0.65 & 0.86 \\
+MITM & 0.73 & 0.03 & 0.71 & 0.53 & 1.00 \\
+Malware & 0.50 & 0.13 & 0.91 & 0.59 & 0.89 \\
+Scanning & 0.66 & 0.07 & 0.98 & 0.57 & 0.97 \\
+\hline
+\multicolumn{6}{p{8.1cm}}{Mean over five seeds (Pipeline A). Detected: share of withheld rows above the unknown-score threshold that flags 5\% of known test rows. Attack: share of withheld rows predicted as any attack class. Standard deviations across seeds reach 0.10.}
+\end{tabular}
+\end{table}
+
+\begin{table*}[t]
+\caption{Cross-Dataset Transfer Accuracy (\%), Single Run (Pipeline B): Rows Are Training Datasets, Columns Are Test Datasets}
+\label{tab:transfer}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{minipage}[t]{0.47\textwidth}
+\centering
+\textbf{(a) Random Forest, full target test set}\\[2pt]
+\begin{tabular}{|l|c|c|c|}
+\hline
+ & \textbf{WSN-DS} & \textbf{CICIoT2023} & \textbf{Edge-IIoTset} \\
+\hline
+WSN-DS & \textbf{99.60} & 0.18 & 11.94 \\
+\hline
+CICIoT2023 & 1.26 & \textbf{99.42} & 26.30 \\
+\hline
+Edge-IIoTset & 1.90 & 67.64 & \textbf{92.06} \\
+\hline
+Largest class & 90.8 & 95.8 & 72.8 \\
+\hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}
+\centering
+\textbf{(b) Hybrid, target restricted to source classes}\\[2pt]
+\begin{tabular}{|l|c|c|c|}
+\hline
+ & \textbf{WSN-DS} & \textbf{CICIoT2023} & \textbf{Edge-IIoTset} \\
+\hline
+WSN-DS & \textbf{97.79} & 0.30 & 80.70 \\
+\hline
+CICIoT2023 & 0.99 & \textbf{97.79} & 15.40 \\
+\hline
+Edge-IIoTset & 26.96 & 61.77 & \textbf{97.42} \\
+\hline
+\end{tabular}
+\end{minipage}
+
+\vspace{3pt}
+\parbox{0.96\textwidth}{\footnotesize Bold entries are same-dataset results. ``Largest class'' is the largest class's share of the column dataset's RF test set. The panels differ in class handling and training (Section~\ref{sec:protocol}) and are not directly comparable. The compositions of the restricted sets in (b) were not saved; its two 97.79 entries come from separate models and agree to the two saved decimals.}
+\end{table*}
+
+\subsection{Cross-Dataset Transfer (Experiment 3)}
+Off the diagonal of Table~\ref{tab:transfer}, RF accuracy ranges from 0.18\% to 67.64\% and hybrid accuracy from 0.30\% to 80.70\%. Between WSN-DS and CICIoT2023 both models score below 2\% in either direction. Every off-diagonal RF accuracy is below the share of the target's largest class, so a model that always predicted that class would score higher. The hybrid scores use restricted targets: a model trained on WSN-DS is tested only on classes 0, 2, and 3; tests on WSN-DS leave out class~1; and pairs between CICIoT2023 and Edge-IIoTset need no restriction. In the RF baseline split of Edge-IIoTset, normal traffic makes up 82.6\% of the rows in classes 0, 2, and 3. If the hybrid's restricted set has a similar mix, its 80.70\% from WSN-DS to Edge-IIoTset is below what always predicting normal would score.
+
+\subsection{Pooled Adversarial Training and Calibration}
+DANN reaches 96.50\% accuracy on CICIoT2023 and 96.29\% on Edge-IIoTset (weighted F1 96.03\% and 96.32\%), 1.29 and 1.13 points below the per-dataset behavioral hybrid models on the diagonal of Table~\ref{tab:transfer}(b), which use the same features and files. This is not a transfer result, the capture-time fields of Pipeline B may inflate both sides of the comparison, and without a pooled control that omits gradient reversal we cannot tell whether the adversarial term contributed.
+
+The temperatures fitted for the native-track hybrid models of Pipeline B are 1.040 (WSN-DS), 1.495 (CICIoT2023), and 1.077 (Edge-IIoTset). Temperature scaling raised the expected calibration error (15 bins) on all three, from 1.70\% to 1.86\%, 0.23\% to 0.43\%, and 1.78\% to 2.04\%. The CICIoT2023 temperature is close to the optimizer's starting value of 1.5, so incomplete optimization cannot be ruled out.
+
+\section{Discussion and Limitations}\label{sec:discussion}
+\emph{Transfer.} No transfer result here supports moving a trained detector to another network: every RF transfer score is below a constant prediction, and the best hybrid score may be too. Experiment 3 also cannot separate genuine distribution shift from slots and classes that mean different things (Table~\ref{tab:slots}) or are missing on one side.
+
+\emph{Unseen families and the response.} The response policy acts only on predicted attacks. For RF and XGBoost, it could act on nearly all unseen flooding in CICIoT2023 and Edge-IIoTset, on 22\% to 70\% of the rows of unseen non-flood families in CICIoT2023, and on almost none of the unseen flooding in WSN-DS. In CICIoT2023 the unknown score detects at least 99\% of those four non-flood families, which suggests adding it as a second trigger, at the cost of flagging 5\% of known traffic. We did not test whether the hybrid network, which the reference implementation uses, behaves the same. Because the policy thresholds confidence at 0.85, calibration matters, and temperature scaling did not reduce the calibration error of the hybrid networks.
+
+\emph{Accuracy under imbalance.} With 95.8\% flooding in CICIoT2023, accuracy says little about the other classes; we recommend reporting macro-F1 and balanced accuracy with the majority-class share.
+
+\emph{Limitations.} Pipeline B results come from single runs of earlier scripts that the current code does not reproduce unchanged; they do not record the model-initialization seed or the Edge-IIoTset baseline schema (the 39{,}999-row test set implies the ``DNN'' file), and its native and behavioral Edge-IIoTset runs read different files. Scaling each target with its own scaler assumes unlabeled target data that a deployed detector may lack. DANN has no pooled control, held-out-domain test, or record of domain-classifier accuracy. In Pipeline A, CICIoT2023 is a 300{,}000-row sample of ten export parts, and the hybrid network was not run in Experiment 2. All splits are random by row; holding out whole capture files lowers CICIoT2023 macro-F1 from 0.803 to 0.720 in \cite{aziz2026}, so our same-dataset scores are likely optimistic. Windows come from shuffled rows, the taxonomy is unvalidated, and no live wireless or IoT traffic was used.
+
+\section{Conclusion}\label{sec:conclusion}
+On WSN-DS, CICIoT2023, and Edge-IIoTset, W-SENTRY's classifiers reach 82.7\% to 99.7\% same-dataset accuracy under matched protocols, but macro-F1 falls to 73.4\% to 82.9\% on the two IoT datasets, and the hybrid network does not beat RF or XGBoost. Unseen flooding is still predicted as an attack in the two IoT datasets but not in WSN-DS, and RF calls the four unseen non-flood families in CICIoT2023 normal 35\% to 75\% of the time. In single runs across datasets, RF scores below a constant prediction for every pair. A same-dataset accuracy is therefore not sufficient evidence that a detector will work on another network. Future work should use capture-disjoint splits, score every model under one transfer protocol, test adaptation on a held-out domain, and evaluate the response on live traffic.
+
+\begin{thebibliography}{00}
+\bibitem{ferrag2020} M. A. Ferrag, L. Maglaras, S. Moschoyiannis, and H. Janicke, ``Deep learning for cyber security intrusion detection: Approaches, datasets, and comparative study,'' \emph{J. Inf. Secur. Appl.}, vol. 50, Art. no. 102419, 2020.
+\bibitem{zhukabayeva2025} T. Zhukabayeva, Z. Ahmad, A. Adamova, N. Karabayev, Y. Mardenov, and D. Satybaldina, ``Penetration testing and machine learning-driven cybersecurity framework for IoT and smart city wireless networks,'' \emph{IEEE Access}, vol. 13, pp. 86144--86166, 2025, doi: 10.1109/ACCESS.2025.3569965.
+\bibitem{sommer2010} R. Sommer and V. Paxson, ``Outside the closed world: On using machine learning for network intrusion detection,'' in \emph{Proc. IEEE Symp. Secur. Privacy}, Oakland, CA, USA, 2010, pp. 305--316.
+\bibitem{almomani2016} I. Almomani, B. Al-Kasasbeh, and M. Al-Akhras, ``WSN-DS: A dataset for intrusion detection systems in wireless sensor networks,'' \emph{J. Sensors}, vol. 2016, Art. no. 4731953, 2016, doi: 10.1155/2016/4731953.
+\bibitem{neto2023} E. C. P. Neto, S. Dadkhah, R. Ferreira, A. Zohourian, R. Lu, and A. A. Ghorbani, ``CICIoT2023: A real-time dataset and benchmark for large-scale attacks in IoT environment,'' \emph{Sensors}, vol. 23, no. 13, Art. no. 5941, 2023, doi: 10.3390/s23135941.
+\bibitem{ferrag2022} M. A. Ferrag, O. Friha, D. Hamouda, L. Maglaras, and H. Janicke, ``Edge-IIoTset: A new comprehensive realistic cyber security dataset of IoT and IIoT applications for centralized and federated learning,'' \emph{IEEE Access}, vol. 10, pp. 40281--40306, 2022, doi: 10.1109/ACCESS.2022.3165809.
+\bibitem{breiman2001} L. Breiman, ``Random forests,'' \emph{Mach. Learn.}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{chen2016} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discov. Data Mining}, San Francisco, CA, USA, 2016, pp. 785--794.
+\bibitem{sinha2025} P. Sinha, D. Sahu, and S. Prakash, ``An efficient data driven framework for intrusion detection in wireless sensor networks using deep learning,'' \emph{Sci. Rep.}, vol. 15, Art. no. 34046, 2025, doi: 10.1038/s41598-025-12867-x.
+\bibitem{khan2025} W. Khan \emph{et al.}, ``Enhancing security in 6G-enabled wireless sensor networks for smart cities: A multi-deep learning intrusion detection approach,'' \emph{Front. Sustain. Cities}, vol. 7, Art. no. 1580006, 2025, doi: 10.3389/frsc.2025.1580006.
+\bibitem{terraf2026} Y. Terraf, Y. Iraqi, A. Al-Dweik, B. Pandey, and D. Giacalone, ``Jamming detection at the application layer using deep learning: A transfer learning approach,'' \emph{IEEE Open J. Commun. Soc.}, vol. 7, pp. 7302--7318, 2026, doi: 10.1109/OJCOMS.2026.3707737.
+\bibitem{duan2025} K. Duan, ``Enhancing cybersecurity: Network intrusion detection with hybrid machine learning and deep learning approaches,'' \emph{Int. J. Inf. Commun. Technol.}, vol. 26, no. 22, pp. 106--124, 2025, doi: 10.1504/IJICT.2025.10071739.
+\bibitem{phalaagae2025} P. N. Phalaagae, A. M. Zungeru, A. Yahya, B. Sigweni, and R. Selvaraj, ``A hybrid CNN-LSTM model with attention mechanism for improved intrusion detection in wireless IoT sensor networks,'' \emph{IEEE Access}, vol. 13, pp. 57322--57341, 2025, doi: 10.1109/ACCESS.2025.3555861.
+\bibitem{hochreiter1997} S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \emph{Neural Comput.}, vol. 9, no. 8, pp. 1735--1780, 1997.
+\bibitem{schuster1997} M. Schuster and K. K. Paliwal, ``Bidirectional recurrent neural networks,'' \emph{IEEE Trans. Signal Process.}, vol. 45, no. 11, pp. 2673--2681, Nov. 1997.
+\bibitem{vaswani2017} A. Vaswani \emph{et al.}, ``Attention is all you need,'' in \emph{Proc. Adv. Neural Inf. Process. Syst.}, vol. 30, 2017, pp. 5998--6008.
+\bibitem{dhooge2023} L. D'hooge, M. Verkerken, T. Wauters, F. De Turck, and B. Volckaert, ``Investigating generalized performance of data-constrained supervised machine learning models on novel, related samples in intrusion detection,'' \emph{Sensors}, vol. 23, no. 4, Art. no. 1846, 2023, doi: 10.3390/s23041846.
+\bibitem{layeghy2022} S. Layeghy and M. Portmann, ``On generalisability of machine learning-based network intrusion detection systems,'' 2022, arXiv:2205.04112.
+\bibitem{cantone2024} M. Cantone, C. Marrocco, and A. Bria, ``Machine learning in network intrusion detection: A cross-dataset generalization study,'' \emph{IEEE Access}, vol. 12, pp. 144489--144508, 2024, doi: 10.1109/ACCESS.2024.3472907.
+\bibitem{bilal2026} M. A. Bilal, I. U. Islam, S. Idrees, M. Qasim, M. J. Khan, and J. Khan, ``Dataset-centric evaluation of federated intrusion detection models in IoT networks,'' \emph{Sci. Rep.}, vol. 16, Art. no. 2683, 2026, doi: 10.1038/s41598-025-32567-w.
+\bibitem{jin2026} H. Jin and H. Lee, ``Benchmark-shift-aware intrusion detection for evolving network traffic: Cross-dataset generalization, calibrated alerting, and score-orientation diagnostics,'' \emph{Electronics}, vol. 15, no. 17, Art. no. 3761, 2026, doi: 10.3390/electronics15173761.
+\bibitem{kim2026} H. M. Kim, ``Beyond shortcuts: A leakage-aware audit and benchmark of intrusion detectors for smart-factory IIoT gateways,'' unpublished, 2026. [Online]. Available: \url{https://github.com/homyungkim/leakage-aware-iiot-ids}
+\bibitem{aziz2026} B. Aziz, E. H. Makiyah, and U. Oragwu, ``Leakage-controlled attack classification with cyber kill chain stage mapping for IoT devices in SOHO environments,'' \emph{Electronics}, vol. 15, no. 22, Art. no. 5421, 2026, doi: 10.3390/electronics15225421.
+\bibitem{wu2026} X. Wu, P. Wang, Y. Song, and X. Wang, ``OpenTriIDS: Confidence-guided open-set intrusion triage for unknown attack detection in IoT devices,'' \emph{Sensors}, vol. 26, no. 20, Art. no. 6369, 2026, doi: 10.3390/s26206369.
+\bibitem{sarhan2021} M. Sarhan, S. Layeghy, N. Moustafa, and M. Portmann, ``NetFlow datasets for machine learning-based network intrusion detection systems,'' in \emph{Proc. Big Data Technol. Appl. (BDTA/WiCON 2020)}, LNICST, vol. 371. Cham, Switzerland: Springer, 2021, pp. 117--135, doi: 10.1007/978-3-030-72802-1\_9.
+\bibitem{ganin2016} Y. Ganin \emph{et al.}, ``Domain-adversarial training of neural networks,'' \emph{J. Mach. Learn. Res.}, vol. 17, no. 59, pp. 1--35, 2016.
+\bibitem{heinzelman2000} W. R. Heinzelman, A. P. Chandrakasan, and H. Balakrishnan, ``Energy-efficient communication protocol for wireless microsensor networks,'' in \emph{Proc. 33rd Annu. Hawaii Int. Conf. Syst. Sci.}, 2000, doi: 10.1109/HICSS.2000.926982.
+\bibitem{guo2017} C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, ``On calibration of modern neural networks,'' in \emph{Proc. 34th Int. Conf. Mach. Learn.}, 2017, pp. 1321--1330.
+\bibitem{chawla2002} N. V. Chawla, K. W. Bowyer, L. O. Hall, and W. P. Kegelmeyer, ``SMOTE: Synthetic minority over-sampling technique,'' \emph{J. Artif. Intell. Res.}, vol. 16, pp. 321--357, 2002.
+\bibitem{pedregosa2011} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{loshchilov2019} I. Loshchilov and F. Hutter, ``Decoupled weight decay regularization,'' in \emph{Proc. Int. Conf. Learn. Represent.}, 2019.
+\bibitem{hendrycks2017} D. Hendrycks and K. Gimpel, ``A baseline for detecting misclassified and out-of-distribution examples in neural networks,'' in \emph{Proc. Int. Conf. Learn. Represent.}, 2017.
+\end{thebibliography}
+
+\end{document}

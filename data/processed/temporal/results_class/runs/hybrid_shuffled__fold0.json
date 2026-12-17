@@ -1,0 +1,89 @@
+{
+ "model": "hybrid_shuffled",
+ "fold": 0,
+ "seed": 0,
+ "metrics": {
+  "n_test": 9840,
+  "accuracy": 0.9984756097560976,
+  "macro_f1": 0.99794670254701,
+  "weighted_f1": 0.9984748553906284,
+  "balanced_accuracy": 0.9975961538461539,
+  "majority_baseline": 0.4878048780487805,
+  "far": 0.0,
+  "per_class": {
+   "0": {
+    "precision": 0.9997917100604041,
+    "recall": 1.0,
+    "f1": 0.9998958441828976,
+    "support": 4800
+   },
+   "3": {
+    "precision": 0.9989528795811519,
+    "recall": 0.99375,
+    "f1": 0.9963446475195823,
+    "support": 1920
+   },
+   "4": {
+    "precision": 0.9961649089165868,
+    "recall": 0.9990384615384615,
+    "f1": 0.9975996159385502,
+    "support": 3120
+   }
+  },
+  "classes": [
+   0,
+   3,
+   4
+  ],
+  "confusion_matrix": [
+   [
+    4800,
+    0,
+    0
+   ],
+   [
+    0,
+    1908,
+    12
+   ],
+   [
+    1,
+    2,
+    3117
+   ]
+  ],
+  "roc_auc": 0.9999713835065398,
+  "pr_auc": 0.9999164691100164
+ },
+ "seconds": 36.9,
+ "time_steps": 5,
+ "config": {
+  "max_rows": {
+   "wsn": null,
+   "cic": 300000,
+   "edge": null
+  },
+  "sample_seed": 0,
+  "split": {
+   "train": 0.7,
+   "val": 0.1,
+   "test": 0.2
+  },
+  "transform": "sign(x)*log1p(|x|), clip [-50, 50], robust scaler fit on train",
+  "class_weight": "N/(C*n_c) clipped to [0.5, 5], same for all models; no SMOTE",
+  "time_steps": 5,
+  "rf": {
+   "n_estimators": 100
+  },
+  "xgb": {
+   "n_estimators": 100,
+   "max_depth": 6,
+   "learning_rate": 0.1
+  },
+  "hybrid": {
+   "epochs": 20,
+   "batch_size": 256,
+   "lr": 0.001
+  }
+ }
+}

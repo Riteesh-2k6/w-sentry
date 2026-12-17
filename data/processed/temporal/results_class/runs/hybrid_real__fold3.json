@@ -1,0 +1,89 @@
+{
+ "model": "hybrid_real",
+ "fold": 3,
+ "seed": 3,
+ "metrics": {
+  "n_test": 9792,
+  "accuracy": 0.9998978758169934,
+  "macro_f1": 0.9999110190903218,
+  "weighted_f1": 0.9998978728231672,
+  "balanced_accuracy": 0.9998914930555555,
+  "majority_baseline": 0.49019607843137253,
+  "far": 0.0,
+  "per_class": {
+   "0": {
+    "precision": 0.9997917100604041,
+    "recall": 1.0,
+    "f1": 0.9998958441828976,
+    "support": 4800
+   },
+   "3": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "support": 1920
+   },
+   "4": {
+    "precision": 1.0,
+    "recall": 0.9996744791666666,
+    "f1": 0.9998372130880677,
+    "support": 3072
+   }
+  },
+  "classes": [
+   0,
+   3,
+   4
+  ],
+  "confusion_matrix": [
+   [
+    4800,
+    0,
+    0
+   ],
+   [
+    0,
+    1920,
+    0
+   ],
+   [
+    1,
+    0,
+    3071
+   ]
+  ],
+  "roc_auc": 1.0,
+  "pr_auc": 1.0
+ },
+ "seconds": 73.3,
+ "time_steps": 5,
+ "config": {
+  "max_rows": {
+   "wsn": null,
+   "cic": 300000,
+   "edge": null
+  },
+  "sample_seed": 0,
+  "split": {
+   "train": 0.7,
+   "val": 0.1,
+   "test": 0.2
+  },
+  "transform": "sign(x)*log1p(|x|), clip [-50, 50], robust scaler fit on train",
+  "class_weight": "N/(C*n_c) clipped to [0.5, 5], same for all models; no SMOTE",
+  "time_steps": 5,
+  "rf": {
+   "n_estimators": 100
+  },
+  "xgb": {
+   "n_estimators": 100,
+   "max_depth": 6,
+   "learning_rate": 0.1
+  },
+  "hybrid": {
+   "epochs": 20,
+   "batch_size": 256,
+   "lr": 0.001
+  }
+ }
+}

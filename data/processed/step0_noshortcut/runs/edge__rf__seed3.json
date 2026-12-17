@@ -1,0 +1,151 @@
+{
+ "dataset": "edge",
+ "model": "rf",
+ "seed": 3,
+ "metrics": {
+  "n_test": 31560,
+  "accuracy": 0.892553865652725,
+  "macro_f1": 0.7844316883080044,
+  "weighted_f1": 0.8914633710581127,
+  "balanced_accuracy": 0.7498140606050304,
+  "majority_baseline": 0.5252851711026616,
+  "far": 0.07530864197530865,
+  "per_class": {
+   "0": {
+    "precision": 0.8844715607163944,
+    "recall": 0.9246913580246914,
+    "f1": 0.9041343929182175,
+    "support": 4860
+   },
+   "2": {
+    "precision": 1.0,
+    "recall": 0.2962962962962963,
+    "f1": 0.45714285714285713,
+    "support": 243
+   },
+   "3": {
+    "precision": 0.8605898123324397,
+    "recall": 0.877315517764956,
+    "f1": 0.8688721804511278,
+    "support": 9879
+   },
+   "4": {
+    "precision": 0.9142997061704211,
+    "recall": 0.9009530703341778,
+    "f1": 0.9075773227198153,
+    "support": 16578
+   }
+  },
+  "classes": [
+   0,
+   2,
+   3,
+   4
+  ],
+  "confusion_matrix": [
+   [
+    4494,
+    0,
+    94,
+    272
+   ],
+   [
+    0,
+    72,
+    171,
+    0
+   ],
+   [
+    84,
+    0,
+    8667,
+    1128
+   ],
+   [
+    503,
+    0,
+    1139,
+    14936
+   ]
+  ],
+  "roc_auc": 0.9587871771829818,
+  "pr_auc": 0.7807471663463779
+ },
+ "seconds": 1.3,
+ "n_rows": 157800,
+ "row_cap": null,
+ "data": "data/raw/ML-EdgeIIoT-dataset.csv",
+ "features": [
+  "arp.opcode",
+  "arp.hw.size",
+  "icmp.unused",
+  "http.content_length",
+  "http.response",
+  "http.tls_port",
+  "tcp.connection.fin",
+  "tcp.connection.rst",
+  "tcp.connection.syn",
+  "tcp.connection.synack",
+  "tcp.dstport",
+  "tcp.flags",
+  "tcp.flags.ack",
+  "tcp.len",
+  "udp.port",
+  "udp.time_delta",
+  "dns.qry.name",
+  "dns.qry.name.len",
+  "dns.qry.qu",
+  "dns.qry.type",
+  "dns.retransmission",
+  "dns.retransmit_request",
+  "dns.retransmit_request_in",
+  "mqtt.conflag.cleansess",
+  "mqtt.conflags",
+  "mqtt.hdrflags",
+  "mqtt.len",
+  "mqtt.msg_decoded_as",
+  "mqtt.msgtype",
+  "mqtt.proto_len",
+  "mqtt.topic_len",
+  "mqtt.ver",
+  "mbtcp.len",
+  "mbtcp.unit_id"
+ ],
+ "config": {
+  "max_rows": {
+   "wsn": null,
+   "cic": 300000,
+   "edge": null
+  },
+  "sample_seed": 0,
+  "split": {
+   "train": 0.7,
+   "val": 0.1,
+   "test": 0.2
+  },
+  "transform": "sign(x)*log1p(|x|), clip [-50, 50], robust scaler fit on train",
+  "class_weight": "N/(C*n_c) clipped to [0.5, 5], same for all models; no SMOTE",
+  "time_steps": 5,
+  "rf": {
+   "n_estimators": 100
+  },
+  "xgb": {
+   "n_estimators": 100,
+   "max_depth": 6,
+   "learning_rate": 0.1
+  },
+  "hybrid": {
+   "epochs": 20,
+   "batch_size": 256,
+   "lr": 0.001
+  }
+ },
+ "device": "cuda",
+ "git_commit": "d26bde9",
+ "versions": {
+  "sklearn": "1.9.1",
+  "xgboost": "3.2.0",
+  "torch": "2.11.0+cu128",
+  "numpy": "2.4.6"
+ }
+}
