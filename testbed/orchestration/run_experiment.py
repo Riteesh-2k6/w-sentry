@@ -45,6 +45,52 @@ def sha256(path):
     return h.hexdigest()
 
 
+def capture_span(pcap):
+    """(first_packet_ts, last_packet_ts, packets) straight from the PCAP: the capture's own clock."""
+    first = last = None; n = 0
+    for ts, *_ in flowmeter.read_pcap(pcap):
+        first = ts if first is None else first
+        last = ts; n += 1
+    return first, last, n
+
+
+def resolve_label_windows(scenario, logs_dir, capture_start):
+    """Absolute label windows for the manifest.
+
+    Ground truth is the attacker's own JSON log (ADR-003): its *_begin / *_end events give
+    the real window. The scenario's offsets are the plan, measured from the attacker
+    container's start (ATTACK_START_OFFSET_S), not from the capture, so they are kept only
+    as `declared_offset_s`. Without a log the window falls back to capture_start + offsets
+    and says so in `source`.
+    """
+    ip2dev = {d["ip"]: d["device_id"] for d in scenario["devices"]}
+    out = []
+    for w in scenario.get("label_windows", []):
+        begin = end = None
+        log = Path(logs_dir) / f"{ip2dev.get(w['attacker_ip'], '')}.log"
+        if log.exists():
+            for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+                if "{" not in line:
+                    continue
+                ev = json.loads(line[line.index("{"):])
+                name = ev.get("event", "")
+                if name.endswith("_begin") and begin is None:
+                    begin = ev["ts"]
+                elif name.endswith("_end"):
+                    end = ev["ts"]
+        if begin is not None and end is not None:
+            start_ts, end_ts, source = begin, end, "attacker_log"
+        else:
+            start_ts = capture_start + w["start_offset_s"]
+            end_ts = capture_start + w["end_offset_s"]
+            source = "declared_offsets_from_first_packet"
+        out.append({"label": w["label"], "attacker_ip": w["attacker_ip"], "target_ip": w["target_ip"],
+                    "start_ts": round(start_ts, 6), "end_ts": round(end_ts, 6), "source": source,
+                    "declared_offset_s": [w["start_offset_s"], w["end_offset_s"]],
+                    "offset_reference": "attacker container start, not capture start"})
+    return out
+
+
 def git_commit():
     r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True)
     dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True).stdout.strip()
@@ -93,16 +139,20 @@ def main():
     (raw_dir / f"{exp_id}.pcap.sha256").write_text(f"{digest}  {pcap.name}\n")
 
     summary = flowmeter.extract(pcap, proc_dir / "flows.csv", a.flow_timeout)
+    first_ts, last_ts, _ = capture_span(pcap)
     manifest = {
         "exp_id": exp_id,
         "scenario_id": scenario["scenario_id"],
         "description": scenario["description"],
         "attack_family": scenario["attack_family"],
         "label_default": scenario["label_default"],
-        "label_windows": scenario["label_windows"],
+        "label_windows": resolve_label_windows(scenario, raw_dir / "logs", first_ts),
         "devices": scenario["devices"],
         "capture_location": scenario["capture_location"],
         "start_utc": start.isoformat(), "end_utc": end.isoformat(),
+        "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+        "capture": {"first_packet_ts": first_ts, "last_packet_ts": last_ts,
+                    "duration_s": None if first_ts is None else round(last_ts - first_ts, 6)},
         "requested_duration_s": a.duration,
         "generator_config": scenario.get("env", {}),
         "compose_file": str(COMPOSE.relative_to(ROOT)), "compose_sha256": sha256(COMPOSE),

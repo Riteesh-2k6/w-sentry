@@ -6,11 +6,17 @@
   "label_default": "benign",
   "label_windows": [
     {
-      "start_offset_s": 20,
-      "end_offset_s": 50,
+      "label": "scan_port",
       "attacker_ip": "10.10.1.66",
       "target_ip": "10.10.2.10",
-      "label": "scan_port"
+      "start_ts": 1797852168.22314,
+      "end_ts": 1797852189.332533,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        20,
+        50
+      ],
+      "offset_reference": "attacker container start, not capture start"
     }
   ],
   "devices": [
@@ -157,7 +163,7 @@
         "target_ip": "10.10.2.10",
         "start_ts": 1797852168.22314,
         "end_ts": 1797852189.332533,
-        "source": "attacker_log",
+        "source": "manifest:attacker_log",
         "declared_offset_s": [
           20,
           50
@@ -188,5 +194,11 @@
     "labelled": "dataset/processed/exp_20261221T112217Z_attack_port_scan/flows_labelled.csv",
     "labelled_sha256": "c44edc5f92f7f9d2d09cf35acc26dcef4de2d71567cafac5494800e4586a7bfe",
     "flows": 2015
+  },
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1797852145.782693,
+    "last_packet_ts": 1797852236.629869,
+    "duration_s": 90.847176
   }
 }

@@ -119,5 +119,37 @@
   "host": {
     "platform": "linux",
     "python": "3.14.4"
+  },
+  "labels": {
+    "label_join_version": "0.1.0",
+    "rule": "attack iff {ip_a, ip_b} == {attacker_ip, target_ip} and [start_ts, end_ts] overlaps the window (closed)",
+    "capture_start_ts": 1797851739.954792,
+    "windows": [],
+    "counts": {
+      "label": {
+        "benign": 13
+      },
+      "attack_family": {
+        "none": 13
+      },
+      "device_id": {
+        "coap-client-01": 1,
+        "coap-sensor-01": 1,
+        "gateway": 3,
+        "plc-01": 1,
+        "plc-poller-01": 1,
+        "smart-plug-01": 3,
+        "temp-sensor-01": 3
+      }
+    },
+    "labelled": "dataset/processed/exp_20261221T111528Z_benign_all_devices/flows_labelled.csv",
+    "labelled_sha256": "ba076c6b68cd7c47d69ffd0a2cf23060dbbf9b99a7ae0196bf89c4bc268818e6",
+    "flows": 13
+  },
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1797851739.602897,
+    "last_packet_ts": 1797851893.213555,
+    "duration_s": 153.610658
   }
 }
