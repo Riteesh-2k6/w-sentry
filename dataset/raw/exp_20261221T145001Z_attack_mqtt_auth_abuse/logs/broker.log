@@ -1,0 +1,836 @@
+broker-1  | 2026-12-21T14:50:16.755210878Z 1797864616: The 'per_listener_settings' option is now deprecated and will be removed in version 3.0. Please see the documentation for how to achieve the same effect.
+broker-1  | 2026-12-21T14:50:16.755242939Z 1797864616: You are using the 'allow_anonymous' option with 'per_listener_settings true'. Please replace this with 'listener_allow_anonymous'.
+broker-1  | 2026-12-21T14:50:16.755246171Z 1797864616: You are using the 'allow_anonymous' option with 'per_listener_settings true'. Please replace this with 'listener_allow_anonymous'.
+broker-1  | 2026-12-21T14:50:16.756368987Z 2026-12-21T14:50:16: Info: running mosquitto as user: mosquitto.
+broker-1  | 2026-12-21T14:50:16.756396454Z 2026-12-21T14:50:16: mosquitto version 2.1.4 starting
+broker-1  | 2026-12-21T14:50:16.756399421Z 2026-12-21T14:50:16: Config loaded from /mosquitto/config/mosquitto.conf.
+broker-1  | 2026-12-21T14:50:16.756401632Z 2026-12-21T14:50:16: Bridge support available.
+broker-1  | 2026-12-21T14:50:16.756403534Z 2026-12-21T14:50:16: Persistence support available.
+broker-1  | 2026-12-21T14:50:16.756405266Z 2026-12-21T14:50:16: TLS support available.
+broker-1  | 2026-12-21T14:50:16.756407506Z 2026-12-21T14:50:16: TLS-PSK support available.
+broker-1  | 2026-12-21T14:50:16.756409224Z 2026-12-21T14:50:16: Websockets support available.
+broker-1  | 2026-12-21T14:50:16.756887991Z 2026-12-21T14:50:16: Plugin builtin-security has registered to receive 'basic-auth' events.
+broker-1  | 2026-12-21T14:50:16.756899401Z 2026-12-21T14:50:16: Warning: File /mosquitto/config/acl_anonymous.conf has world readable permissions. Future versions will refuse to load this file.
+broker-1  | 2026-12-21T14:50:16.756901881Z To fix this, use `chmod 0700 /mosquitto/config/acl_anonymous.conf`.
+broker-1  | 2026-12-21T14:50:16.756903697Z 
+broker-1  | 2026-12-21T14:50:16.757450927Z 2026-12-21T14:50:16: Plugin builtin-security has registered to receive 'acl-check' events.
+broker-1  | 2026-12-21T14:50:16.757468776Z 2026-12-21T14:50:16: Warning: File /mosquitto/config/acl_operator.conf has world readable permissions. Future versions will refuse to load this file.
+broker-1  | 2026-12-21T14:50:16.757474381Z To fix this, use `chmod 0700 /mosquitto/config/acl_operator.conf`.
+broker-1  | 2026-12-21T14:50:16.757477959Z 
+broker-1  | 2026-12-21T14:50:16.757645444Z 2026-12-21T14:50:16: Plugin builtin-security has registered to receive 'acl-check' events.
+broker-1  | 2026-12-21T14:50:16.758047560Z 2026-12-21T14:50:16: Opening ipv4 listen socket on port 1883.
+broker-1  | 2026-12-21T14:50:16.778742508Z 2026-12-21T14:50:16: Opening ipv4 listen socket on port 1884.
+broker-1  | 2026-12-21T14:50:16.830338501Z 2026-12-21T14:50:16: mosquitto version 2.1.4 running
+broker-1  | 2026-12-21T14:50:18.426288154Z 2026-12-21T14:50:18: New connection from 10.10.1.66:58471 on port 1884.
+broker-1  | 2026-12-21T14:50:18.440384345Z 2026-12-21T14:50:18: New client connected from 10.10.1.66:58471 as attacker-01 (p4, c1, k60, u'operator').
+broker-1  | 2026-12-21T14:50:18.440408242Z 2026-12-21T14:50:18: No will message specified.
+broker-1  | 2026-12-21T14:50:18.440410468Z 2026-12-21T14:50:18: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:18.440967884Z 2026-12-21T14:50:18: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'ops/attacker-01/hello', ... (8 bytes))
+broker-1  | 2026-12-21T14:50:18.440989505Z 2026-12-21T14:50:18: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:18.440991598Z 2026-12-21T14:50:18: Client attacker-01 [10.10.1.66:58471] disconnected.
+broker-1  | 2026-12-21T14:50:18.443048100Z 2026-12-21T14:50:18: New connection from 10.10.1.66:34337 on port 1883.
+broker-1  | 2026-12-21T14:50:18.443070795Z 2026-12-21T14:50:18: New client connected from 10.10.1.66:34337 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:18.443073398Z 2026-12-21T14:50:18: No will message specified.
+broker-1  | 2026-12-21T14:50:18.443075246Z 2026-12-21T14:50:18: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:18.443392078Z 2026-12-21T14:50:18: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:50:18.443461776Z 2026-12-21T14:50:18: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:18.443466682Z 2026-12-21T14:50:18: Client attacker-01 [10.10.1.66:34337] disconnected.
+broker-1  | 2026-12-21T14:50:18.486966740Z 2026-12-21T14:50:18: New connection from 10.10.1.11:59701 on port 1883.
+broker-1  | 2026-12-21T14:50:18.486985024Z 2026-12-21T14:50:18: New client connected from 10.10.1.11:59701 as temp-sensor-01 (p4, c1, k30).
+broker-1  | 2026-12-21T14:50:18.486986887Z 2026-12-21T14:50:18: No will message specified.
+broker-1  | 2026-12-21T14:50:18.486988136Z 2026-12-21T14:50:18: Sending CONNACK to temp-sensor-01 (0, 0)
+broker-1  | 2026-12-21T14:50:18.498195223Z 2026-12-21T14:50:18: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (65 bytes))
+broker-1  | 2026-12-21T14:50:18.508742275Z 2026-12-21T14:50:18: New connection from 10.10.1.12:33865 on port 1883.
+broker-1  | 2026-12-21T14:50:18.508756111Z 2026-12-21T14:50:18: New client connected from 10.10.1.12:33865 as smart-plug-01 (p4, c1, k30).
+broker-1  | 2026-12-21T14:50:18.508758004Z 2026-12-21T14:50:18: No will message specified.
+broker-1  | 2026-12-21T14:50:18.508759323Z 2026-12-21T14:50:18: Sending CONNACK to smart-plug-01 (0, 0)
+broker-1  | 2026-12-21T14:50:18.519888591Z 2026-12-21T14:50:18: Received SUBSCRIBE from smart-plug-01
+broker-1  | 2026-12-21T14:50:18.519901606Z 2026-12-21T14:50:18: 	home/smart-plug-01/cmd (QoS 0)
+broker-1  | 2026-12-21T14:50:18.519903726Z 2026-12-21T14:50:18: smart-plug-01 0 home/smart-plug-01/cmd
+broker-1  | 2026-12-21T14:50:18.519905335Z 2026-12-21T14:50:18: Sending SUBACK to smart-plug-01
+broker-1  | 2026-12-21T14:50:18.519959172Z 2026-12-21T14:50:18: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:50:19.665216339Z 2026-12-21T14:50:19: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (65 bytes))
+broker-1  | 2026-12-21T14:50:20.293794282Z 2026-12-21T14:50:20: New connection from 10.10.1.66:43629 on port 1883.
+broker-1  | 2026-12-21T14:50:20.293817257Z 2026-12-21T14:50:20: New client connected from 10.10.1.66:43629 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:20.293819476Z 2026-12-21T14:50:20: No will message specified.
+broker-1  | 2026-12-21T14:50:20.293821015Z 2026-12-21T14:50:20: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:20.294106346Z 2026-12-21T14:50:20: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T14:50:20.294120727Z 2026-12-21T14:50:20: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:20.294122272Z 2026-12-21T14:50:20: Client attacker-01 [10.10.1.66:43629] disconnected.
+broker-1  | 2026-12-21T14:50:21.685014762Z 2026-12-21T14:50:21: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:50:21.876154839Z 2026-12-21T14:50:21: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:50:22.613413773Z 2026-12-21T14:50:22: New connection from 10.10.1.66:48275 on port 1883.
+broker-1  | 2026-12-21T14:50:22.613443065Z 2026-12-21T14:50:22: New client connected from 10.10.1.66:48275 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:22.613445776Z 2026-12-21T14:50:22: No will message specified.
+broker-1  | 2026-12-21T14:50:22.613447673Z 2026-12-21T14:50:22: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:22.613677854Z 2026-12-21T14:50:22: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:50:22.613682317Z 2026-12-21T14:50:22: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:22.613684171Z 2026-12-21T14:50:22: Client attacker-01 [10.10.1.66:48275] disconnected.
+broker-1  | 2026-12-21T14:50:24.487141552Z 2026-12-21T14:50:24: New connection from 10.10.1.66:53455 on port 1883.
+broker-1  | 2026-12-21T14:50:24.487187550Z 2026-12-21T14:50:24: New client connected from 10.10.1.66:53455 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:24.487193466Z 2026-12-21T14:50:24: No will message specified.
+broker-1  | 2026-12-21T14:50:24.487197585Z 2026-12-21T14:50:24: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:24.488073830Z 2026-12-21T14:50:24: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T14:50:24.488098381Z 2026-12-21T14:50:24: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:24.488103837Z 2026-12-21T14:50:24: Client attacker-01 [10.10.1.66:53455] disconnected.
+broker-1  | 2026-12-21T14:50:25.010210487Z 2026-12-21T14:50:25: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:50:26.304076946Z 2026-12-21T14:50:26: New connection from 10.10.1.66:49091 on port 1883.
+broker-1  | 2026-12-21T14:50:26.304129837Z 2026-12-21T14:50:26: New client connected from 10.10.1.66:49091 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:26.304135748Z 2026-12-21T14:50:26: No will message specified.
+broker-1  | 2026-12-21T14:50:26.304140178Z 2026-12-21T14:50:26: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:26.305476969Z 2026-12-21T14:50:26: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T14:50:26.305521943Z 2026-12-21T14:50:26: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:26.305527758Z 2026-12-21T14:50:26: Client attacker-01 [10.10.1.66:49091] disconnected.
+broker-1  | 2026-12-21T14:50:27.044174704Z 2026-12-21T14:50:27: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:50:27.750627088Z 2026-12-21T14:50:27: New connection from 10.10.1.66:37099 on port 1883.
+broker-1  | 2026-12-21T14:50:27.750644421Z 2026-12-21T14:50:27: New client connected from 10.10.1.66:37099 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:27.750646090Z 2026-12-21T14:50:27: No will message specified.
+broker-1  | 2026-12-21T14:50:27.750647727Z 2026-12-21T14:50:27: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:27.750823302Z 2026-12-21T14:50:27: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:50:27.750831898Z 2026-12-21T14:50:27: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:27.750833589Z 2026-12-21T14:50:27: Client attacker-01 [10.10.1.66:37099] disconnected.
+broker-1  | 2026-12-21T14:50:29.285497707Z 2026-12-21T14:50:29: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (48 bytes))
+broker-1  | 2026-12-21T14:50:29.625891369Z 2026-12-21T14:50:29: New connection from 10.10.1.66:47817 on port 1883.
+broker-1  | 2026-12-21T14:50:29.625914742Z 2026-12-21T14:50:29: New client connected from 10.10.1.66:47817 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:29.625916631Z 2026-12-21T14:50:29: No will message specified.
+broker-1  | 2026-12-21T14:50:29.625918145Z 2026-12-21T14:50:29: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:29.626099804Z 2026-12-21T14:50:29: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:50:29.626121277Z 2026-12-21T14:50:29: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:29.626123085Z 2026-12-21T14:50:29: Client attacker-01 [10.10.1.66:47817] disconnected.
+broker-1  | 2026-12-21T14:50:31.792918753Z 2026-12-21T14:50:31: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (48 bytes))
+broker-1  | 2026-12-21T14:50:31.915586582Z 2026-12-21T14:50:31: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:50:32.298988788Z 2026-12-21T14:50:32: New connection from 10.10.1.66:35805 on port 1883.
+broker-1  | 2026-12-21T14:50:32.299030512Z 2026-12-21T14:50:32: New client connected from 10.10.1.66:35805 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:32.299036189Z 2026-12-21T14:50:32: No will message specified.
+broker-1  | 2026-12-21T14:50:32.299040620Z 2026-12-21T14:50:32: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:32.299647418Z 2026-12-21T14:50:32: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:50:32.299841701Z 2026-12-21T14:50:32: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:32.299849695Z 2026-12-21T14:50:32: Client attacker-01 [10.10.1.66:35805] disconnected.
+broker-1  | 2026-12-21T14:50:34.557046719Z 2026-12-21T14:50:34: New connection from 10.10.1.66:50983 on port 1883.
+broker-1  | 2026-12-21T14:50:34.557099179Z 2026-12-21T14:50:34: New client connected from 10.10.1.66:50983 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:34.557102209Z 2026-12-21T14:50:34: No will message specified.
+broker-1  | 2026-12-21T14:50:34.557117911Z 2026-12-21T14:50:34: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:34.557557361Z 2026-12-21T14:50:34: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T14:50:34.557578165Z 2026-12-21T14:50:34: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:34.557579911Z 2026-12-21T14:50:34: Client attacker-01 [10.10.1.66:50983] disconnected.
+broker-1  | 2026-12-21T14:50:35.123979304Z 2026-12-21T14:50:35: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:50:37.182645438Z 2026-12-21T14:50:37: New connection from 10.10.1.66:58951 on port 1883.
+broker-1  | 2026-12-21T14:50:37.182675287Z 2026-12-21T14:50:37: New client connected from 10.10.1.66:58951 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:37.182678203Z 2026-12-21T14:50:37: No will message specified.
+broker-1  | 2026-12-21T14:50:37.182680268Z 2026-12-21T14:50:37: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:37.183110114Z 2026-12-21T14:50:37: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:50:37.183115637Z 2026-12-21T14:50:37: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:37.183117555Z 2026-12-21T14:50:37: Client attacker-01 [10.10.1.66:58951] disconnected.
+broker-1  | 2026-12-21T14:50:38.171892213Z 2026-12-21T14:50:38: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:50:38.427364696Z 2026-12-21T14:50:38: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:50:39.334015775Z 2026-12-21T14:50:39: New connection from 10.10.1.66:52302 on port 1884.
+broker-1  | 2026-12-21T14:50:39.334048208Z 2026-12-21T14:50:39: Sending CONNACK to abuse-0 (0, 5)
+broker-1  | 2026-12-21T14:50:39.334053383Z 2026-12-21T14:50:39: Client abuse-0 [10.10.1.66:52302] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:39.435566096Z 2026-12-21T14:50:39: New connection from 10.10.1.66:52314 on port 1884.
+broker-1  | 2026-12-21T14:50:39.435608896Z 2026-12-21T14:50:39: Sending CONNACK to abuse-1 (0, 5)
+broker-1  | 2026-12-21T14:50:39.435613822Z 2026-12-21T14:50:39: Client abuse-1 [10.10.1.66:52314] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:39.536279988Z 2026-12-21T14:50:39: New connection from 10.10.1.66:52318 on port 1884.
+broker-1  | 2026-12-21T14:50:39.563488451Z 2026-12-21T14:50:39: Sending CONNACK to abuse-2 (0, 5)
+broker-1  | 2026-12-21T14:50:39.563522810Z 2026-12-21T14:50:39: Client abuse-2 [10.10.1.66:52318] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:39.665016284Z 2026-12-21T14:50:39: New connection from 10.10.1.66:52330 on port 1884.
+broker-1  | 2026-12-21T14:50:39.665067709Z 2026-12-21T14:50:39: Sending CONNACK to abuse-3 (0, 5)
+broker-1  | 2026-12-21T14:50:39.665072569Z 2026-12-21T14:50:39: Client abuse-3 [10.10.1.66:52330] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:39.766532115Z 2026-12-21T14:50:39: New connection from 10.10.1.66:52332 on port 1884.
+broker-1  | 2026-12-21T14:50:39.766571099Z 2026-12-21T14:50:39: Sending CONNACK to abuse-4 (0, 5)
+broker-1  | 2026-12-21T14:50:39.766593140Z 2026-12-21T14:50:39: Client abuse-4 [10.10.1.66:52332] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:39.867907251Z 2026-12-21T14:50:39: New connection from 10.10.1.66:52348 on port 1884.
+broker-1  | 2026-12-21T14:50:39.897028911Z 2026-12-21T14:50:39: Sending CONNACK to abuse-5 (0, 5)
+broker-1  | 2026-12-21T14:50:39.897063379Z 2026-12-21T14:50:39: Client abuse-5 [10.10.1.66:52348] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:39.897067418Z 2026-12-21T14:50:39: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:50:39.998571628Z 2026-12-21T14:50:39: New connection from 10.10.1.66:52352 on port 1884.
+broker-1  | 2026-12-21T14:50:39.998617810Z 2026-12-21T14:50:39: Sending CONNACK to abuse-6 (0, 5)
+broker-1  | 2026-12-21T14:50:39.998623257Z 2026-12-21T14:50:39: Client abuse-6 [10.10.1.66:52352] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:40.033482918Z 2026-12-21T14:50:40: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (47 bytes))
+broker-1  | 2026-12-21T14:50:40.100010528Z 2026-12-21T14:50:40: New connection from 10.10.1.66:52360 on port 1884.
+broker-1  | 2026-12-21T14:50:40.100054474Z 2026-12-21T14:50:40: Sending CONNACK to abuse-7 (0, 5)
+broker-1  | 2026-12-21T14:50:40.100059631Z 2026-12-21T14:50:40: Client abuse-7 [10.10.1.66:52360] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:40.201217053Z 2026-12-21T14:50:40: New connection from 10.10.1.66:52376 on port 1884.
+broker-1  | 2026-12-21T14:50:40.237952966Z 2026-12-21T14:50:40: Sending CONNACK to abuse-8 (0, 5)
+broker-1  | 2026-12-21T14:50:40.237998307Z 2026-12-21T14:50:40: Client abuse-8 [10.10.1.66:52376] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:40.339318932Z 2026-12-21T14:50:40: New connection from 10.10.1.66:52384 on port 1884.
+broker-1  | 2026-12-21T14:50:40.339360881Z 2026-12-21T14:50:40: Sending CONNACK to abuse-9 (0, 5)
+broker-1  | 2026-12-21T14:50:40.339366460Z 2026-12-21T14:50:40: Client abuse-9 [10.10.1.66:52384] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:40.440813035Z 2026-12-21T14:50:40: New connection from 10.10.1.66:52390 on port 1884.
+broker-1  | 2026-12-21T14:50:40.440856539Z 2026-12-21T14:50:40: Sending CONNACK to abuse-10 (0, 5)
+broker-1  | 2026-12-21T14:50:40.440861482Z 2026-12-21T14:50:40: Client abuse-10 [10.10.1.66:52390] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:40.542098909Z 2026-12-21T14:50:40: New connection from 10.10.1.66:52396 on port 1884.
+broker-1  | 2026-12-21T14:50:40.542141517Z 2026-12-21T14:50:40: Sending CONNACK to abuse-11 (0, 5)
+broker-1  | 2026-12-21T14:50:40.542146991Z 2026-12-21T14:50:40: Client abuse-11 [10.10.1.66:52396] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:40.643520511Z 2026-12-21T14:50:40: New connection from 10.10.1.66:52404 on port 1884.
+broker-1  | 2026-12-21T14:50:40.643563841Z 2026-12-21T14:50:40: Sending CONNACK to abuse-12 (0, 5)
+broker-1  | 2026-12-21T14:50:40.643569239Z 2026-12-21T14:50:40: Client abuse-12 [10.10.1.66:52404] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:40.744949133Z 2026-12-21T14:50:40: New connection from 10.10.1.66:52408 on port 1884.
+broker-1  | 2026-12-21T14:50:40.745012764Z 2026-12-21T14:50:40: Sending CONNACK to abuse-13 (0, 5)
+broker-1  | 2026-12-21T14:50:40.745018551Z 2026-12-21T14:50:40: Client abuse-13 [10.10.1.66:52408] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:40.846429741Z 2026-12-21T14:50:40: New connection from 10.10.1.66:52412 on port 1884.
+broker-1  | 2026-12-21T14:50:40.846471905Z 2026-12-21T14:50:40: Sending CONNACK to abuse-14 (0, 5)
+broker-1  | 2026-12-21T14:50:40.846476608Z 2026-12-21T14:50:40: Client abuse-14 [10.10.1.66:52412] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:40.947939868Z 2026-12-21T14:50:40: New connection from 10.10.1.66:52424 on port 1884.
+broker-1  | 2026-12-21T14:50:40.947986773Z 2026-12-21T14:50:40: Sending CONNACK to abuse-15 (0, 5)
+broker-1  | 2026-12-21T14:50:40.947992398Z 2026-12-21T14:50:40: Client abuse-15 [10.10.1.66:52424] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:41.049573288Z 2026-12-21T14:50:41: New connection from 10.10.1.66:52440 on port 1884.
+broker-1  | 2026-12-21T14:50:41.049620798Z 2026-12-21T14:50:41: Sending CONNACK to abuse-16 (0, 5)
+broker-1  | 2026-12-21T14:50:41.049626240Z 2026-12-21T14:50:41: Client abuse-16 [10.10.1.66:52440] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:41.151029811Z 2026-12-21T14:50:41: New connection from 10.10.1.66:52456 on port 1884.
+broker-1  | 2026-12-21T14:50:41.187854052Z 2026-12-21T14:50:41: Sending CONNACK to abuse-17 (0, 5)
+broker-1  | 2026-12-21T14:50:41.187898329Z 2026-12-21T14:50:41: Client abuse-17 [10.10.1.66:52456] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:41.289163748Z 2026-12-21T14:50:41: New connection from 10.10.1.66:52466 on port 1884.
+broker-1  | 2026-12-21T14:50:41.289206338Z 2026-12-21T14:50:41: Sending CONNACK to abuse-18 (0, 5)
+broker-1  | 2026-12-21T14:50:41.289211154Z 2026-12-21T14:50:41: Client abuse-18 [10.10.1.66:52466] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:41.390631250Z 2026-12-21T14:50:41: New connection from 10.10.1.66:52480 on port 1884.
+broker-1  | 2026-12-21T14:50:41.427107153Z 2026-12-21T14:50:41: Sending CONNACK to abuse-19 (0, 5)
+broker-1  | 2026-12-21T14:50:41.427147935Z 2026-12-21T14:50:41: Client abuse-19 [10.10.1.66:52480] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:41.528609815Z 2026-12-21T14:50:41: New connection from 10.10.1.66:52482 on port 1884.
+broker-1  | 2026-12-21T14:50:41.528710863Z 2026-12-21T14:50:41: Sending CONNACK to abuse-20 (0, 5)
+broker-1  | 2026-12-21T14:50:41.528716947Z 2026-12-21T14:50:41: Client abuse-20 [10.10.1.66:52482] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:41.630140703Z 2026-12-21T14:50:41: New connection from 10.10.1.66:52492 on port 1884.
+broker-1  | 2026-12-21T14:50:41.630190281Z 2026-12-21T14:50:41: Sending CONNACK to abuse-21 (0, 5)
+broker-1  | 2026-12-21T14:50:41.630195915Z 2026-12-21T14:50:41: Client abuse-21 [10.10.1.66:52492] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:41.732251235Z 2026-12-21T14:50:41: New connection from 10.10.1.66:52498 on port 1884.
+broker-1  | 2026-12-21T14:50:41.732300620Z 2026-12-21T14:50:41: Sending CONNACK to abuse-22 (0, 5)
+broker-1  | 2026-12-21T14:50:41.732306046Z 2026-12-21T14:50:41: Client abuse-22 [10.10.1.66:52498] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:41.833723325Z 2026-12-21T14:50:41: New connection from 10.10.1.66:52502 on port 1884.
+broker-1  | 2026-12-21T14:50:41.833773787Z 2026-12-21T14:50:41: Sending CONNACK to abuse-23 (0, 5)
+broker-1  | 2026-12-21T14:50:41.833779254Z 2026-12-21T14:50:41: Client abuse-23 [10.10.1.66:52502] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:41.889592804Z 2026-12-21T14:50:41: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:50:41.935173183Z 2026-12-21T14:50:41: New connection from 10.10.1.66:52504 on port 1884.
+broker-1  | 2026-12-21T14:50:41.968146186Z 2026-12-21T14:50:41: Sending CONNACK to abuse-24 (0, 5)
+broker-1  | 2026-12-21T14:50:41.968190859Z 2026-12-21T14:50:41: Client abuse-24 [10.10.1.66:52504] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:42.069716725Z 2026-12-21T14:50:42: New connection from 10.10.1.66:52516 on port 1884.
+broker-1  | 2026-12-21T14:50:42.106362662Z 2026-12-21T14:50:42: Sending CONNACK to abuse-25 (0, 5)
+broker-1  | 2026-12-21T14:50:42.106408720Z 2026-12-21T14:50:42: Client abuse-25 [10.10.1.66:52516] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:42.207780237Z 2026-12-21T14:50:42: New connection from 10.10.1.66:52524 on port 1884.
+broker-1  | 2026-12-21T14:50:42.207828755Z 2026-12-21T14:50:42: Sending CONNACK to abuse-26 (0, 5)
+broker-1  | 2026-12-21T14:50:42.207834304Z 2026-12-21T14:50:42: Client abuse-26 [10.10.1.66:52524] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:42.309280578Z 2026-12-21T14:50:42: New connection from 10.10.1.66:52532 on port 1884.
+broker-1  | 2026-12-21T14:50:42.344594822Z 2026-12-21T14:50:42: Sending CONNACK to abuse-27 (0, 5)
+broker-1  | 2026-12-21T14:50:42.344632505Z 2026-12-21T14:50:42: Client abuse-27 [10.10.1.66:52532] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:42.446087211Z 2026-12-21T14:50:42: New connection from 10.10.1.66:52536 on port 1884.
+broker-1  | 2026-12-21T14:50:42.446136869Z 2026-12-21T14:50:42: Sending CONNACK to abuse-28 (0, 5)
+broker-1  | 2026-12-21T14:50:42.446142741Z 2026-12-21T14:50:42: Client abuse-28 [10.10.1.66:52536] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:42.547715448Z 2026-12-21T14:50:42: New connection from 10.10.1.66:52542 on port 1884.
+broker-1  | 2026-12-21T14:50:42.561250514Z 2026-12-21T14:50:42: Sending CONNACK to abuse-29 (0, 5)
+broker-1  | 2026-12-21T14:50:42.561267828Z 2026-12-21T14:50:42: Client abuse-29 [10.10.1.66:52542] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:42.662793246Z 2026-12-21T14:50:42: New connection from 10.10.1.66:52558 on port 1884.
+broker-1  | 2026-12-21T14:50:42.662846899Z 2026-12-21T14:50:42: Sending CONNACK to abuse-30 (0, 5)
+broker-1  | 2026-12-21T14:50:42.662852718Z 2026-12-21T14:50:42: Client abuse-30 [10.10.1.66:52558] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:42.763734708Z 2026-12-21T14:50:42: New connection from 10.10.1.66:52570 on port 1884.
+broker-1  | 2026-12-21T14:50:42.763752041Z 2026-12-21T14:50:42: Sending CONNACK to abuse-31 (0, 5)
+broker-1  | 2026-12-21T14:50:42.763753981Z 2026-12-21T14:50:42: Client abuse-31 [10.10.1.66:52570] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:42.848817307Z 2026-12-21T14:50:42: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:50:42.864811716Z 2026-12-21T14:50:42: New connection from 10.10.1.66:52574 on port 1884.
+broker-1  | 2026-12-21T14:50:42.864858433Z 2026-12-21T14:50:42: Sending CONNACK to abuse-32 (0, 5)
+broker-1  | 2026-12-21T14:50:42.865303365Z 2026-12-21T14:50:42: Client abuse-32 [10.10.1.66:52574] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:42.898623928Z 2026-12-21T14:50:42: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:50:42.965719449Z 2026-12-21T14:50:42: New connection from 10.10.1.66:52580 on port 1884.
+broker-1  | 2026-12-21T14:50:42.965731093Z 2026-12-21T14:50:42: Sending CONNACK to abuse-33 (0, 5)
+broker-1  | 2026-12-21T14:50:42.965732932Z 2026-12-21T14:50:42: Client abuse-33 [10.10.1.66:52580] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:43.066589252Z 2026-12-21T14:50:43: New connection from 10.10.1.66:34690 on port 1884.
+broker-1  | 2026-12-21T14:50:43.091145017Z 2026-12-21T14:50:43: Sending CONNACK to abuse-34 (0, 5)
+broker-1  | 2026-12-21T14:50:43.091169682Z 2026-12-21T14:50:43: Client abuse-34 [10.10.1.66:34690] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:43.192011434Z 2026-12-21T14:50:43: New connection from 10.10.1.66:34694 on port 1884.
+broker-1  | 2026-12-21T14:50:43.208211358Z 2026-12-21T14:50:43: Sending CONNACK to abuse-35 (0, 5)
+broker-1  | 2026-12-21T14:50:43.208245078Z 2026-12-21T14:50:43: Client abuse-35 [10.10.1.66:34694] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:43.308899972Z 2026-12-21T14:50:43: New connection from 10.10.1.66:34708 on port 1884.
+broker-1  | 2026-12-21T14:50:43.308922719Z 2026-12-21T14:50:43: Sending CONNACK to abuse-36 (0, 5)
+broker-1  | 2026-12-21T14:50:43.308924460Z 2026-12-21T14:50:43: Client abuse-36 [10.10.1.66:34708] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:43.409638870Z 2026-12-21T14:50:43: New connection from 10.10.1.66:34710 on port 1884.
+broker-1  | 2026-12-21T14:50:43.420898932Z 2026-12-21T14:50:43: Sending CONNACK to abuse-37 (0, 5)
+broker-1  | 2026-12-21T14:50:43.420920447Z 2026-12-21T14:50:43: Client abuse-37 [10.10.1.66:34710] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:43.521706065Z 2026-12-21T14:50:43: New connection from 10.10.1.66:34720 on port 1884.
+broker-1  | 2026-12-21T14:50:43.521731155Z 2026-12-21T14:50:43: Sending CONNACK to abuse-38 (0, 5)
+broker-1  | 2026-12-21T14:50:43.521732952Z 2026-12-21T14:50:43: Client abuse-38 [10.10.1.66:34720] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:43.622331363Z 2026-12-21T14:50:43: New connection from 10.10.1.66:34728 on port 1884.
+broker-1  | 2026-12-21T14:50:43.622354928Z 2026-12-21T14:50:43: Sending CONNACK to abuse-39 (0, 5)
+broker-1  | 2026-12-21T14:50:43.622356794Z 2026-12-21T14:50:43: Client abuse-39 [10.10.1.66:34728] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:43.723808549Z 2026-12-21T14:50:43: New connection from 10.10.1.66:34740 on port 1884.
+broker-1  | 2026-12-21T14:50:43.751658593Z 2026-12-21T14:50:43: Sending CONNACK to abuse-40 (0, 5)
+broker-1  | 2026-12-21T14:50:43.751705643Z 2026-12-21T14:50:43: Client abuse-40 [10.10.1.66:34740] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:43.853262732Z 2026-12-21T14:50:43: New connection from 10.10.1.66:34756 on port 1884.
+broker-1  | 2026-12-21T14:50:43.884044442Z 2026-12-21T14:50:43: Sending CONNACK to abuse-41 (0, 5)
+broker-1  | 2026-12-21T14:50:43.884067785Z 2026-12-21T14:50:43: Client abuse-41 [10.10.1.66:34756] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:43.985416934Z 2026-12-21T14:50:43: New connection from 10.10.1.66:34772 on port 1884.
+broker-1  | 2026-12-21T14:50:43.985461904Z 2026-12-21T14:50:43: Sending CONNACK to abuse-42 (0, 5)
+broker-1  | 2026-12-21T14:50:43.985467588Z 2026-12-21T14:50:43: Client abuse-42 [10.10.1.66:34772] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:44.086748324Z 2026-12-21T14:50:44: New connection from 10.10.1.66:34780 on port 1884.
+broker-1  | 2026-12-21T14:50:44.112591998Z 2026-12-21T14:50:44: Sending CONNACK to abuse-43 (0, 5)
+broker-1  | 2026-12-21T14:50:44.112701883Z 2026-12-21T14:50:44: Client abuse-43 [10.10.1.66:34780] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:44.214141260Z 2026-12-21T14:50:44: New connection from 10.10.1.66:34796 on port 1884.
+broker-1  | 2026-12-21T14:50:44.214193607Z 2026-12-21T14:50:44: Sending CONNACK to abuse-44 (0, 5)
+broker-1  | 2026-12-21T14:50:44.214199395Z 2026-12-21T14:50:44: Client abuse-44 [10.10.1.66:34796] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:44.315250460Z 2026-12-21T14:50:44: New connection from 10.10.1.66:34810 on port 1884.
+broker-1  | 2026-12-21T14:50:44.315295982Z 2026-12-21T14:50:44: Sending CONNACK to abuse-45 (0, 5)
+broker-1  | 2026-12-21T14:50:44.315302014Z 2026-12-21T14:50:44: Client abuse-45 [10.10.1.66:34810] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:44.416012617Z 2026-12-21T14:50:44: New connection from 10.10.1.66:34818 on port 1884.
+broker-1  | 2026-12-21T14:50:44.416051251Z 2026-12-21T14:50:44: Sending CONNACK to abuse-46 (0, 5)
+broker-1  | 2026-12-21T14:50:44.416094360Z 2026-12-21T14:50:44: Client abuse-46 [10.10.1.66:34818] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:44.517495427Z 2026-12-21T14:50:44: New connection from 10.10.1.66:34824 on port 1884.
+broker-1  | 2026-12-21T14:50:44.517538205Z 2026-12-21T14:50:44: Sending CONNACK to abuse-47 (0, 5)
+broker-1  | 2026-12-21T14:50:44.517543096Z 2026-12-21T14:50:44: Client abuse-47 [10.10.1.66:34824] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:44.618922089Z 2026-12-21T14:50:44: New connection from 10.10.1.66:34830 on port 1884.
+broker-1  | 2026-12-21T14:50:44.618965885Z 2026-12-21T14:50:44: Sending CONNACK to abuse-48 (0, 5)
+broker-1  | 2026-12-21T14:50:44.618971487Z 2026-12-21T14:50:44: Client abuse-48 [10.10.1.66:34830] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:44.719759436Z 2026-12-21T14:50:44: New connection from 10.10.1.66:34840 on port 1884.
+broker-1  | 2026-12-21T14:50:44.733255378Z 2026-12-21T14:50:44: Sending CONNACK to abuse-49 (0, 5)
+broker-1  | 2026-12-21T14:50:44.733276238Z 2026-12-21T14:50:44: Client abuse-49 [10.10.1.66:34840] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:44.835188600Z 2026-12-21T14:50:44: New connection from 10.10.1.66:34854 on port 1884.
+broker-1  | 2026-12-21T14:50:44.868194826Z 2026-12-21T14:50:44: Sending CONNACK to abuse-50 (0, 5)
+broker-1  | 2026-12-21T14:50:44.868239366Z 2026-12-21T14:50:44: Client abuse-50 [10.10.1.66:34854] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:44.969672757Z 2026-12-21T14:50:44: New connection from 10.10.1.66:34856 on port 1884.
+broker-1  | 2026-12-21T14:50:44.969717563Z 2026-12-21T14:50:44: Sending CONNACK to abuse-51 (0, 5)
+broker-1  | 2026-12-21T14:50:44.969722641Z 2026-12-21T14:50:44: Client abuse-51 [10.10.1.66:34856] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:45.071244047Z 2026-12-21T14:50:45: New connection from 10.10.1.66:34860 on port 1884.
+broker-1  | 2026-12-21T14:50:45.098633299Z 2026-12-21T14:50:45: Sending CONNACK to abuse-52 (0, 5)
+broker-1  | 2026-12-21T14:50:45.098726387Z 2026-12-21T14:50:45: Client abuse-52 [10.10.1.66:34860] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:45.200169963Z 2026-12-21T14:50:45: New connection from 10.10.1.66:34876 on port 1884.
+broker-1  | 2026-12-21T14:50:45.200215321Z 2026-12-21T14:50:45: Sending CONNACK to abuse-53 (0, 5)
+broker-1  | 2026-12-21T14:50:45.200220776Z 2026-12-21T14:50:45: Client abuse-53 [10.10.1.66:34876] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:45.301768746Z 2026-12-21T14:50:45: New connection from 10.10.1.66:34878 on port 1884.
+broker-1  | 2026-12-21T14:50:45.326227930Z 2026-12-21T14:50:45: Sending CONNACK to abuse-54 (0, 5)
+broker-1  | 2026-12-21T14:50:45.326244292Z 2026-12-21T14:50:45: Client abuse-54 [10.10.1.66:34878] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:45.326246098Z 2026-12-21T14:50:45: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:50:45.427642342Z 2026-12-21T14:50:45: New connection from 10.10.1.66:34892 on port 1884.
+broker-1  | 2026-12-21T14:50:45.427686730Z 2026-12-21T14:50:45: Sending CONNACK to abuse-55 (0, 5)
+broker-1  | 2026-12-21T14:50:45.427692679Z 2026-12-21T14:50:45: Client abuse-55 [10.10.1.66:34892] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:45.529077917Z 2026-12-21T14:50:45: New connection from 10.10.1.66:34896 on port 1884.
+broker-1  | 2026-12-21T14:50:45.550574812Z 2026-12-21T14:50:45: Sending CONNACK to abuse-56 (0, 5)
+broker-1  | 2026-12-21T14:50:45.550620087Z 2026-12-21T14:50:45: Client abuse-56 [10.10.1.66:34896] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:45.652155048Z 2026-12-21T14:50:45: New connection from 10.10.1.66:34898 on port 1884.
+broker-1  | 2026-12-21T14:50:45.683564745Z 2026-12-21T14:50:45: Sending CONNACK to abuse-57 (0, 5)
+broker-1  | 2026-12-21T14:50:45.683589904Z 2026-12-21T14:50:45: Client abuse-57 [10.10.1.66:34898] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:45.689761729Z 2026-12-21T14:50:45: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:50:45.784928235Z 2026-12-21T14:50:45: New connection from 10.10.1.66:34914 on port 1884.
+broker-1  | 2026-12-21T14:50:45.784973180Z 2026-12-21T14:50:45: Sending CONNACK to abuse-58 (0, 5)
+broker-1  | 2026-12-21T14:50:45.784978658Z 2026-12-21T14:50:45: Client abuse-58 [10.10.1.66:34914] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:45.885961591Z 2026-12-21T14:50:45: New connection from 10.10.1.66:34926 on port 1884.
+broker-1  | 2026-12-21T14:50:45.885986961Z 2026-12-21T14:50:45: Sending CONNACK to abuse-59 (0, 5)
+broker-1  | 2026-12-21T14:50:45.886005502Z 2026-12-21T14:50:45: Client abuse-59 [10.10.1.66:34926] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:45.988051112Z 2026-12-21T14:50:45: New connection from 10.10.1.66:34940 on port 1884.
+broker-1  | 2026-12-21T14:50:45.988096724Z 2026-12-21T14:50:45: Sending CONNACK to abuse-60 (0, 5)
+broker-1  | 2026-12-21T14:50:45.988102379Z 2026-12-21T14:50:45: Client abuse-60 [10.10.1.66:34940] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:46.088913596Z 2026-12-21T14:50:46: New connection from 10.10.1.66:34956 on port 1884.
+broker-1  | 2026-12-21T14:50:46.088937322Z 2026-12-21T14:50:46: Sending CONNACK to abuse-61 (0, 5)
+broker-1  | 2026-12-21T14:50:46.088939095Z 2026-12-21T14:50:46: Client abuse-61 [10.10.1.66:34956] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:46.190463049Z 2026-12-21T14:50:46: New connection from 10.10.1.66:34962 on port 1884.
+broker-1  | 2026-12-21T14:50:46.219910796Z 2026-12-21T14:50:46: Sending CONNACK to abuse-62 (0, 5)
+broker-1  | 2026-12-21T14:50:46.219956551Z 2026-12-21T14:50:46: Client abuse-62 [10.10.1.66:34962] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:46.321405593Z 2026-12-21T14:50:46: New connection from 10.10.1.66:34974 on port 1884.
+broker-1  | 2026-12-21T14:50:46.321450991Z 2026-12-21T14:50:46: Sending CONNACK to abuse-63 (0, 5)
+broker-1  | 2026-12-21T14:50:46.321456444Z 2026-12-21T14:50:46: Client abuse-63 [10.10.1.66:34974] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:46.422757797Z 2026-12-21T14:50:46: New connection from 10.10.1.66:34976 on port 1884.
+broker-1  | 2026-12-21T14:50:46.422796907Z 2026-12-21T14:50:46: Sending CONNACK to abuse-64 (0, 5)
+broker-1  | 2026-12-21T14:50:46.422801933Z 2026-12-21T14:50:46: Client abuse-64 [10.10.1.66:34976] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:46.524148227Z 2026-12-21T14:50:46: New connection from 10.10.1.66:34988 on port 1884.
+broker-1  | 2026-12-21T14:50:46.524190426Z 2026-12-21T14:50:46: Sending CONNACK to abuse-65 (0, 5)
+broker-1  | 2026-12-21T14:50:46.524195661Z 2026-12-21T14:50:46: Client abuse-65 [10.10.1.66:34988] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:46.625586271Z 2026-12-21T14:50:46: New connection from 10.10.1.66:34996 on port 1884.
+broker-1  | 2026-12-21T14:50:46.625629112Z 2026-12-21T14:50:46: Sending CONNACK to abuse-66 (0, 5)
+broker-1  | 2026-12-21T14:50:46.625634292Z 2026-12-21T14:50:46: Client abuse-66 [10.10.1.66:34996] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:46.726955429Z 2026-12-21T14:50:46: New connection from 10.10.1.66:35002 on port 1884.
+broker-1  | 2026-12-21T14:50:46.727002000Z 2026-12-21T14:50:46: Sending CONNACK to abuse-67 (0, 5)
+broker-1  | 2026-12-21T14:50:46.727008037Z 2026-12-21T14:50:46: Client abuse-67 [10.10.1.66:35002] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:46.828334230Z 2026-12-21T14:50:46: New connection from 10.10.1.66:35004 on port 1884.
+broker-1  | 2026-12-21T14:50:46.828377307Z 2026-12-21T14:50:46: Sending CONNACK to abuse-68 (0, 5)
+broker-1  | 2026-12-21T14:50:46.828382623Z 2026-12-21T14:50:46: Client abuse-68 [10.10.1.66:35004] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:46.929829841Z 2026-12-21T14:50:46: New connection from 10.10.1.66:35006 on port 1884.
+broker-1  | 2026-12-21T14:50:46.960045916Z 2026-12-21T14:50:46: Sending CONNACK to abuse-69 (0, 5)
+broker-1  | 2026-12-21T14:50:46.960092899Z 2026-12-21T14:50:46: Client abuse-69 [10.10.1.66:35006] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:47.061575077Z 2026-12-21T14:50:47: New connection from 10.10.1.66:35014 on port 1884.
+broker-1  | 2026-12-21T14:50:47.098161693Z 2026-12-21T14:50:47: Sending CONNACK to abuse-70 (0, 5)
+broker-1  | 2026-12-21T14:50:47.098208227Z 2026-12-21T14:50:47: Client abuse-70 [10.10.1.66:35014] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:47.199641467Z 2026-12-21T14:50:47: New connection from 10.10.1.66:35018 on port 1884.
+broker-1  | 2026-12-21T14:50:47.199685864Z 2026-12-21T14:50:47: Sending CONNACK to abuse-71 (0, 5)
+broker-1  | 2026-12-21T14:50:47.199691454Z 2026-12-21T14:50:47: Client abuse-71 [10.10.1.66:35018] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:47.300987219Z 2026-12-21T14:50:47: New connection from 10.10.1.66:35028 on port 1884.
+broker-1  | 2026-12-21T14:50:47.333763075Z 2026-12-21T14:50:47: Sending CONNACK to abuse-72 (0, 5)
+broker-1  | 2026-12-21T14:50:47.333786965Z 2026-12-21T14:50:47: Client abuse-72 [10.10.1.66:35028] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:47.350799723Z 2026-12-21T14:50:47: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:50:47.434826707Z 2026-12-21T14:50:47: New connection from 10.10.1.66:35036 on port 1884.
+broker-1  | 2026-12-21T14:50:47.434850310Z 2026-12-21T14:50:47: Sending CONNACK to abuse-73 (0, 5)
+broker-1  | 2026-12-21T14:50:47.434852175Z 2026-12-21T14:50:47: Client abuse-73 [10.10.1.66:35036] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:47.536079532Z 2026-12-21T14:50:47: New connection from 10.10.1.66:35042 on port 1884.
+broker-1  | 2026-12-21T14:50:47.536123307Z 2026-12-21T14:50:47: Sending CONNACK to abuse-74 (0, 5)
+broker-1  | 2026-12-21T14:50:47.536128695Z 2026-12-21T14:50:47: Client abuse-74 [10.10.1.66:35042] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:47.637736471Z 2026-12-21T14:50:47: New connection from 10.10.1.66:35058 on port 1884.
+broker-1  | 2026-12-21T14:50:47.637783833Z 2026-12-21T14:50:47: Sending CONNACK to abuse-75 (0, 5)
+broker-1  | 2026-12-21T14:50:47.637789405Z 2026-12-21T14:50:47: Client abuse-75 [10.10.1.66:35058] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:47.739267445Z 2026-12-21T14:50:47: New connection from 10.10.1.66:35074 on port 1884.
+broker-1  | 2026-12-21T14:50:47.739314559Z 2026-12-21T14:50:47: Sending CONNACK to abuse-76 (0, 5)
+broker-1  | 2026-12-21T14:50:47.739319469Z 2026-12-21T14:50:47: Client abuse-76 [10.10.1.66:35074] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:47.840662080Z 2026-12-21T14:50:47: New connection from 10.10.1.66:35080 on port 1884.
+broker-1  | 2026-12-21T14:50:47.840705676Z 2026-12-21T14:50:47: Sending CONNACK to abuse-77 (0, 5)
+broker-1  | 2026-12-21T14:50:47.840710955Z 2026-12-21T14:50:47: Client abuse-77 [10.10.1.66:35080] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:47.942113181Z 2026-12-21T14:50:47: New connection from 10.10.1.66:35096 on port 1884.
+broker-1  | 2026-12-21T14:50:47.942183695Z 2026-12-21T14:50:47: Sending CONNACK to abuse-78 (0, 5)
+broker-1  | 2026-12-21T14:50:47.942191548Z 2026-12-21T14:50:47: Client abuse-78 [10.10.1.66:35096] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:48.043484953Z 2026-12-21T14:50:48: New connection from 10.10.1.66:35102 on port 1884.
+broker-1  | 2026-12-21T14:50:48.043530957Z 2026-12-21T14:50:48: Sending CONNACK to abuse-79 (0, 5)
+broker-1  | 2026-12-21T14:50:48.043536269Z 2026-12-21T14:50:48: Client abuse-79 [10.10.1.66:35102] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:48.145142356Z 2026-12-21T14:50:48: New connection from 10.10.1.66:35116 on port 1884.
+broker-1  | 2026-12-21T14:50:48.145194223Z 2026-12-21T14:50:48: Sending CONNACK to abuse-80 (0, 5)
+broker-1  | 2026-12-21T14:50:48.145536773Z 2026-12-21T14:50:48: Client abuse-80 [10.10.1.66:35116] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:48.246831922Z 2026-12-21T14:50:48: New connection from 10.10.1.66:35132 on port 1884.
+broker-1  | 2026-12-21T14:50:48.246878984Z 2026-12-21T14:50:48: Sending CONNACK to abuse-81 (0, 5)
+broker-1  | 2026-12-21T14:50:48.246884902Z 2026-12-21T14:50:48: Client abuse-81 [10.10.1.66:35132] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:48.348574679Z 2026-12-21T14:50:48: New connection from 10.10.1.66:35134 on port 1884.
+broker-1  | 2026-12-21T14:50:48.348628779Z 2026-12-21T14:50:48: Sending CONNACK to abuse-82 (0, 5)
+broker-1  | 2026-12-21T14:50:48.348634692Z 2026-12-21T14:50:48: Client abuse-82 [10.10.1.66:35134] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:48.450013990Z 2026-12-21T14:50:48: New connection from 10.10.1.66:35136 on port 1884.
+broker-1  | 2026-12-21T14:50:48.486317643Z 2026-12-21T14:50:48: Sending CONNACK to abuse-83 (0, 5)
+broker-1  | 2026-12-21T14:50:48.486360008Z 2026-12-21T14:50:48: Client abuse-83 [10.10.1.66:35136] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:48.498665640Z 2026-12-21T14:50:48: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:50:48.498698446Z 2026-12-21T14:50:48: Received PINGREQ from smart-plug-01
+broker-1  | 2026-12-21T14:50:48.498704098Z 2026-12-21T14:50:48: Sending PINGRESP to smart-plug-01
+broker-1  | 2026-12-21T14:50:48.587756404Z 2026-12-21T14:50:48: New connection from 10.10.1.66:35152 on port 1884.
+broker-1  | 2026-12-21T14:50:48.587779295Z 2026-12-21T14:50:48: Sending CONNACK to abuse-84 (0, 5)
+broker-1  | 2026-12-21T14:50:48.587781027Z 2026-12-21T14:50:48: Client abuse-84 [10.10.1.66:35152] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:48.689098437Z 2026-12-21T14:50:48: New connection from 10.10.1.66:35162 on port 1884.
+broker-1  | 2026-12-21T14:50:48.689156751Z 2026-12-21T14:50:48: Sending CONNACK to abuse-85 (0, 5)
+broker-1  | 2026-12-21T14:50:48.689495261Z 2026-12-21T14:50:48: Client abuse-85 [10.10.1.66:35162] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:48.790945387Z 2026-12-21T14:50:48: New connection from 10.10.1.66:35166 on port 1884.
+broker-1  | 2026-12-21T14:50:48.790989962Z 2026-12-21T14:50:48: Sending CONNACK to abuse-86 (0, 5)
+broker-1  | 2026-12-21T14:50:48.790995149Z 2026-12-21T14:50:48: Client abuse-86 [10.10.1.66:35166] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:48.892552296Z 2026-12-21T14:50:48: New connection from 10.10.1.66:35182 on port 1884.
+broker-1  | 2026-12-21T14:50:48.925907580Z 2026-12-21T14:50:48: Sending CONNACK to abuse-87 (0, 5)
+broker-1  | 2026-12-21T14:50:48.925931887Z 2026-12-21T14:50:48: Client abuse-87 [10.10.1.66:35182] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:49.026711271Z 2026-12-21T14:50:49: New connection from 10.10.1.66:35184 on port 1884.
+broker-1  | 2026-12-21T14:50:49.059827966Z 2026-12-21T14:50:49: Sending CONNACK to abuse-88 (0, 5)
+broker-1  | 2026-12-21T14:50:49.059879476Z 2026-12-21T14:50:49: Client abuse-88 [10.10.1.66:35184] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:49.133092787Z 2026-12-21T14:50:49: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (65 bytes))
+broker-1  | 2026-12-21T14:50:49.133128544Z 2026-12-21T14:50:49: Received PINGREQ from temp-sensor-01
+broker-1  | 2026-12-21T14:50:49.133134125Z 2026-12-21T14:50:49: Sending PINGRESP to temp-sensor-01
+broker-1  | 2026-12-21T14:50:49.161089979Z 2026-12-21T14:50:49: New connection from 10.10.1.66:35194 on port 1884.
+broker-1  | 2026-12-21T14:50:49.161125452Z 2026-12-21T14:50:49: Sending CONNACK to abuse-89 (0, 5)
+broker-1  | 2026-12-21T14:50:49.161131537Z 2026-12-21T14:50:49: Client abuse-89 [10.10.1.66:35194] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:49.262114091Z 2026-12-21T14:50:49: New connection from 10.10.1.66:35206 on port 1884.
+broker-1  | 2026-12-21T14:50:49.262135982Z 2026-12-21T14:50:49: Sending CONNACK to abuse-90 (0, 5)
+broker-1  | 2026-12-21T14:50:49.262137705Z 2026-12-21T14:50:49: Client abuse-90 [10.10.1.66:35206] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:49.363500519Z 2026-12-21T14:50:49: New connection from 10.10.1.66:35214 on port 1884.
+broker-1  | 2026-12-21T14:50:49.363544507Z 2026-12-21T14:50:49: Sending CONNACK to abuse-91 (0, 5)
+broker-1  | 2026-12-21T14:50:49.363549720Z 2026-12-21T14:50:49: Client abuse-91 [10.10.1.66:35214] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:49.464892281Z 2026-12-21T14:50:49: New connection from 10.10.1.66:35218 on port 1884.
+broker-1  | 2026-12-21T14:50:49.464938833Z 2026-12-21T14:50:49: Sending CONNACK to abuse-92 (0, 5)
+broker-1  | 2026-12-21T14:50:49.465218360Z 2026-12-21T14:50:49: Client abuse-92 [10.10.1.66:35218] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:49.549525414Z 2026-12-21T14:50:49: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:50:49.566446788Z 2026-12-21T14:50:49: New connection from 10.10.1.66:35226 on port 1884.
+broker-1  | 2026-12-21T14:50:49.566481144Z 2026-12-21T14:50:49: Sending CONNACK to abuse-93 (0, 5)
+broker-1  | 2026-12-21T14:50:49.566486899Z 2026-12-21T14:50:49: Client abuse-93 [10.10.1.66:35226] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:49.667752278Z 2026-12-21T14:50:49: New connection from 10.10.1.66:35228 on port 1884.
+broker-1  | 2026-12-21T14:50:49.667796118Z 2026-12-21T14:50:49: Sending CONNACK to abuse-94 (0, 5)
+broker-1  | 2026-12-21T14:50:49.667801458Z 2026-12-21T14:50:49: Client abuse-94 [10.10.1.66:35228] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:49.769155803Z 2026-12-21T14:50:49: New connection from 10.10.1.66:35242 on port 1884.
+broker-1  | 2026-12-21T14:50:49.769215692Z 2026-12-21T14:50:49: Sending CONNACK to abuse-95 (0, 5)
+broker-1  | 2026-12-21T14:50:49.769222128Z 2026-12-21T14:50:49: Client abuse-95 [10.10.1.66:35242] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:49.870996611Z 2026-12-21T14:50:49: New connection from 10.10.1.66:35256 on port 1884.
+broker-1  | 2026-12-21T14:50:49.871032659Z 2026-12-21T14:50:49: Sending CONNACK to abuse-96 (0, 5)
+broker-1  | 2026-12-21T14:50:49.871034454Z 2026-12-21T14:50:49: Client abuse-96 [10.10.1.66:35256] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:49.972589630Z 2026-12-21T14:50:49: New connection from 10.10.1.66:35258 on port 1884.
+broker-1  | 2026-12-21T14:50:49.972641459Z 2026-12-21T14:50:49: Sending CONNACK to abuse-97 (0, 5)
+broker-1  | 2026-12-21T14:50:49.972646881Z 2026-12-21T14:50:49: Client abuse-97 [10.10.1.66:35258] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:50.073994021Z 2026-12-21T14:50:50: New connection from 10.10.1.66:35272 on port 1884.
+broker-1  | 2026-12-21T14:50:50.074045745Z 2026-12-21T14:50:50: Sending CONNACK to abuse-98 (0, 5)
+broker-1  | 2026-12-21T14:50:50.074051665Z 2026-12-21T14:50:50: Client abuse-98 [10.10.1.66:35272] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:50.175318039Z 2026-12-21T14:50:50: New connection from 10.10.1.66:35278 on port 1884.
+broker-1  | 2026-12-21T14:50:50.175363936Z 2026-12-21T14:50:50: Sending CONNACK to abuse-99 (0, 5)
+broker-1  | 2026-12-21T14:50:50.175369464Z 2026-12-21T14:50:50: Client abuse-99 [10.10.1.66:35278] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:50.276845643Z 2026-12-21T14:50:50: New connection from 10.10.1.66:35282 on port 1884.
+broker-1  | 2026-12-21T14:50:50.276891055Z 2026-12-21T14:50:50: Sending CONNACK to abuse-100 (0, 5)
+broker-1  | 2026-12-21T14:50:50.277110035Z 2026-12-21T14:50:50: Client abuse-100 [10.10.1.66:35282] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:50.378408722Z 2026-12-21T14:50:50: New connection from 10.10.1.66:35298 on port 1884.
+broker-1  | 2026-12-21T14:50:50.378454189Z 2026-12-21T14:50:50: Sending CONNACK to abuse-101 (0, 5)
+broker-1  | 2026-12-21T14:50:50.378460014Z 2026-12-21T14:50:50: Client abuse-101 [10.10.1.66:35298] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:50.480019856Z 2026-12-21T14:50:50: New connection from 10.10.1.66:35304 on port 1884.
+broker-1  | 2026-12-21T14:50:50.480065917Z 2026-12-21T14:50:50: Sending CONNACK to abuse-102 (0, 5)
+broker-1  | 2026-12-21T14:50:50.480071884Z 2026-12-21T14:50:50: Client abuse-102 [10.10.1.66:35304] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:50.581152705Z 2026-12-21T14:50:50: New connection from 10.10.1.66:35314 on port 1884.
+broker-1  | 2026-12-21T14:50:50.581202643Z 2026-12-21T14:50:50: Sending CONNACK to abuse-103 (0, 5)
+broker-1  | 2026-12-21T14:50:50.581208068Z 2026-12-21T14:50:50: Client abuse-103 [10.10.1.66:35314] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:50.682616936Z 2026-12-21T14:50:50: New connection from 10.10.1.66:35318 on port 1884.
+broker-1  | 2026-12-21T14:50:50.682668824Z 2026-12-21T14:50:50: Sending CONNACK to abuse-104 (0, 5)
+broker-1  | 2026-12-21T14:50:50.682675129Z 2026-12-21T14:50:50: Client abuse-104 [10.10.1.66:35318] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:50.784234447Z 2026-12-21T14:50:50: New connection from 10.10.1.66:35324 on port 1884.
+broker-1  | 2026-12-21T14:50:50.784283799Z 2026-12-21T14:50:50: Sending CONNACK to abuse-105 (0, 5)
+broker-1  | 2026-12-21T14:50:50.784290367Z 2026-12-21T14:50:50: Client abuse-105 [10.10.1.66:35324] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:50.885566238Z 2026-12-21T14:50:50: New connection from 10.10.1.66:35334 on port 1884.
+broker-1  | 2026-12-21T14:50:50.885620056Z 2026-12-21T14:50:50: Sending CONNACK to abuse-106 (0, 5)
+broker-1  | 2026-12-21T14:50:50.885627083Z 2026-12-21T14:50:50: Client abuse-106 [10.10.1.66:35334] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:50.987028668Z 2026-12-21T14:50:50: New connection from 10.10.1.66:35336 on port 1884.
+broker-1  | 2026-12-21T14:50:51.018619430Z 2026-12-21T14:50:50: Sending CONNACK to abuse-107 (0, 5)
+broker-1  | 2026-12-21T14:50:51.018639383Z 2026-12-21T14:50:50: Client abuse-107 [10.10.1.66:35336] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:51.119725619Z 2026-12-21T14:50:51: New connection from 10.10.1.66:35344 on port 1884.
+broker-1  | 2026-12-21T14:50:51.119794503Z 2026-12-21T14:50:51: Sending CONNACK to abuse-108 (0, 5)
+broker-1  | 2026-12-21T14:50:51.119804838Z 2026-12-21T14:50:51: Client abuse-108 [10.10.1.66:35344] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:51.201865716Z 2026-12-21T14:50:51: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:50:51.220785769Z 2026-12-21T14:50:51: New connection from 10.10.1.66:35360 on port 1884.
+broker-1  | 2026-12-21T14:50:51.245820453Z 2026-12-21T14:50:51: Sending CONNACK to abuse-109 (0, 5)
+broker-1  | 2026-12-21T14:50:51.245855341Z 2026-12-21T14:50:51: Client abuse-109 [10.10.1.66:35360] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:51.346652278Z 2026-12-21T14:50:51: New connection from 10.10.1.66:35372 on port 1884.
+broker-1  | 2026-12-21T14:50:51.346679501Z 2026-12-21T14:50:51: Sending CONNACK to abuse-110 (0, 5)
+broker-1  | 2026-12-21T14:50:51.346768911Z 2026-12-21T14:50:51: Client abuse-110 [10.10.1.66:35372] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:51.447473069Z 2026-12-21T14:50:51: New connection from 10.10.1.66:35376 on port 1884.
+broker-1  | 2026-12-21T14:50:51.447506575Z 2026-12-21T14:50:51: Sending CONNACK to abuse-111 (0, 5)
+broker-1  | 2026-12-21T14:50:51.447510575Z 2026-12-21T14:50:51: Client abuse-111 [10.10.1.66:35376] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:51.548561192Z 2026-12-21T14:50:51: New connection from 10.10.1.66:35384 on port 1884.
+broker-1  | 2026-12-21T14:50:51.548597493Z 2026-12-21T14:50:51: Sending CONNACK to abuse-112 (0, 5)
+broker-1  | 2026-12-21T14:50:51.548602104Z 2026-12-21T14:50:51: Client abuse-112 [10.10.1.66:35384] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:51.650015621Z 2026-12-21T14:50:51: New connection from 10.10.1.66:35396 on port 1884.
+broker-1  | 2026-12-21T14:50:51.650063398Z 2026-12-21T14:50:51: Sending CONNACK to abuse-113 (0, 5)
+broker-1  | 2026-12-21T14:50:51.650070334Z 2026-12-21T14:50:51: Client abuse-113 [10.10.1.66:35396] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:51.751318553Z 2026-12-21T14:50:51: New connection from 10.10.1.66:35402 on port 1884.
+broker-1  | 2026-12-21T14:50:51.751361935Z 2026-12-21T14:50:51: Sending CONNACK to abuse-114 (0, 5)
+broker-1  | 2026-12-21T14:50:51.751367059Z 2026-12-21T14:50:51: Client abuse-114 [10.10.1.66:35402] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:51.852920246Z 2026-12-21T14:50:51: New connection from 10.10.1.66:35418 on port 1884.
+broker-1  | 2026-12-21T14:50:51.852971643Z 2026-12-21T14:50:51: Sending CONNACK to abuse-115 (0, 5)
+broker-1  | 2026-12-21T14:50:51.852976681Z 2026-12-21T14:50:51: Client abuse-115 [10.10.1.66:35418] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:51.954253446Z 2026-12-21T14:50:51: New connection from 10.10.1.66:35430 on port 1884.
+broker-1  | 2026-12-21T14:50:51.954299856Z 2026-12-21T14:50:51: Sending CONNACK to abuse-116 (0, 5)
+broker-1  | 2026-12-21T14:50:51.954305585Z 2026-12-21T14:50:51: Client abuse-116 [10.10.1.66:35430] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:52.054905099Z 2026-12-21T14:50:52: New connection from 10.10.1.66:35438 on port 1884.
+broker-1  | 2026-12-21T14:50:52.069307635Z 2026-12-21T14:50:52: Sending CONNACK to abuse-117 (0, 5)
+broker-1  | 2026-12-21T14:50:52.069324380Z 2026-12-21T14:50:52: Client abuse-117 [10.10.1.66:35438] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:52.170790446Z 2026-12-21T14:50:52: New connection from 10.10.1.66:35452 on port 1884.
+broker-1  | 2026-12-21T14:50:52.170838763Z 2026-12-21T14:50:52: Sending CONNACK to abuse-118 (0, 5)
+broker-1  | 2026-12-21T14:50:52.170844176Z 2026-12-21T14:50:52: Client abuse-118 [10.10.1.66:35452] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:52.272254303Z 2026-12-21T14:50:52: New connection from 10.10.1.66:35460 on port 1884.
+broker-1  | 2026-12-21T14:50:52.287838262Z 2026-12-21T14:50:52: Sending CONNACK to abuse-119 (0, 5)
+broker-1  | 2026-12-21T14:50:52.287856154Z 2026-12-21T14:50:52: Client abuse-119 [10.10.1.66:35460] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:52.389443233Z 2026-12-21T14:50:52: New connection from 10.10.1.66:35474 on port 1884.
+broker-1  | 2026-12-21T14:50:52.389491404Z 2026-12-21T14:50:52: Sending CONNACK to abuse-120 (0, 5)
+broker-1  | 2026-12-21T14:50:52.389497178Z 2026-12-21T14:50:52: Client abuse-120 [10.10.1.66:35474] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:52.490067379Z 2026-12-21T14:50:52: New connection from 10.10.1.66:35480 on port 1884.
+broker-1  | 2026-12-21T14:50:52.490089584Z 2026-12-21T14:50:52: Sending CONNACK to abuse-121 (0, 5)
+broker-1  | 2026-12-21T14:50:52.490091313Z 2026-12-21T14:50:52: Client abuse-121 [10.10.1.66:35480] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:52.590951273Z 2026-12-21T14:50:52: New connection from 10.10.1.66:35484 on port 1884.
+broker-1  | 2026-12-21T14:50:52.590976763Z 2026-12-21T14:50:52: Sending CONNACK to abuse-122 (0, 5)
+broker-1  | 2026-12-21T14:50:52.590978862Z 2026-12-21T14:50:52: Client abuse-122 [10.10.1.66:35484] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:52.691623826Z 2026-12-21T14:50:52: New connection from 10.10.1.66:35498 on port 1884.
+broker-1  | 2026-12-21T14:50:52.691648605Z 2026-12-21T14:50:52: Sending CONNACK to abuse-123 (0, 5)
+broker-1  | 2026-12-21T14:50:52.691662497Z 2026-12-21T14:50:52: Client abuse-123 [10.10.1.66:35498] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:52.792737913Z 2026-12-21T14:50:52: New connection from 10.10.1.66:35508 on port 1884.
+broker-1  | 2026-12-21T14:50:52.792766678Z 2026-12-21T14:50:52: Sending CONNACK to abuse-124 (0, 5)
+broker-1  | 2026-12-21T14:50:52.792768850Z 2026-12-21T14:50:52: Client abuse-124 [10.10.1.66:35508] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:52.893676698Z 2026-12-21T14:50:52: New connection from 10.10.1.66:35516 on port 1884.
+broker-1  | 2026-12-21T14:50:52.893705590Z 2026-12-21T14:50:52: Sending CONNACK to abuse-125 (0, 5)
+broker-1  | 2026-12-21T14:50:52.893708505Z 2026-12-21T14:50:52: Client abuse-125 [10.10.1.66:35516] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:52.994470520Z 2026-12-21T14:50:52: New connection from 10.10.1.66:35524 on port 1884.
+broker-1  | 2026-12-21T14:50:52.994494262Z 2026-12-21T14:50:52: Sending CONNACK to abuse-126 (0, 5)
+broker-1  | 2026-12-21T14:50:52.994496085Z 2026-12-21T14:50:52: Client abuse-126 [10.10.1.66:35524] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:53.068791647Z 2026-12-21T14:50:53: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:50:53.096174184Z 2026-12-21T14:50:53: New connection from 10.10.1.66:51952 on port 1884.
+broker-1  | 2026-12-21T14:50:53.130130312Z 2026-12-21T14:50:53: Sending CONNACK to abuse-127 (0, 5)
+broker-1  | 2026-12-21T14:50:53.130165949Z 2026-12-21T14:50:53: Client abuse-127 [10.10.1.66:51952] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:53.231475006Z 2026-12-21T14:50:53: New connection from 10.10.1.66:51954 on port 1884.
+broker-1  | 2026-12-21T14:50:53.261634799Z 2026-12-21T14:50:53: Sending CONNACK to abuse-128 (0, 5)
+broker-1  | 2026-12-21T14:50:53.261685431Z 2026-12-21T14:50:53: Client abuse-128 [10.10.1.66:51954] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:53.362360497Z 2026-12-21T14:50:53: New connection from 10.10.1.66:51956 on port 1884.
+broker-1  | 2026-12-21T14:50:53.362384015Z 2026-12-21T14:50:53: Sending CONNACK to abuse-129 (0, 5)
+broker-1  | 2026-12-21T14:50:53.362385719Z 2026-12-21T14:50:53: Client abuse-129 [10.10.1.66:51956] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:53.463195296Z 2026-12-21T14:50:53: New connection from 10.10.1.66:51964 on port 1884.
+broker-1  | 2026-12-21T14:50:53.463223841Z 2026-12-21T14:50:53: Sending CONNACK to abuse-130 (0, 5)
+broker-1  | 2026-12-21T14:50:53.463226606Z 2026-12-21T14:50:53: Client abuse-130 [10.10.1.66:51964] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:53.469091440Z 2026-12-21T14:50:53: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:50:53.564035309Z 2026-12-21T14:50:53: New connection from 10.10.1.66:51976 on port 1884.
+broker-1  | 2026-12-21T14:50:53.564062980Z 2026-12-21T14:50:53: Sending CONNACK to abuse-131 (0, 5)
+broker-1  | 2026-12-21T14:50:53.564065126Z 2026-12-21T14:50:53: Client abuse-131 [10.10.1.66:51976] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:53.665329402Z 2026-12-21T14:50:53: New connection from 10.10.1.66:51988 on port 1884.
+broker-1  | 2026-12-21T14:50:53.665441840Z 2026-12-21T14:50:53: Sending CONNACK to abuse-132 (0, 5)
+broker-1  | 2026-12-21T14:50:53.665449699Z 2026-12-21T14:50:53: Client abuse-132 [10.10.1.66:51988] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:53.766616333Z 2026-12-21T14:50:53: New connection from 10.10.1.66:52000 on port 1884.
+broker-1  | 2026-12-21T14:50:53.803319903Z 2026-12-21T14:50:53: Sending CONNACK to abuse-133 (0, 5)
+broker-1  | 2026-12-21T14:50:53.803351008Z 2026-12-21T14:50:53: Client abuse-133 [10.10.1.66:52000] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:53.904893215Z 2026-12-21T14:50:53: New connection from 10.10.1.66:52002 on port 1884.
+broker-1  | 2026-12-21T14:50:53.904940498Z 2026-12-21T14:50:53: Sending CONNACK to abuse-134 (0, 5)
+broker-1  | 2026-12-21T14:50:53.904945454Z 2026-12-21T14:50:53: Client abuse-134 [10.10.1.66:52002] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:54.005994985Z 2026-12-21T14:50:54: New connection from 10.10.1.66:52006 on port 1884.
+broker-1  | 2026-12-21T14:50:54.035163030Z 2026-12-21T14:50:54: Sending CONNACK to abuse-135 (0, 5)
+broker-1  | 2026-12-21T14:50:54.035215556Z 2026-12-21T14:50:54: Client abuse-135 [10.10.1.66:52006] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:54.136041468Z 2026-12-21T14:50:54: New connection from 10.10.1.66:52018 on port 1884.
+broker-1  | 2026-12-21T14:50:54.136065968Z 2026-12-21T14:50:54: Sending CONNACK to abuse-136 (0, 5)
+broker-1  | 2026-12-21T14:50:54.136068069Z 2026-12-21T14:50:54: Client abuse-136 [10.10.1.66:52018] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:54.237284872Z 2026-12-21T14:50:54: New connection from 10.10.1.66:52026 on port 1884.
+broker-1  | 2026-12-21T14:50:54.237327248Z 2026-12-21T14:50:54: Sending CONNACK to abuse-137 (0, 5)
+broker-1  | 2026-12-21T14:50:54.237332066Z 2026-12-21T14:50:54: Client abuse-137 [10.10.1.66:52026] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:54.338070699Z 2026-12-21T14:50:54: New connection from 10.10.1.66:52042 on port 1884.
+broker-1  | 2026-12-21T14:50:54.338097399Z 2026-12-21T14:50:54: Sending CONNACK to abuse-138 (0, 5)
+broker-1  | 2026-12-21T14:50:54.338099179Z 2026-12-21T14:50:54: Client abuse-138 [10.10.1.66:52042] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:54.438734906Z 2026-12-21T14:50:54: New connection from 10.10.1.66:52044 on port 1884.
+broker-1  | 2026-12-21T14:50:54.438758656Z 2026-12-21T14:50:54: Sending CONNACK to abuse-139 (0, 5)
+broker-1  | 2026-12-21T14:50:54.438760463Z 2026-12-21T14:50:54: Client abuse-139 [10.10.1.66:52044] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:54.539475175Z 2026-12-21T14:50:54: New connection from 10.10.1.66:52052 on port 1884.
+broker-1  | 2026-12-21T14:50:54.539501246Z 2026-12-21T14:50:54: Sending CONNACK to abuse-140 (0, 5)
+broker-1  | 2026-12-21T14:50:54.539503038Z 2026-12-21T14:50:54: Client abuse-140 [10.10.1.66:52052] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:54.640167914Z 2026-12-21T14:50:54: New connection from 10.10.1.66:52062 on port 1884.
+broker-1  | 2026-12-21T14:50:54.640191000Z 2026-12-21T14:50:54: Sending CONNACK to abuse-141 (0, 5)
+broker-1  | 2026-12-21T14:50:54.640192741Z 2026-12-21T14:50:54: Client abuse-141 [10.10.1.66:52062] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:54.740938060Z 2026-12-21T14:50:54: New connection from 10.10.1.66:52068 on port 1884.
+broker-1  | 2026-12-21T14:50:54.740966116Z 2026-12-21T14:50:54: Sending CONNACK to abuse-142 (0, 5)
+broker-1  | 2026-12-21T14:50:54.740968641Z 2026-12-21T14:50:54: Client abuse-142 [10.10.1.66:52068] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:54.841668759Z 2026-12-21T14:50:54: New connection from 10.10.1.66:52070 on port 1884.
+broker-1  | 2026-12-21T14:50:54.841746166Z 2026-12-21T14:50:54: Sending CONNACK to abuse-143 (0, 5)
+broker-1  | 2026-12-21T14:50:54.841757947Z 2026-12-21T14:50:54: Client abuse-143 [10.10.1.66:52070] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:54.943205429Z 2026-12-21T14:50:54: New connection from 10.10.1.66:52080 on port 1884.
+broker-1  | 2026-12-21T14:50:54.943255028Z 2026-12-21T14:50:54: Sending CONNACK to abuse-144 (0, 5)
+broker-1  | 2026-12-21T14:50:54.943260850Z 2026-12-21T14:50:54: Client abuse-144 [10.10.1.66:52080] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:55.044099950Z 2026-12-21T14:50:55: New connection from 10.10.1.66:52086 on port 1884.
+broker-1  | 2026-12-21T14:50:55.044118919Z 2026-12-21T14:50:55: Sending CONNACK to abuse-145 (0, 5)
+broker-1  | 2026-12-21T14:50:55.044121162Z 2026-12-21T14:50:55: Client abuse-145 [10.10.1.66:52086] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:55.145028044Z 2026-12-21T14:50:55: New connection from 10.10.1.66:52102 on port 1884.
+broker-1  | 2026-12-21T14:50:55.145058111Z 2026-12-21T14:50:55: Sending CONNACK to abuse-146 (0, 5)
+broker-1  | 2026-12-21T14:50:55.145060718Z 2026-12-21T14:50:55: Client abuse-146 [10.10.1.66:52102] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:55.246595533Z 2026-12-21T14:50:55: New connection from 10.10.1.66:52110 on port 1884.
+broker-1  | 2026-12-21T14:50:55.262743851Z 2026-12-21T14:50:55: Sending CONNACK to abuse-147 (0, 5)
+broker-1  | 2026-12-21T14:50:55.262762633Z 2026-12-21T14:50:55: Client abuse-147 [10.10.1.66:52110] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:55.364132219Z 2026-12-21T14:50:55: New connection from 10.10.1.66:52114 on port 1884.
+broker-1  | 2026-12-21T14:50:55.364178182Z 2026-12-21T14:50:55: Sending CONNACK to abuse-148 (0, 5)
+broker-1  | 2026-12-21T14:50:55.364184081Z 2026-12-21T14:50:55: Client abuse-148 [10.10.1.66:52114] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:55.465635594Z 2026-12-21T14:50:55: New connection from 10.10.1.66:52128 on port 1884.
+broker-1  | 2026-12-21T14:50:55.465679670Z 2026-12-21T14:50:55: Sending CONNACK to abuse-149 (0, 5)
+broker-1  | 2026-12-21T14:50:55.465685621Z 2026-12-21T14:50:55: Client abuse-149 [10.10.1.66:52128] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:55.567111377Z 2026-12-21T14:50:55: New connection from 10.10.1.66:52138 on port 1884.
+broker-1  | 2026-12-21T14:50:55.602076649Z 2026-12-21T14:50:55: Sending CONNACK to abuse-150 (0, 5)
+broker-1  | 2026-12-21T14:50:55.602099069Z 2026-12-21T14:50:55: Client abuse-150 [10.10.1.66:52138] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:55.703760379Z 2026-12-21T14:50:55: New connection from 10.10.1.66:52148 on port 1884.
+broker-1  | 2026-12-21T14:50:55.703805437Z 2026-12-21T14:50:55: Sending CONNACK to abuse-151 (0, 5)
+broker-1  | 2026-12-21T14:50:55.703834927Z 2026-12-21T14:50:55: Client abuse-151 [10.10.1.66:52148] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:55.805296181Z 2026-12-21T14:50:55: New connection from 10.10.1.66:52158 on port 1884.
+broker-1  | 2026-12-21T14:50:55.805341279Z 2026-12-21T14:50:55: Sending CONNACK to abuse-152 (0, 5)
+broker-1  | 2026-12-21T14:50:55.805347245Z 2026-12-21T14:50:55: Client abuse-152 [10.10.1.66:52158] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:55.889154158Z 2026-12-21T14:50:55: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:50:55.906751918Z 2026-12-21T14:50:55: New connection from 10.10.1.66:52164 on port 1884.
+broker-1  | 2026-12-21T14:50:55.906790149Z 2026-12-21T14:50:55: Sending CONNACK to abuse-153 (0, 5)
+broker-1  | 2026-12-21T14:50:55.906795820Z 2026-12-21T14:50:55: Client abuse-153 [10.10.1.66:52164] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:55.943206249Z 2026-12-21T14:50:55: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:50:56.007894600Z 2026-12-21T14:50:56: New connection from 10.10.1.66:52176 on port 1884.
+broker-1  | 2026-12-21T14:50:56.030543422Z 2026-12-21T14:50:56: Sending CONNACK to abuse-154 (0, 5)
+broker-1  | 2026-12-21T14:50:56.030592576Z 2026-12-21T14:50:56: Client abuse-154 [10.10.1.66:52176] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:56.131863519Z 2026-12-21T14:50:56: New connection from 10.10.1.66:52188 on port 1884.
+broker-1  | 2026-12-21T14:50:56.131909503Z 2026-12-21T14:50:56: Sending CONNACK to abuse-155 (0, 5)
+broker-1  | 2026-12-21T14:50:56.131915028Z 2026-12-21T14:50:56: Client abuse-155 [10.10.1.66:52188] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:56.233425483Z 2026-12-21T14:50:56: New connection from 10.10.1.66:52192 on port 1884.
+broker-1  | 2026-12-21T14:50:56.233470188Z 2026-12-21T14:50:56: Sending CONNACK to abuse-156 (0, 5)
+broker-1  | 2026-12-21T14:50:56.233475641Z 2026-12-21T14:50:56: Client abuse-156 [10.10.1.66:52192] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:56.334751274Z 2026-12-21T14:50:56: New connection from 10.10.1.66:52200 on port 1884.
+broker-1  | 2026-12-21T14:50:56.334795094Z 2026-12-21T14:50:56: Sending CONNACK to abuse-157 (0, 5)
+broker-1  | 2026-12-21T14:50:56.334799976Z 2026-12-21T14:50:56: Client abuse-157 [10.10.1.66:52200] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:56.435950527Z 2026-12-21T14:50:56: New connection from 10.10.1.66:52202 on port 1884.
+broker-1  | 2026-12-21T14:50:56.435989373Z 2026-12-21T14:50:56: Sending CONNACK to abuse-158 (0, 5)
+broker-1  | 2026-12-21T14:50:56.435994305Z 2026-12-21T14:50:56: Client abuse-158 [10.10.1.66:52202] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:56.538146028Z 2026-12-21T14:50:56: New connection from 10.10.1.66:52210 on port 1884.
+broker-1  | 2026-12-21T14:50:56.538169473Z 2026-12-21T14:50:56: Sending CONNACK to abuse-159 (0, 5)
+broker-1  | 2026-12-21T14:50:56.538171285Z 2026-12-21T14:50:56: Client abuse-159 [10.10.1.66:52210] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:56.639499854Z 2026-12-21T14:50:56: New connection from 10.10.1.66:52214 on port 1884.
+broker-1  | 2026-12-21T14:50:56.639566332Z 2026-12-21T14:50:56: Sending CONNACK to abuse-160 (0, 5)
+broker-1  | 2026-12-21T14:50:56.639571960Z 2026-12-21T14:50:56: Client abuse-160 [10.10.1.66:52214] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:56.740968904Z 2026-12-21T14:50:56: New connection from 10.10.1.66:52224 on port 1884.
+broker-1  | 2026-12-21T14:50:56.772241179Z 2026-12-21T14:50:56: Sending CONNACK to abuse-161 (0, 5)
+broker-1  | 2026-12-21T14:50:56.772257412Z 2026-12-21T14:50:56: Client abuse-161 [10.10.1.66:52224] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:56.873711085Z 2026-12-21T14:50:56: New connection from 10.10.1.66:52238 on port 1884.
+broker-1  | 2026-12-21T14:50:56.873761319Z 2026-12-21T14:50:56: Sending CONNACK to abuse-162 (0, 5)
+broker-1  | 2026-12-21T14:50:56.873766853Z 2026-12-21T14:50:56: Client abuse-162 [10.10.1.66:52238] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:56.900758343Z 2026-12-21T14:50:56: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:50:56.975298158Z 2026-12-21T14:50:56: New connection from 10.10.1.66:52248 on port 1884.
+broker-1  | 2026-12-21T14:50:56.975343532Z 2026-12-21T14:50:56: Sending CONNACK to abuse-163 (0, 5)
+broker-1  | 2026-12-21T14:50:56.975348845Z 2026-12-21T14:50:56: Client abuse-163 [10.10.1.66:52248] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:57.076651503Z 2026-12-21T14:50:57: New connection from 10.10.1.66:52252 on port 1884.
+broker-1  | 2026-12-21T14:50:57.076697541Z 2026-12-21T14:50:57: Sending CONNACK to abuse-164 (0, 5)
+broker-1  | 2026-12-21T14:50:57.076702445Z 2026-12-21T14:50:57: Client abuse-164 [10.10.1.66:52252] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:57.177879570Z 2026-12-21T14:50:57: New connection from 10.10.1.66:52254 on port 1884.
+broker-1  | 2026-12-21T14:50:57.177985683Z 2026-12-21T14:50:57: Sending CONNACK to abuse-165 (0, 5)
+broker-1  | 2026-12-21T14:50:57.177992249Z 2026-12-21T14:50:57: Client abuse-165 [10.10.1.66:52254] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:57.279491277Z 2026-12-21T14:50:57: New connection from 10.10.1.66:52268 on port 1884.
+broker-1  | 2026-12-21T14:50:57.279542761Z 2026-12-21T14:50:57: Sending CONNACK to abuse-166 (0, 5)
+broker-1  | 2026-12-21T14:50:57.279548605Z 2026-12-21T14:50:57: Client abuse-166 [10.10.1.66:52268] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:57.380910813Z 2026-12-21T14:50:57: New connection from 10.10.1.66:52284 on port 1884.
+broker-1  | 2026-12-21T14:50:57.411594773Z 2026-12-21T14:50:57: Sending CONNACK to abuse-167 (0, 5)
+broker-1  | 2026-12-21T14:50:57.411634759Z 2026-12-21T14:50:57: Client abuse-167 [10.10.1.66:52284] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:57.513209481Z 2026-12-21T14:50:57: New connection from 10.10.1.66:52298 on port 1884.
+broker-1  | 2026-12-21T14:50:57.513265522Z 2026-12-21T14:50:57: Sending CONNACK to abuse-168 (0, 5)
+broker-1  | 2026-12-21T14:50:57.513270503Z 2026-12-21T14:50:57: Client abuse-168 [10.10.1.66:52298] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:57.614464616Z 2026-12-21T14:50:57: New connection from 10.10.1.66:52306 on port 1884.
+broker-1  | 2026-12-21T14:50:57.614513822Z 2026-12-21T14:50:57: Sending CONNACK to abuse-169 (0, 5)
+broker-1  | 2026-12-21T14:50:57.614545856Z 2026-12-21T14:50:57: Client abuse-169 [10.10.1.66:52306] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:57.716117618Z 2026-12-21T14:50:57: New connection from 10.10.1.66:52318 on port 1884.
+broker-1  | 2026-12-21T14:50:57.716163567Z 2026-12-21T14:50:57: Sending CONNACK to abuse-170 (0, 5)
+broker-1  | 2026-12-21T14:50:57.716168668Z 2026-12-21T14:50:57: Client abuse-170 [10.10.1.66:52318] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:57.817653634Z 2026-12-21T14:50:57: New connection from 10.10.1.66:52328 on port 1884.
+broker-1  | 2026-12-21T14:50:57.817701020Z 2026-12-21T14:50:57: Sending CONNACK to abuse-171 (0, 5)
+broker-1  | 2026-12-21T14:50:57.817706128Z 2026-12-21T14:50:57: Client abuse-171 [10.10.1.66:52328] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:57.918280649Z 2026-12-21T14:50:57: New connection from 10.10.1.66:52342 on port 1884.
+broker-1  | 2026-12-21T14:50:57.918304176Z 2026-12-21T14:50:57: Sending CONNACK to abuse-172 (0, 5)
+broker-1  | 2026-12-21T14:50:57.918305967Z 2026-12-21T14:50:57: Client abuse-172 [10.10.1.66:52342] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:58.011305365Z 2026-12-21T14:50:58: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:50:58.019659836Z 2026-12-21T14:50:58: New connection from 10.10.1.66:52348 on port 1884.
+broker-1  | 2026-12-21T14:50:58.056639216Z 2026-12-21T14:50:58: Sending CONNACK to abuse-173 (0, 5)
+broker-1  | 2026-12-21T14:50:58.056685178Z 2026-12-21T14:50:58: Client abuse-173 [10.10.1.66:52348] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:58.158204331Z 2026-12-21T14:50:58: New connection from 10.10.1.66:52360 on port 1884.
+broker-1  | 2026-12-21T14:50:58.158254233Z 2026-12-21T14:50:58: Sending CONNACK to abuse-174 (0, 5)
+broker-1  | 2026-12-21T14:50:58.158260503Z 2026-12-21T14:50:58: Client abuse-174 [10.10.1.66:52360] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:58.259749547Z 2026-12-21T14:50:58: New connection from 10.10.1.66:52370 on port 1884.
+broker-1  | 2026-12-21T14:50:58.259794384Z 2026-12-21T14:50:58: Sending CONNACK to abuse-175 (0, 5)
+broker-1  | 2026-12-21T14:50:58.259799592Z 2026-12-21T14:50:58: Client abuse-175 [10.10.1.66:52370] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:58.361259114Z 2026-12-21T14:50:58: New connection from 10.10.1.66:52382 on port 1884.
+broker-1  | 2026-12-21T14:50:58.361306031Z 2026-12-21T14:50:58: Sending CONNACK to abuse-176 (0, 5)
+broker-1  | 2026-12-21T14:50:58.361311509Z 2026-12-21T14:50:58: Client abuse-176 [10.10.1.66:52382] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:58.462689111Z 2026-12-21T14:50:58: New connection from 10.10.1.66:52386 on port 1884.
+broker-1  | 2026-12-21T14:50:58.499320122Z 2026-12-21T14:50:58: Sending CONNACK to abuse-177 (0, 5)
+broker-1  | 2026-12-21T14:50:58.499359293Z 2026-12-21T14:50:58: Client abuse-177 [10.10.1.66:52386] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:58.600643133Z 2026-12-21T14:50:58: New connection from 10.10.1.66:52388 on port 1884.
+broker-1  | 2026-12-21T14:50:58.628102639Z 2026-12-21T14:50:58: Sending CONNACK to abuse-178 (0, 5)
+broker-1  | 2026-12-21T14:50:58.628182524Z 2026-12-21T14:50:58: Client abuse-178 [10.10.1.66:52388] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:58.729765120Z 2026-12-21T14:50:58: New connection from 10.10.1.66:52392 on port 1884.
+broker-1  | 2026-12-21T14:50:58.766861808Z 2026-12-21T14:50:58: Sending CONNACK to abuse-179 (0, 5)
+broker-1  | 2026-12-21T14:50:58.766897958Z 2026-12-21T14:50:58: Client abuse-179 [10.10.1.66:52392] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:58.868311736Z 2026-12-21T14:50:58: New connection from 10.10.1.66:52402 on port 1884.
+broker-1  | 2026-12-21T14:50:58.868356367Z 2026-12-21T14:50:58: Sending CONNACK to abuse-180 (0, 5)
+broker-1  | 2026-12-21T14:50:58.868362453Z 2026-12-21T14:50:58: Client abuse-180 [10.10.1.66:52402] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:58.969654045Z 2026-12-21T14:50:58: New connection from 10.10.1.66:52414 on port 1884.
+broker-1  | 2026-12-21T14:50:58.969699297Z 2026-12-21T14:50:58: Sending CONNACK to abuse-181 (0, 5)
+broker-1  | 2026-12-21T14:50:58.969705066Z 2026-12-21T14:50:58: Client abuse-181 [10.10.1.66:52414] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:59.071125315Z 2026-12-21T14:50:59: New connection from 10.10.1.66:52426 on port 1884.
+broker-1  | 2026-12-21T14:50:59.071167789Z 2026-12-21T14:50:59: Sending CONNACK to abuse-182 (0, 5)
+broker-1  | 2026-12-21T14:50:59.071173297Z 2026-12-21T14:50:59: Client abuse-182 [10.10.1.66:52426] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:59.172700550Z 2026-12-21T14:50:59: New connection from 10.10.1.66:52440 on port 1884.
+broker-1  | 2026-12-21T14:50:59.172751605Z 2026-12-21T14:50:59: Sending CONNACK to abuse-183 (0, 5)
+broker-1  | 2026-12-21T14:50:59.172757005Z 2026-12-21T14:50:59: Client abuse-183 [10.10.1.66:52440] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:59.274038005Z 2026-12-21T14:50:59: New connection from 10.10.1.66:52442 on port 1884.
+broker-1  | 2026-12-21T14:50:59.274082692Z 2026-12-21T14:50:59: Sending CONNACK to abuse-184 (0, 5)
+broker-1  | 2026-12-21T14:50:59.274088894Z 2026-12-21T14:50:59: Client abuse-184 [10.10.1.66:52442] disconnected: not authorised.
+broker-1  | 2026-12-21T14:50:59.376816902Z 2026-12-21T14:50:59: New connection from 10.10.1.66:56433 on port 1884.
+broker-1  | 2026-12-21T14:50:59.388485533Z 2026-12-21T14:50:59: New client connected from 10.10.1.66:56433 as attacker-01 (p4, c1, k60, u'operator').
+broker-1  | 2026-12-21T14:50:59.388495541Z 2026-12-21T14:50:59: No will message specified.
+broker-1  | 2026-12-21T14:50:59.388497375Z 2026-12-21T14:50:59: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:59.388976132Z 2026-12-21T14:50:59: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'ops/attacker-01/hello', ... (8 bytes))
+broker-1  | 2026-12-21T14:50:59.388983390Z 2026-12-21T14:50:59: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:59.388985062Z 2026-12-21T14:50:59: Client attacker-01 [10.10.1.66:56433] disconnected.
+broker-1  | 2026-12-21T14:50:59.391014992Z 2026-12-21T14:50:59: New connection from 10.10.1.66:60035 on port 1883.
+broker-1  | 2026-12-21T14:50:59.391023874Z 2026-12-21T14:50:59: New client connected from 10.10.1.66:60035 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:50:59.391025602Z 2026-12-21T14:50:59: No will message specified.
+broker-1  | 2026-12-21T14:50:59.391038750Z 2026-12-21T14:50:59: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:50:59.391373397Z 2026-12-21T14:50:59: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:50:59.391382470Z 2026-12-21T14:50:59: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:50:59.391384207Z 2026-12-21T14:50:59: Client attacker-01 [10.10.1.66:60035] disconnected.
+broker-1  | 2026-12-21T14:50:59.713402678Z 2026-12-21T14:50:59: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:00.029613518Z 2026-12-21T14:51:00: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:01.659467260Z 2026-12-21T14:51:01: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:51:01.935624629Z 2026-12-21T14:51:01: New connection from 10.10.1.66:47107 on port 1883.
+broker-1  | 2026-12-21T14:51:01.935670016Z 2026-12-21T14:51:01: New client connected from 10.10.1.66:47107 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:51:01.935675704Z 2026-12-21T14:51:01: No will message specified.
+broker-1  | 2026-12-21T14:51:01.935679756Z 2026-12-21T14:51:01: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:51:01.936623234Z 2026-12-21T14:51:01: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T14:51:01.937020965Z 2026-12-21T14:51:01: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:51:01.937045190Z 2026-12-21T14:51:01: Client attacker-01 [10.10.1.66:47107] disconnected.
+broker-1  | 2026-12-21T14:51:03.839138278Z 2026-12-21T14:51:03: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:04.492164917Z 2026-12-21T14:51:04: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:04.729260580Z 2026-12-21T14:51:04: New connection from 10.10.1.66:33785 on port 1883.
+broker-1  | 2026-12-21T14:51:04.729305133Z 2026-12-21T14:51:04: New client connected from 10.10.1.66:33785 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:51:04.729310605Z 2026-12-21T14:51:04: No will message specified.
+broker-1  | 2026-12-21T14:51:04.729314390Z 2026-12-21T14:51:04: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:51:04.730287801Z 2026-12-21T14:51:04: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:51:04.730310992Z 2026-12-21T14:51:04: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:51:04.730316464Z 2026-12-21T14:51:04: Client attacker-01 [10.10.1.66:33785] disconnected.
+broker-1  | 2026-12-21T14:51:06.248013793Z 2026-12-21T14:51:06: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:51:06.249270526Z 2026-12-21T14:51:06: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:06.561842403Z 2026-12-21T14:51:06: New connection from 10.10.1.66:52607 on port 1883.
+broker-1  | 2026-12-21T14:51:06.561912017Z 2026-12-21T14:51:06: New client connected from 10.10.1.66:52607 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:51:06.561918444Z 2026-12-21T14:51:06: No will message specified.
+broker-1  | 2026-12-21T14:51:06.561922630Z 2026-12-21T14:51:06: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:51:06.562673213Z 2026-12-21T14:51:06: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:51:06.562682220Z 2026-12-21T14:51:06: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:51:06.562684096Z 2026-12-21T14:51:06: Client attacker-01 [10.10.1.66:52607] disconnected.
+broker-1  | 2026-12-21T14:51:07.801910795Z 2026-12-21T14:51:07: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:08.285518243Z 2026-12-21T14:51:08: New connection from 10.10.1.66:59473 on port 1883.
+broker-1  | 2026-12-21T14:51:08.285562490Z 2026-12-21T14:51:08: New client connected from 10.10.1.66:59473 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:51:08.285568290Z 2026-12-21T14:51:08: No will message specified.
+broker-1  | 2026-12-21T14:51:08.285572739Z 2026-12-21T14:51:08: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:51:08.286763532Z 2026-12-21T14:51:08: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T14:51:08.286789154Z 2026-12-21T14:51:08: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:51:08.286794648Z 2026-12-21T14:51:08: Client attacker-01 [10.10.1.66:59473] disconnected.
+broker-1  | 2026-12-21T14:51:09.021566852Z 2026-12-21T14:51:09: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:51:09.391031768Z 2026-12-21T14:51:09: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:10.938520559Z 2026-12-21T14:51:10: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:11.458238650Z 2026-12-21T14:51:11: New connection from 10.10.1.66:42481 on port 1883.
+broker-1  | 2026-12-21T14:51:11.458267292Z 2026-12-21T14:51:11: New client connected from 10.10.1.66:42481 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:51:11.458269131Z 2026-12-21T14:51:11: No will message specified.
+broker-1  | 2026-12-21T14:51:11.458270492Z 2026-12-21T14:51:11: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:51:11.458400867Z 2026-12-21T14:51:11: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T14:51:11.458458419Z 2026-12-21T14:51:11: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:51:11.458461401Z 2026-12-21T14:51:11: Client attacker-01 [10.10.1.66:42481] disconnected.
+broker-1  | 2026-12-21T14:51:12.346535762Z 2026-12-21T14:51:12: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:12.407785827Z 2026-12-21T14:51:12: New connection from 10.10.1.66:42375 on port 1883.
+broker-1  | 2026-12-21T14:51:12.407809145Z 2026-12-21T14:51:12: New client connected from 10.10.1.66:42375 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:51:12.407820385Z 2026-12-21T14:51:12: No will message specified.
+broker-1  | 2026-12-21T14:51:12.407821768Z 2026-12-21T14:51:12: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:51:12.408209254Z 2026-12-21T14:51:12: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:51:12.408217601Z 2026-12-21T14:51:12: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:51:12.408219328Z 2026-12-21T14:51:12: Client attacker-01 [10.10.1.66:42375] disconnected.
+broker-1  | 2026-12-21T14:51:13.177428462Z 2026-12-21T14:51:13: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:14.065186212Z 2026-12-21T14:51:14: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:14.695493311Z 2026-12-21T14:51:14: New connection from 10.10.1.66:53473 on port 1883.
+broker-1  | 2026-12-21T14:51:14.695522604Z 2026-12-21T14:51:14: New client connected from 10.10.1.66:53473 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:51:14.695524511Z 2026-12-21T14:51:14: No will message specified.
+broker-1  | 2026-12-21T14:51:14.695525758Z 2026-12-21T14:51:14: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:51:14.695780475Z 2026-12-21T14:51:14: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:51:14.695788854Z 2026-12-21T14:51:14: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:51:14.695790624Z 2026-12-21T14:51:14: Client attacker-01 [10.10.1.66:53473] disconnected.
+broker-1  | 2026-12-21T14:51:16.522164803Z 2026-12-21T14:51:16: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:16.835803233Z 2026-12-21T14:51:16: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:51:17.807438854Z 2026-12-21T14:51:17: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:18.153846801Z 2026-12-21T14:51:18: New connection from 10.10.1.66:55085 on port 1883.
+broker-1  | 2026-12-21T14:51:18.153870155Z 2026-12-21T14:51:18: New client connected from 10.10.1.66:55085 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T14:51:18.153872213Z 2026-12-21T14:51:18: No will message specified.
+broker-1  | 2026-12-21T14:51:18.153873608Z 2026-12-21T14:51:18: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T14:51:18.154253036Z 2026-12-21T14:51:18: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T14:51:18.154261766Z 2026-12-21T14:51:18: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T14:51:18.154263525Z 2026-12-21T14:51:18: Client attacker-01 [10.10.1.66:55085] disconnected.
+broker-1  | 2026-12-21T14:51:18.838054439Z 2026-12-21T14:51:18: Received PINGREQ from smart-plug-01
+broker-1  | 2026-12-21T14:51:18.838068113Z 2026-12-21T14:51:18: Sending PINGRESP to smart-plug-01
+broker-1  | 2026-12-21T14:51:19.426273006Z 2026-12-21T14:51:19: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:19.810282905Z 2026-12-21T14:51:19: Received PINGREQ from temp-sensor-01
+broker-1  | 2026-12-21T14:51:19.810348212Z 2026-12-21T14:51:19: Sending PINGRESP to temp-sensor-01
+broker-1  | 2026-12-21T14:51:19.817279966Z 2026-12-21T14:51:19: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (64 bytes))
+broker-1  | 2026-12-21T14:51:20.176599017Z 2026-12-21T14:51:20: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:21.731961678Z 2026-12-21T14:51:21: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:22.404351562Z 2026-12-21T14:51:22: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:23.757182799Z 2026-12-21T14:51:23: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:24.289840531Z 2026-12-21T14:51:24: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:25.954545792Z 2026-12-21T14:51:25: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:26.503594216Z 2026-12-21T14:51:26: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:27.723486838Z 2026-12-21T14:51:27: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:29.255230557Z 2026-12-21T14:51:29: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:30.474694369Z 2026-12-21T14:51:30: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:51:32.245989007Z 2026-12-21T14:51:32: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:51:32.512895709Z 2026-12-21T14:51:32: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:33.867738608Z 2026-12-21T14:51:33: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:34.933815610Z 2026-12-21T14:51:34: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:51:35.778610927Z 2026-12-21T14:51:35: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:38.197332079Z 2026-12-21T14:51:38: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:38.794060774Z 2026-12-21T14:51:38: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:51:40.874687614Z 2026-12-21T14:51:40: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:42.472523235Z 2026-12-21T14:51:42: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:43.309319788Z 2026-12-21T14:51:43: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T14:51:44.207818342Z 2026-12-21T14:51:44: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T14:51:44.208134612Z 2026-12-21T14:51:44: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (29 bytes))
+broker-1  | 2026-12-21T14:51:44.208157072Z 2026-12-21T14:51:44: Sending PUBLISH to smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (29 bytes))
+broker-1  | 2026-12-21T14:51:44.208673987Z 2026-12-21T14:51:44: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/ack', ... (29 bytes))
+broker-1  | 2026-12-21T14:51:44.730899650Z 2026-12-21T14:51:44: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:46.808057638Z 2026-12-21T14:51:46: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (65 bytes))
+broker-1  | 2026-12-21T14:51:47.874907546Z 2026-12-21T14:51:47: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (48 bytes))
+broker-1  | 2026-12-21T14:51:48.205830822Z 2026-12-21T14:51:48: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:48.876417326Z 2026-12-21T14:51:48: Received PINGREQ from smart-plug-01
+broker-1  | 2026-12-21T14:51:48.876548716Z 2026-12-21T14:51:48: Sending PINGRESP to smart-plug-01
+broker-1  | 2026-12-21T14:51:49.149631099Z 2026-12-21T14:51:49: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:50.150962871Z 2026-12-21T14:51:50: Received PINGREQ from temp-sensor-01
+broker-1  | 2026-12-21T14:51:50.150986383Z 2026-12-21T14:51:50: Sending PINGRESP to temp-sensor-01
+broker-1  | 2026-12-21T14:51:50.398082795Z 2026-12-21T14:51:50: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:51.127623051Z 2026-12-21T14:51:51: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (47 bytes))
+broker-1  | 2026-12-21T14:51:51.169111232Z 2026-12-21T14:51:51: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (30 bytes))
+broker-1  | 2026-12-21T14:51:51.169135468Z 2026-12-21T14:51:51: Sending PUBLISH to smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (30 bytes))
+broker-1  | 2026-12-21T14:51:51.169361876Z 2026-12-21T14:51:51: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/ack', ... (30 bytes))
+broker-1  | 2026-12-21T14:51:52.409394899Z 2026-12-21T14:51:52: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T14:51:54.351730006Z 2026-12-21T14:51:54: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T14:51:54.698508898Z 2026-12-21T14:51:54: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))

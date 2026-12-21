@@ -32,7 +32,7 @@ import os
 import random
 import socket
 import time
-from ipaddress import ip_network
+from ipaddress import ip_address, ip_network
 
 ATTACK_FAMILY = os.environ.get("ATTACK_FAMILY", "flood_tcp")
 DEVICE_ID = os.environ.get("DEVICE_ID", "attacker-01")
@@ -132,25 +132,32 @@ def flood(kind):
 
 
 def host_sweep():
-    """ICMP echo to every address in SWEEP_CIDRS; the kernel ARPs on-link targets first."""
-    from scapy.all import ICMP, IP, send
+    """Sweep SWEEP_CIDRS: broadcast ARP who-has for on-link addresses (L2, never blocks on an absent
+    host; scapy L3 sends to absent on-link hosts wait on kernel ARP, ~1 host/s, see E-WS1-04-fail),
+    ICMP echo for routed addresses (the broker, through the gateway)."""
+    from scapy.all import ARP, ICMP, IP, Ether, send, sendp
 
     own = os.environ.get("OWN_IP", "10.10.1.66")
+    lan = ip_network(os.environ.get("OWN_NET", "10.10.1.0/24"))
     targets = [str(h) for c in SWEEP_CIDRS.split(",") for h in (ip_network(c, strict=False).hosts()) if str(h) != own]
     interval = paced(RATE_PPS)
     deadline = time.time() + DURATION_S
-    sent = 0
+    arp = icmp = 0
     log("sweep_begin", cidrs=SWEEP_CIDRS, hosts=len(targets), rounds=SWEEP_ROUNDS, rate_pps=min(RATE_PPS, MAX_PPS))
     for rnd in range(SWEEP_ROUNDS):
         for t in targets:
             if time.time() >= deadline:
                 log("sweep_truncated", reason="duration_reached", round=rnd)
-                log("sweep_end", sent=sent)
+                log("sweep_end", arp_probes=arp, icmp_probes=icmp)
                 return
-            send(IP(dst=t) / ICMP(id=rnd, seq=sent & 0xFFFF), verbose=0)
-            sent += 1
+            if ip_address(t) in lan:
+                sendp(Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(op=1, psrc=own, pdst=t), verbose=0)
+                arp += 1
+            else:
+                send(IP(dst=t) / ICMP(id=rnd, seq=icmp & 0xFFFF), verbose=0)
+                icmp += 1
             time.sleep(interval)
-    log("sweep_end", sent=sent)
+    log("sweep_end", arp_probes=arp, icmp_probes=icmp)
 
 
 def _lenstr(b):
