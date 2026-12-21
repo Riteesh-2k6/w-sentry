@@ -31,6 +31,8 @@ devices) feed train, validation and test (ADR-004). The sequence builder
   `feature-extractor/schema/flow_schema_v<version>.json`. Identifiers never enter the
   feature tensor.
 
+The time-bin builder (`feature-extractor/python/timebins.py`) and the loader's `representation: "timebins"` path read the same format; `window` is ignored there (bins and window length come from `--bin` or the model config).
+
 ## Outputs
 
 `dataset/processed/sequences/<name>/<split>.npz` (JSON when numpy is missing), git-ignored:
