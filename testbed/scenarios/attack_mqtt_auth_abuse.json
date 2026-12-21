@@ -1,0 +1,106 @@
+{
+  "scenario_id": "attack_mqtt_auth_abuse",
+  "description": "Benign background from all devices plus MQTT authentication abuse: the attacker (10.10.1.66) makes repeated CONNECTs with wrong credentials (users admin/root/mqtt/operator, wordlist passwords) at 10 attempts/s to the broker's authenticated listener 10.10.2.10:1884, one TCP connection per attempt, for 20 s. Broker refuses every attempt (not authorised). Before and after the attack window the attacker container publishes benign MQTT under its own identity (10.10.1.66, client id attacker-01, including one valid authenticated session on 1884), so its address does not predict the label (ADR-009). The window is the attacker log's *_begin/*_end; offsets are the plan.",
+  "attack_family": "mqtt_auth_abuse",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "attacker-01",
+      "role": "attacker",
+      "ip": "10.10.1.66",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "env": {
+    "SENSOR_SEED": "1",
+    "PLUG_SEED": "2",
+    "PLC_SEED": "3",
+    "POLLER_SEED": "4",
+    "COAP_SEED": "5",
+    "COAP_CLIENT_SEED": "6",
+    "ATTACK_BENIGN_PHASE": "1",
+    "ATTACK_BENIGN_AFTER_S": "20",
+    "ATTACK_START_OFFSET_S": "20",
+    "ATTACK_SEED": "7",
+    "ATTACK_MAX_PPS": "200",
+    "ATTACK_FAMILY": "mqtt_auth_abuse",
+    "ATTACK_TARGET_IP": "10.10.2.10",
+    "ATTACK_TARGET_PORT": "1884",
+    "ATTACK_DURATION_S": "20",
+    "ATTACK_RATE_PPS": "10"
+  },
+  "label_windows": [
+    {
+      "start_offset_s": 20,
+      "end_offset_s": 40,
+      "attacker_ip": "10.10.1.66",
+      "target_ip": "10.10.2.10",
+      "label": "mqtt_auth_abuse"
+    }
+  ]
+}

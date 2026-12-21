@@ -56,10 +56,21 @@ services:
   # MQTT smart plug: state reports + command/response, all via the broker (crosses gateway).
   smart-plug-01:
     build: ../devices
-    cap_add: [NET_ADMIN]
-    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u smart_plug.py"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    # PLUG_ATTACK_FAMILY (default empty = normal plug) also starts the bounded attack code under this
+    # device's identity (ADR-009); attack.py is mounted read-only from the attacker directory.
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u smart_plug.py"]
+    volumes:
+      - ../attackers/attack.py:/app/attack.py:ro
     environment:
       DEVICE_ID: smart-plug-01
+      ATTACK_FAMILY: ${PLUG_ATTACK_FAMILY:-}
+      TARGET_IP: ${PLUG_ATTACK_TARGET_IP:-10.10.2.22}
+      TARGET_PORT: ${PLUG_ATTACK_TARGET_PORT:-8080}
+      START_OFFSET_S: ${PLUG_ATTACK_START_OFFSET_S:-20}
+      ATTACK_DURATION_S: ${PLUG_ATTACK_DURATION_S:-20}
+      RATE_PPS: ${PLUG_ATTACK_RATE_PPS:-50}
+      MAX_PPS: ${PLUG_ATTACK_MAX_PPS:-200}
       BROKER_HOST: 10.10.2.10
       PERIOD_S: ${PLUG_PERIOD_S:-3.0}
       JITTER: ${PLUG_JITTER:-0.3}
@@ -148,6 +159,13 @@ services:
       SCAN_PORT_LO: ${ATTACK_SCAN_PORT_LO:-1}
       SCAN_PORT_HI: ${ATTACK_SCAN_PORT_HI:-2000}
       SEED: ${ATTACK_SEED:-7}
+      BROKER_HOST: 10.10.2.10
+      AUTH_PORT: "1884"
+      SWEEP_CIDRS: ${ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
+      SWEEP_ROUNDS: ${ATTACK_SWEEP_ROUNDS:-2}
+      OWN_IP: 10.10.1.66
+      ATTACK_BENIGN_PHASE: ${ATTACK_BENIGN_PHASE:-0}
+      BENIGN_AFTER_S: ${ATTACK_BENIGN_AFTER_S:-20}
     depends_on: [gateway, broker]
     networks:
       iot_lan: {ipv4_address: 10.10.1.66}

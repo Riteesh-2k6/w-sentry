@@ -1,0 +1,95 @@
+{
+  "scenario_id": "attack_from_plug_syn_flood",
+  "description": "Attacker-identity control (ADR-009): there is no attacker container. The smart plug (10.10.1.12) runs its normal MQTT workload and, in a bounded window, also runs the SYN-flood code against the PLC poller host 10.10.2.22:8080 through the gateway (50 pps cap 200, 20 s). The plug's MQTT session to the broker spans the window but is not between the window's attacker and target, so it stays benign. Ground truth is the attack's flood_begin/flood_end in smart-plug-01.log.",
+  "attack_family": "flood_tcp",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "env": {
+    "SENSOR_SEED": "1",
+    "PLUG_SEED": "2",
+    "PLC_SEED": "3",
+    "POLLER_SEED": "4",
+    "COAP_SEED": "5",
+    "COAP_CLIENT_SEED": "6",
+    "PLUG_ATTACK_FAMILY": "flood_tcp",
+    "PLUG_ATTACK_TARGET_IP": "10.10.2.22",
+    "PLUG_ATTACK_TARGET_PORT": "8080",
+    "PLUG_ATTACK_START_OFFSET_S": "20",
+    "PLUG_ATTACK_DURATION_S": "20",
+    "PLUG_ATTACK_RATE_PPS": "50",
+    "PLUG_ATTACK_MAX_PPS": "200"
+  },
+  "label_windows": [
+    {
+      "start_offset_s": 20,
+      "end_offset_s": 40,
+      "attacker_ip": "10.10.1.12",
+      "target_ip": "10.10.2.22",
+      "label": "flood_tcp"
+    }
+  ]
+}
