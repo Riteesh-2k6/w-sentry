@@ -32,6 +32,29 @@ Status, decisions and experiments are tracked in `PROJECT_STATUS.md`, `DECISIONS
 and `EXPERIMENT_REGISTRY.md` at the root. The full plan is in
 `docs/architecture/overview.md`.
 
+## Where it lives on GitHub
+
+V2 is hosted inside the V1 repository, https://github.com/Riteesh-2k6/w-sentry, as
+branches that share no history with `master`:
+
+| GitHub branch | Local branch in this checkout | Owner |
+|---|---|---|
+| `v2` | `main` | integration branch; everything merges here |
+| `v2-ws1-testbed` | `ws1-testbed` | Member 1 |
+| `v2-ws2-features` | `ws2-features` | Member 2 |
+| `v2-ws3-models` | `ws3-models` | Member 3 |
+| `v2-ws4-gateway-paper` | `ws4-gateway-paper` | Member 4 |
+
+To work on V2 from a fresh clone:
+
+```powershell
+git clone -b v2 https://github.com/Riteesh-2k6/w-sentry.git iot-edge-firewall-v2
+```
+
+then check out your workstream branch (`git checkout v2-ws1-testbed`, and so on).
+Workstream branches merge into `v2` through pull requests; nothing from V2 is ever
+merged into `master`. Do not commit PCAPs or checkpoints (see `.gitignore`).
+
 ## Quick start (vertical slice)
 
 Requires Docker Desktop (WSL2 backend) and Python 3.11+ on the host.
