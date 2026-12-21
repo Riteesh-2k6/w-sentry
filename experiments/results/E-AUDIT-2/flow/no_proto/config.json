@@ -1,0 +1,69 @@
+{
+  "exp_id": "E-AUDIT-2",
+  "status": "audit",
+  "note": "DAE shortcut audit (ADR-009 item 4, Decision 2). Same DAE as E-SMOKE-2; benign-only training; threshold = 0.95 quantile of training benign scores (no separate benign validation set exists that covers every device; this is tight, so absolute FPRs are pessimistic, comparisons between conditions are fair). Minutes of testbed data with one attacker identity: an audit of the pipeline's claim, not a result.",
+  "seed": [
+    0,
+    1,
+    2
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "data": {
+    "dataset_root": ".",
+    "split": "experiments/splits/audit_dae_shortcut.json",
+    "lan_prefix": "10.10.1.",
+    "label_slack_s": 3.0
+  },
+  "representations": {
+    "flow": {
+      "window_n": 1,
+      "window_stride": 1
+    },
+    "window8": {
+      "window_n": 8,
+      "window_stride": 4
+    }
+  },
+  "categorical": {
+    "proto": "nominal: IP protocol number (6, 17, 2054 here); identity risk, see models/audit/identity.py",
+    "dst_port_category": "nominal: 4 port classes (0, 1, 2 here); identity risk",
+    "syn_cnt": "count, but 2-3 distinct values in this data (0, 1, 2): acts as a categorical flag",
+    "fin_cnt": "count, 2 distinct values here (0, 2): acts as a categorical flag",
+    "rst_cnt": "count, 2 distinct values (0 in every benign flow, 1 in flood/scan flows): a perfect attacker-tool flag here"
+  },
+  "not_categorical": {
+    "direction_changes": "count with 1 to ~240 values across flows; a magnitude, ablating it alone says nothing about identity",
+    "expiry_reason": "schema role identifier (idle|fin|rst|eof); never a model input, so there is nothing to ablate"
+  },
+  "device_heldout_conditions": [
+    "full",
+    "no_proto_port"
+  ],
+  "criteria": {
+    "max_roc_auc_drop_without_proto_port": 0.05,
+    "max_fpr_gap_heldout_vs_seen_device": 0.1,
+    "reading": "Behaviour if removing proto and dst_port_category lowers attack ROC-AUC by at most 0.05 on both attack folds AND a held-out device's benign FPR exceeds the same device's FPR when seen in training (unseen capture) by at most 0.10 on average. Identity otherwise."
+  },
+  "model": {
+    "family": "dae",
+    "hidden": [
+      32,
+      8
+    ],
+    "dropout": 0.0,
+    "noise_std": 0.1,
+    "mask_prob": 0.1,
+    "threshold_quantile": 0.95
+  },
+  "train": {
+    "epochs": 200,
+    "batch_size": 16,
+    "lr": 0.001,
+    "weight_decay": 0.0,
+    "verbose": false
+  }
+}

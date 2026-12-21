@@ -1,0 +1,1666 @@
+{
+  "exp_id": "E-AUDIT-2",
+  "model": "flow/no_dst_port_category",
+  "seed": [
+    0,
+    1,
+    2
+  ],
+  "status": "audit",
+  "note": "DAE shortcut audit (ADR-009 item 4, Decision 2). Same DAE as E-SMOKE-2; benign-only training; threshold = 0.95 quantile of training benign scores (no separate benign validation set exists that covers every device; this is tight, so absolute FPRs are pessimistic, comparisons between conditions are fair). Minutes of testbed data with one attacker identity: an audit of the pipeline's claim, not a result.",
+  "config_path": "experiments\\configs\\audit_dae_shortcut.json",
+  "split_path": "experiments/splits/audit_dae_shortcut.json",
+  "schema_version": "0.1.0",
+  "git_commit": "0c7586787db28aa3cdcc3dffd1c4c4795a746091",
+  "finished_utc": "2026-12-21T14:56:02Z",
+  "python": "3.12.11",
+  "data": {
+    "features": [
+      "proto",
+      "duration",
+      "fwd_pkts",
+      "bwd_pkts",
+      "fwd_bytes",
+      "bwd_bytes",
+      "fwd_payload_bytes",
+      "bwd_payload_bytes",
+      "pkt_len_mean",
+      "pkt_len_std",
+      "pkt_len_min",
+      "pkt_len_max",
+      "iat_mean",
+      "iat_std",
+      "iat_min",
+      "iat_max",
+      "fwd_iat_mean",
+      "bwd_iat_mean",
+      "syn_cnt",
+      "ack_cnt",
+      "fin_cnt",
+      "rst_cnt",
+      "psh_cnt",
+      "direction_changes"
+    ],
+    "labels": [
+      "benign",
+      "attack"
+    ],
+    "window": {
+      "window_n": 1,
+      "window_stride": 1
+    },
+    "counts": {
+      "loco_E001": {
+        "benign": 21
+      },
+      "loco_E002": {
+        "flood_tcp": 437,
+        "benign": 23
+      },
+      "loco_E003": {
+        "scan_port": 2001,
+        "benign": 23
+      }
+    }
+  },
+  "checkpoint": null,
+  "metrics": {
+    "summary": {
+      "loco_E001": {
+        "roc_auc": null,
+        "pr_auc": null,
+        "macro_f1": {
+          "mean": 0.42717717717717724,
+          "std": 0.007432053255714466,
+          "values": [
+            0.43243243243243246,
+            0.43243243243243246,
+            0.4166666666666667
+          ]
+        },
+        "benign_fpr": {
+          "mean": 0.25396825396825395,
+          "std": 0.02244783432338246,
+          "values": [
+            0.23809523809523808,
+            0.23809523809523808,
+            0.2857142857142857
+          ]
+        },
+        "attack_recall": null,
+        "fpr_by_device": {
+          "coap-sensor-01": {
+            "mean": 0.6666666666666666,
+            "std": 0.0,
+            "values": [
+              0.6666666666666666,
+              0.6666666666666666,
+              0.6666666666666666
+            ]
+          },
+          "gateway": {
+            "mean": 0.0,
+            "std": 0.0,
+            "values": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "plc-01": {
+            "mean": 0.25,
+            "std": 0.0,
+            "values": [
+              0.25,
+              0.25,
+              0.25
+            ]
+          },
+          "smart-plug-01": {
+            "mean": 0.25,
+            "std": 0.0,
+            "values": [
+              0.25,
+              0.25,
+              0.25
+            ]
+          },
+          "temp-sensor-01": {
+            "mean": 0.16666666666666666,
+            "std": 0.05892556509887896,
+            "values": [
+              0.125,
+              0.125,
+              0.25
+            ]
+          }
+        }
+      },
+      "loco_E002": {
+        "roc_auc": {
+          "mean": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "pr_auc": {
+          "mean": 1.0,
+          "std": 6.409875621278546e-17,
+          "values": [
+            0.9999999999999999,
+            1.0,
+            1.0
+          ]
+        },
+        "macro_f1": {
+          "mean": 0.9842553651320775,
+          "std": 0.005744670102818872,
+          "values": [
+            0.9761311747613117,
+            0.9883174603174603,
+            0.9883174603174603
+          ]
+        },
+        "benign_fpr": {
+          "mean": 0.057971014492753624,
+          "std": 0.020495848730044855,
+          "values": [
+            0.08695652173913043,
+            0.043478260869565216,
+            0.043478260869565216
+          ]
+        },
+        "attack_recall": {
+          "mean": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "fpr_by_device": {
+          "attacker-01": {
+            "mean": 0.0,
+            "std": 0.0,
+            "values": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "coap-sensor-01": {
+            "mean": 0.0,
+            "std": 0.0,
+            "values": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "gateway": {
+            "mean": 0.0,
+            "std": 0.0,
+            "values": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "plc-01": {
+            "mean": 0.08333333333333333,
+            "std": 0.11785113019775792,
+            "values": [
+              0.0,
+              0.25,
+              0.0
+            ]
+          },
+          "smart-plug-01": {
+            "mean": 0.0,
+            "std": 0.0,
+            "values": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "temp-sensor-01": {
+            "mean": 0.125,
+            "std": 0.10206207261596575,
+            "values": [
+              0.25,
+              0.0,
+              0.125
+            ]
+          }
+        }
+      },
+      "loco_E003": {
+        "roc_auc": {
+          "mean": 0.8693334492174203,
+          "std": 0.09380311139974426,
+          "values": [
+            0.7390869782500055,
+            0.9126523694674401,
+            0.9562609999348153
+          ]
+        },
+        "pr_auc": {
+          "mean": 0.9935206715772141,
+          "std": 0.005051700402590482,
+          "values": [
+            0.9865884981448285,
+            0.9954906820708185,
+            0.9984828345159954
+          ]
+        },
+        "macro_f1": {
+          "mean": 0.32044222745491874,
+          "std": 0.43896806198007626,
+          "values": [
+            0.009317462375072841,
+            0.010772974598747709,
+            0.9412362453909358
+          ]
+        },
+        "benign_fpr": {
+          "mean": 0.15942028985507248,
+          "std": 0.0542269186488977,
+          "values": [
+            0.21739130434782608,
+            0.08695652173913043,
+            0.17391304347826086
+          ]
+        },
+        "attack_recall": {
+          "mean": 0.3334999167083125,
+          "std": 0.4709333518547088,
+          "values": [
+            0.0004997501249375312,
+            0.0004997501249375312,
+            0.9995002498750625
+          ]
+        },
+        "fpr_by_device": {
+          "attacker-01": {
+            "mean": 0.0,
+            "std": 0.0,
+            "values": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "coap-sensor-01": {
+            "mean": 0.1111111111111111,
+            "std": 0.15713484026367722,
+            "values": [
+              0.3333333333333333,
+              0.0,
+              0.0
+            ]
+          },
+          "gateway": {
+            "mean": 0.0,
+            "std": 0.0,
+            "values": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "plc-01": {
+            "mean": 0.08333333333333333,
+            "std": 0.11785113019775792,
+            "values": [
+              0.0,
+              0.25,
+              0.0
+            ]
+          },
+          "smart-plug-01": {
+            "mean": 0.3333333333333333,
+            "std": 0.11785113019775792,
+            "values": [
+              0.25,
+              0.25,
+              0.5
+            ]
+          },
+          "temp-sensor-01": {
+            "mean": 0.20833333333333334,
+            "std": 0.15590239111558088,
+            "values": [
+              0.375,
+              0.0,
+              0.25
+            ]
+          }
+        }
+      }
+    },
+    "runs": {
+      "loco_E001": {
+        "0": {
+          "n": 21,
+          "accuracy": 0.7619047619047619,
+          "precision_macro": 0.5,
+          "recall_macro": 0.38095238095238093,
+          "macro_f1": 0.43243243243243246,
+          "weighted_f1": 0.8648648648648648,
+          "per_class_f1": {
+            "benign": 0.8648648648648649,
+            "attack": 0.0
+          },
+          "support": {
+            "benign": 21,
+            "attack": 0
+          },
+          "confusion_matrix": {
+            "labels": [
+              "benign",
+              "attack"
+            ],
+            "rows_true_cols_pred": [
+              [
+                16,
+                5
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "pr_auc": null,
+          "roc_auc": null,
+          "brier": 0.2035567423477592,
+          "ece": 0.17336284262793406,
+          "ece_bins": 10,
+          "score": {
+            "threshold": 0.04126792773604393,
+            "benign_mean": 0.10342268645763397,
+            "attack_mean": null
+          },
+          "per_feature_error": {
+            "benign": {
+              "proto": 0.12530000507831573,
+              "duration": 0.3221000134944916,
+              "fwd_pkts": 0.05050000175833702,
+              "bwd_pkts": 0.06809999793767929,
+              "fwd_bytes": 0.10989999771118164,
+              "bwd_bytes": 0.05620000138878822,
+              "fwd_payload_bytes": 0.23680000007152557,
+              "bwd_payload_bytes": 0.026100000366568565,
+              "pkt_len_mean": 0.14229999482631683,
+              "pkt_len_std": 0.17020000517368317,
+              "pkt_len_min": 0.15690000355243683,
+              "pkt_len_max": 0.16410000622272491,
+              "iat_mean": 0.010300000198185444,
+              "iat_std": 0.009399999864399433,
+              "iat_min": 0.06080000102519989,
+              "iat_max": 0.027400000020861626,
+              "fwd_iat_mean": 0.04820000007748604,
+              "bwd_iat_mean": 0.028599999845027924,
+              "syn_cnt": 0.22360000014305115,
+              "ack_cnt": 0.07569999992847443,
+              "fin_cnt": 0.26570001244544983,
+              "rst_cnt": 0.0012000000569969416,
+              "psh_cnt": 0.0575999990105629,
+              "direction_changes": 0.045099999755620956
+            },
+            "attack": null
+          },
+          "n_train_benign_windows": 36,
+          "train_devices": [
+            "attacker-01",
+            "coap-sensor-01",
+            "gateway",
+            "plc-01",
+            "smart-plug-01",
+            "temp-sensor-01"
+          ],
+          "benign_fpr": 0.23809523809523808,
+          "attack_recall": null,
+          "fpr_by_device": {
+            "coap-sensor-01": {
+              "fpr": 0.6666666666666666,
+              "n": 3
+            },
+            "gateway": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "plc-01": {
+              "fpr": 0.25,
+              "n": 4
+            },
+            "smart-plug-01": {
+              "fpr": 0.25,
+              "n": 4
+            },
+            "temp-sensor-01": {
+              "fpr": 0.125,
+              "n": 8
+            }
+          },
+          "score_quantiles": {
+            "benign": {
+              "n": 21,
+              "q": {
+                "0.0": 0.00187,
+                "0.05": 0.00188,
+                "0.25": 0.00194,
+                "0.5": 0.00363,
+                "0.75": 0.02544,
+                "0.95": 0.5291,
+                "1.0": 0.62028
+              }
+            }
+          }
+        },
+        "1": {
+          "n": 21,
+          "accuracy": 0.7619047619047619,
+          "precision_macro": 0.5,
+          "recall_macro": 0.38095238095238093,
+          "macro_f1": 0.43243243243243246,
+          "weighted_f1": 0.8648648648648648,
+          "per_class_f1": {
+            "benign": 0.8648648648648649,
+            "attack": 0.0
+          },
+          "support": {
+            "benign": 21,
+            "attack": 0
+          },
+          "confusion_matrix": {
+            "labels": [
+              "benign",
+              "attack"
+            ],
+            "rows_true_cols_pred": [
+              [
+                16,
+                5
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "pr_auc": null,
+          "roc_auc": null,
+          "brier": 0.17034280403015034,
+          "ece": 0.2012522898037874,
+          "ece_bins": 10,
+          "score": {
+            "threshold": 0.08090217411518097,
+            "benign_mean": 0.1108618676662445,
+            "attack_mean": null
+          },
+          "per_feature_error": {
+            "benign": {
+              "proto": 0.13510000705718994,
+              "duration": 0.30809998512268066,
+              "fwd_pkts": 0.061000000685453415,
+              "bwd_pkts": 0.06030000001192093,
+              "fwd_bytes": 0.035999998450279236,
+              "bwd_bytes": 0.024299999698996544,
+              "fwd_payload_bytes": 0.23109999299049377,
+              "bwd_payload_bytes": 0.005900000222027302,
+              "pkt_len_mean": 0.2029999941587448,
+              "pkt_len_std": 0.23399999737739563,
+              "pkt_len_min": 0.1453000009059906,
+              "pkt_len_max": 0.23090000450611115,
+              "iat_mean": 0.03720000013709068,
+              "iat_std": 0.027400000020861626,
+              "iat_min": 0.04619999974966049,
+              "iat_max": 0.06719999760389328,
+              "fwd_iat_mean": 0.05889999866485596,
+              "bwd_iat_mean": 0.052799999713897705,
+              "syn_cnt": 0.28139999508857727,
+              "ack_cnt": 0.021299999207258224,
+              "fin_cnt": 0.3050999939441681,
+              "rst_cnt": 0.0013000000035390258,
+              "psh_cnt": 0.04989999905228615,
+              "direction_changes": 0.03709999844431877
+            },
+            "attack": null
+          },
+          "n_train_benign_windows": 36,
+          "train_devices": [
+            "attacker-01",
+            "coap-sensor-01",
+            "gateway",
+            "plc-01",
+            "smart-plug-01",
+            "temp-sensor-01"
+          ],
+          "benign_fpr": 0.23809523809523808,
+          "attack_recall": null,
+          "fpr_by_device": {
+            "coap-sensor-01": {
+              "fpr": 0.6666666666666666,
+              "n": 3
+            },
+            "gateway": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "plc-01": {
+              "fpr": 0.25,
+              "n": 4
+            },
+            "smart-plug-01": {
+              "fpr": 0.25,
+              "n": 4
+            },
+            "temp-sensor-01": {
+              "fpr": 0.125,
+              "n": 8
+            }
+          },
+          "score_quantiles": {
+            "benign": {
+              "n": 21,
+              "q": {
+                "0.0": 0.00057,
+                "0.05": 0.00057,
+                "0.25": 0.00439,
+                "0.5": 0.00471,
+                "0.75": 0.02619,
+                "0.95": 0.54843,
+                "1.0": 0.68859
+              }
+            }
+          }
+        },
+        "2": {
+          "n": 21,
+          "accuracy": 0.7142857142857143,
+          "precision_macro": 0.5,
+          "recall_macro": 0.35714285714285715,
+          "macro_f1": 0.4166666666666667,
+          "weighted_f1": 0.8333333333333334,
+          "per_class_f1": {
+            "benign": 0.8333333333333334,
+            "attack": 0.0
+          },
+          "support": {
+            "benign": 21,
+            "attack": 0
+          },
+          "confusion_matrix": {
+            "labels": [
+              "benign",
+              "attack"
+            ],
+            "rows_true_cols_pred": [
+              [
+                15,
+                6
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "pr_auc": null,
+          "roc_auc": null,
+          "brier": 0.20899793896460667,
+          "ece": 0.22531673409754316,
+          "ece_bins": 10,
+          "score": {
+            "threshold": 0.04163364693522453,
+            "benign_mean": 0.08881958574056625,
+            "attack_mean": null
+          },
+          "per_feature_error": {
+            "benign": {
+              "proto": 0.06340000033378601,
+              "duration": 0.33489999175071716,
+              "fwd_pkts": 0.01899999938905239,
+              "bwd_pkts": 0.04280000180006027,
+              "fwd_bytes": 0.09589999914169312,
+              "bwd_bytes": 0.041200000792741776,
+              "fwd_payload_bytes": 0.30410000681877136,
+              "bwd_payload_bytes": 0.0908999964594841,
+              "pkt_len_mean": 0.11169999837875366,
+              "pkt_len_std": 0.17239999771118164,
+              "pkt_len_min": 0.052299998700618744,
+              "pkt_len_max": 0.0771000012755394,
+              "iat_mean": 0.004999999888241291,
+              "iat_std": 0.01940000057220459,
+              "iat_min": 0.07769999653100967,
+              "iat_max": 0.05000000074505806,
+              "fwd_iat_mean": 0.024399999529123306,
+              "bwd_iat_mean": 0.025299999862909317,
+              "syn_cnt": 0.1858000010251999,
+              "ack_cnt": 0.09870000183582306,
+              "fin_cnt": 0.12280000001192093,
+              "rst_cnt": 0.0010000000474974513,
+              "psh_cnt": 0.04820000007748604,
+              "direction_changes": 0.06780000030994415
+            },
+            "attack": null
+          },
+          "n_train_benign_windows": 36,
+          "train_devices": [
+            "attacker-01",
+            "coap-sensor-01",
+            "gateway",
+            "plc-01",
+            "smart-plug-01",
+            "temp-sensor-01"
+          ],
+          "benign_fpr": 0.2857142857142857,
+          "attack_recall": null,
+          "fpr_by_device": {
+            "coap-sensor-01": {
+              "fpr": 0.6666666666666666,
+              "n": 3
+            },
+            "gateway": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "plc-01": {
+              "fpr": 0.25,
+              "n": 4
+            },
+            "smart-plug-01": {
+              "fpr": 0.25,
+              "n": 4
+            },
+            "temp-sensor-01": {
+              "fpr": 0.25,
+              "n": 8
+            }
+          },
+          "score_quantiles": {
+            "benign": {
+              "n": 21,
+              "q": {
+                "0.0": 0.00132,
+                "0.05": 0.00132,
+                "0.25": 0.00145,
+                "0.5": 0.00205,
+                "0.75": 0.04533,
+                "0.95": 0.3831,
+                "1.0": 0.46266
+              }
+            }
+          }
+        }
+      },
+      "loco_E002": {
+        "0": {
+          "n": 460,
+          "accuracy": 0.9956521739130435,
+          "precision_macro": 0.9977220956719818,
+          "recall_macro": 0.9565217391304348,
+          "macro_f1": 0.9761311747613117,
+          "weighted_f1": 0.9955583229555832,
+          "per_class_f1": {
+            "benign": 0.9545454545454546,
+            "attack": 0.997716894977169
+          },
+          "support": {
+            "benign": 23,
+            "attack": 437
+          },
+          "confusion_matrix": {
+            "labels": [
+              "benign",
+              "attack"
+            ],
+            "rows_true_cols_pred": [
+              [
+                21,
+                2
+              ],
+              [
+                0,
+                437
+              ]
+            ]
+          },
+          "pr_auc": 0.9999999999999999,
+          "roc_auc": 1.0,
+          "brier": 0.16397621733837753,
+          "ece": 0.3935493715816056,
+          "ece_bins": 10,
+          "score": {
+            "threshold": 0.22609609365463257,
+            "benign_mean": 0.052869848906993866,
+            "attack_mean": 0.32231172919273376
+          },
+          "per_feature_error": {
+            "benign": {
+              "proto": 0.020500000566244125,
+              "duration": 0.05429999902844429,
+              "fwd_pkts": 0.11180000007152557,
+              "bwd_pkts": 0.05959999933838844,
+              "fwd_bytes": 0.03819999843835831,
+              "bwd_bytes": 0.06129999831318855,
+              "fwd_payload_bytes": 0.07320000231266022,
+              "bwd_payload_bytes": 0.09809999912977219,
+              "pkt_len_mean": 0.06480000168085098,
+              "pkt_len_std": 0.1485999971628189,
+              "pkt_len_min": 0.030899999663233757,
+              "pkt_len_max": 0.08169999718666077,
+              "iat_mean": 0.022199999541044235,
+              "iat_std": 0.008100000210106373,
+              "iat_min": 0.10580000281333923,
+              "iat_max": 0.027699999511241913,
+              "fwd_iat_mean": 0.03530000150203705,
+              "bwd_iat_mean": 0.03240000084042549,
+              "syn_cnt": 0.02630000002682209,
+              "ack_cnt": 0.04859999939799309,
+              "fin_cnt": 0.026200000196695328,
+              "rst_cnt": 0.00019999999494757503,
+              "psh_cnt": 0.05400000140070915,
+              "direction_changes": 0.03909999877214432
+            },
+            "attack": {
+              "proto": 0.5214999914169312,
+              "duration": 0.016599999740719795,
+              "fwd_pkts": 0.00989999994635582,
+              "bwd_pkts": 0.0010999999940395355,
+              "fwd_bytes": 0.021700000390410423,
+              "bwd_bytes": 0.0010000000474974513,
+              "fwd_payload_bytes": 0.009700000286102295,
+              "bwd_payload_bytes": 0.03420000150799751,
+              "pkt_len_mean": 0.012799999676644802,
+              "pkt_len_std": 0.013399999588727951,
+              "pkt_len_min": 0.14669999480247498,
+              "pkt_len_max": 0.0010999999940395355,
+              "iat_mean": 0.03819999843835831,
+              "iat_std": 0.0142000000923872,
+              "iat_min": 0.012199999764561653,
+              "iat_max": 0.0284000001847744,
+              "fwd_iat_mean": 0.02879999950528145,
+              "bwd_iat_mean": 0.03370000049471855,
+              "syn_cnt": 5.552800178527832,
+              "ack_cnt": 0.05209999904036522,
+              "fin_cnt": 0.03880000114440918,
+              "rst_cnt": 1.051800012588501,
+              "psh_cnt": 0.09470000118017197,
+              "direction_changes": 9.999999747378752e-05
+            }
+          },
+          "n_train_benign_windows": 34,
+          "train_devices": [
+            "attacker-01",
+            "coap-sensor-01",
+            "gateway",
+            "plc-01",
+            "smart-plug-01",
+            "temp-sensor-01"
+          ],
+          "benign_fpr": 0.08695652173913043,
+          "attack_recall": 1.0,
+          "fpr_by_device": {
+            "attacker-01": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "coap-sensor-01": {
+              "fpr": 0.0,
+              "n": 3
+            },
+            "gateway": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "plc-01": {
+              "fpr": 0.0,
+              "n": 4
+            },
+            "smart-plug-01": {
+              "fpr": 0.0,
+              "n": 4
+            },
+            "temp-sensor-01": {
+              "fpr": 0.25,
+              "n": 8
+            }
+          },
+          "score_quantiles": {
+            "benign": {
+              "n": 23,
+              "q": {
+                "0.0": 0.00296,
+                "0.05": 0.00296,
+                "0.25": 0.00299,
+                "0.5": 0.00305,
+                "0.75": 0.05011,
+                "0.95": 0.26371,
+                "1.0": 0.30963
+              }
+            },
+            "flood_tcp": {
+              "n": 437,
+              "q": {
+                "0.0": 0.32231,
+                "0.05": 0.32231,
+                "0.25": 0.32231,
+                "0.5": 0.32231,
+                "0.75": 0.32231,
+                "0.95": 0.32231,
+                "1.0": 0.32232
+              }
+            }
+          }
+        },
+        "1": {
+          "n": 460,
+          "accuracy": 0.9978260869565218,
+          "precision_macro": 0.9988584474885844,
+          "recall_macro": 0.9782608695652174,
+          "macro_f1": 0.9883174603174603,
+          "weighted_f1": 0.9978031746031746,
+          "per_class_f1": {
+            "benign": 0.9777777777777777,
+            "attack": 0.9988571428571429
+          },
+          "support": {
+            "benign": 23,
+            "attack": 437
+          },
+          "confusion_matrix": {
+            "labels": [
+              "benign",
+              "attack"
+            ],
+            "rows_true_cols_pred": [
+              [
+                22,
+                1
+              ],
+              [
+                0,
+                437
+              ]
+            ]
+          },
+          "pr_auc": 1.0,
+          "roc_auc": 1.0,
+          "brier": 0.07016844145070755,
+          "ece": 0.2593029129521354,
+          "ece_bins": 10,
+          "score": {
+            "threshold": 0.11411359161138535,
+            "benign_mean": 0.03129281476140022,
+            "attack_mean": 0.3147435784339905
+          },
+          "per_feature_error": {
+            "benign": {
+              "proto": 0.02710000053048134,
+              "duration": 0.036400001496076584,
+              "fwd_pkts": 0.0203000009059906,
+              "bwd_pkts": 0.0471000000834465,
+              "fwd_bytes": 0.02669999934732914,
+              "bwd_bytes": 0.02459999918937683,
+              "fwd_payload_bytes": 0.08669999986886978,
+              "bwd_payload_bytes": 0.014999999664723873,
+              "pkt_len_mean": 0.01600000075995922,
+              "pkt_len_std": 0.02410000003874302,
+              "pkt_len_min": 0.045899998396635056,
+              "pkt_len_max": 0.01600000075995922,
+              "iat_mean": 0.015699999406933784,
+              "iat_std": 0.010700000450015068,
+              "iat_min": 0.15379999577999115,
+              "iat_max": 0.03909999877214432,
+              "fwd_iat_mean": 0.024399999529123306,
+              "bwd_iat_mean": 0.026100000366568565,
+              "syn_cnt": 0.030700000002980232,
+              "ack_cnt": 0.007300000172108412,
+              "fin_cnt": 0.029100000858306885,
+              "rst_cnt": 0.0010999999940395355,
+              "psh_cnt": 0.004900000058114529,
+              "direction_changes": 0.022299999371170998
+            },
+            "attack": {
+              "proto": 0.273499995470047,
+              "duration": 0.031300000846385956,
+              "fwd_pkts": 0.0003000000142492354,
+              "bwd_pkts": 0.00279999990016222,
+              "fwd_bytes": 0.003000000026077032,
+              "bwd_bytes": 0.00019999999494757503,
+              "fwd_payload_bytes": 0.014399999752640724,
+              "bwd_payload_bytes": 0.00039999998989515007,
+              "pkt_len_mean": 0.051600001752376556,
+              "pkt_len_std": 0.005499999970197678,
+              "pkt_len_min": 0.2451999932527542,
+              "pkt_len_max": 0.011500000022351742,
+              "iat_mean": 0.0024999999441206455,
+              "iat_std": 0.0035000001080334187,
+              "iat_min": 0.03869999945163727,
+              "iat_max": 0.00930000003427267,
+              "fwd_iat_mean": 0.0012000000569969416,
+              "bwd_iat_mean": 0.00139999995008111,
+              "syn_cnt": 5.911799907684326,
+              "ack_cnt": 0.00800000037997961,
+              "fin_cnt": 0.032600000500679016,
+              "rst_cnt": 0.8855000138282776,
+              "psh_cnt": 0.012199999764561653,
+              "direction_changes": 0.007400000002235174
+            }
+          },
+          "n_train_benign_windows": 34,
+          "train_devices": [
+            "attacker-01",
+            "coap-sensor-01",
+            "gateway",
+            "plc-01",
+            "smart-plug-01",
+            "temp-sensor-01"
+          ],
+          "benign_fpr": 0.043478260869565216,
+          "attack_recall": 1.0,
+          "fpr_by_device": {
+            "attacker-01": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "coap-sensor-01": {
+              "fpr": 0.0,
+              "n": 3
+            },
+            "gateway": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "plc-01": {
+              "fpr": 0.25,
+              "n": 4
+            },
+            "smart-plug-01": {
+              "fpr": 0.0,
+              "n": 4
+            },
+            "temp-sensor-01": {
+              "fpr": 0.0,
+              "n": 8
+            }
+          },
+          "score_quantiles": {
+            "benign": {
+              "n": 23,
+              "q": {
+                "0.0": 0.00223,
+                "0.05": 0.00223,
+                "0.25": 0.00516,
+                "0.5": 0.00533,
+                "0.75": 0.05843,
+                "0.95": 0.09134,
+                "1.0": 0.12685
+              }
+            },
+            "flood_tcp": {
+              "n": 437,
+              "q": {
+                "0.0": 0.31474,
+                "0.05": 0.31474,
+                "0.25": 0.31474,
+                "0.5": 0.31474,
+                "0.75": 0.31474,
+                "0.95": 0.31474,
+                "1.0": 0.31474
+              }
+            }
+          }
+        },
+        "2": {
+          "n": 460,
+          "accuracy": 0.9978260869565218,
+          "precision_macro": 0.9988584474885844,
+          "recall_macro": 0.9782608695652174,
+          "macro_f1": 0.9883174603174603,
+          "weighted_f1": 0.9978031746031746,
+          "per_class_f1": {
+            "benign": 0.9777777777777777,
+            "attack": 0.9988571428571429
+          },
+          "support": {
+            "benign": 23,
+            "attack": 437
+          },
+          "confusion_matrix": {
+            "labels": [
+              "benign",
+              "attack"
+            ],
+            "rows_true_cols_pred": [
+              [
+                22,
+                1
+              ],
+              [
+                0,
+                437
+              ]
+            ]
+          },
+          "pr_auc": 1.0,
+          "roc_auc": 1.0,
+          "brier": 0.0975016232111076,
+          "ece": 0.30513019128297664,
+          "ece_bins": 10,
+          "score": {
+            "threshold": 0.1437559425830841,
+            "benign_mean": 0.034038227051496506,
+            "attack_mean": 0.3111480176448822
+          },
+          "per_feature_error": {
+            "benign": {
+              "proto": 0.06889999657869339,
+              "duration": 0.04529999941587448,
+              "fwd_pkts": 0.006899999920278788,
+              "bwd_pkts": 0.040800001472234726,
+              "fwd_bytes": 0.03620000183582306,
+              "bwd_bytes": 0.030799999833106995,
+              "fwd_payload_bytes": 0.11379999667406082,
+              "bwd_payload_bytes": 0.029500000178813934,
+              "pkt_len_mean": 0.004399999976158142,
+              "pkt_len_std": 0.04349999874830246,
+              "pkt_len_min": 0.007799999788403511,
+              "pkt_len_max": 0.011699999682605267,
+              "iat_mean": 0.014700000174343586,
+              "iat_std": 0.00419999985024333,
+              "iat_min": 0.0731000006198883,
+              "iat_max": 0.08060000091791153,
+              "fwd_iat_mean": 0.03610000014305115,
+              "bwd_iat_mean": 0.0494999997317791,
+              "syn_cnt": 0.02290000021457672,
+              "ack_cnt": 0.026399999856948853,
+              "fin_cnt": 0.014000000432133675,
+              "rst_cnt": 9.999999747378752e-05,
+              "psh_cnt": 0.017500000074505806,
+              "direction_changes": 0.03799999877810478
+            },
+            "attack": {
+              "proto": 0.19910000264644623,
+              "duration": 0.009399999864399433,
+              "fwd_pkts": 0.019200000911951065,
+              "bwd_pkts": 0.002300000051036477,
+              "fwd_bytes": 0.041999999433755875,
+              "bwd_bytes": 0.01640000008046627,
+              "fwd_payload_bytes": 0.08940000087022781,
+              "bwd_payload_bytes": 0.012000000104308128,
+              "pkt_len_mean": 0.17329999804496765,
+              "pkt_len_std": 0.02979999966919422,
+              "pkt_len_min": 0.4226999878883362,
+              "pkt_len_max": 0.0738999992609024,
+              "iat_mean": 9.999999747378752e-05,
+              "iat_std": 0.027799999341368675,
+              "iat_min": 0.031300000846385956,
+              "iat_max": 0.004900000058114529,
+              "fwd_iat_mean": 0.0019000000320374966,
+              "bwd_iat_mean": 0.0003000000142492354,
+              "syn_cnt": 5.06689977645874,
+              "ack_cnt": 0.07079999893903732,
+              "fin_cnt": 0.08609999716281891,
+              "rst_cnt": 0.9477999806404114,
+              "psh_cnt": 0.1023000031709671,
+              "direction_changes": 0.037700001150369644
+            }
+          },
+          "n_train_benign_windows": 34,
+          "train_devices": [
+            "attacker-01",
+            "coap-sensor-01",
+            "gateway",
+            "plc-01",
+            "smart-plug-01",
+            "temp-sensor-01"
+          ],
+          "benign_fpr": 0.043478260869565216,
+          "attack_recall": 1.0,
+          "fpr_by_device": {
+            "attacker-01": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "coap-sensor-01": {
+              "fpr": 0.0,
+              "n": 3
+            },
+            "gateway": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "plc-01": {
+              "fpr": 0.0,
+              "n": 4
+            },
+            "smart-plug-01": {
+              "fpr": 0.0,
+              "n": 4
+            },
+            "temp-sensor-01": {
+              "fpr": 0.125,
+              "n": 8
+            }
+          },
+          "score_quantiles": {
+            "benign": {
+              "n": 23,
+              "q": {
+                "0.0": 0.0013,
+                "0.05": 0.0013,
+                "0.25": 0.00133,
+                "0.5": 0.0038,
+                "0.75": 0.05039,
+                "0.95": 0.13735,
+                "1.0": 0.14544
+              }
+            },
+            "flood_tcp": {
+              "n": 437,
+              "q": {
+                "0.0": 0.31114,
+                "0.05": 0.31115,
+                "0.25": 0.31115,
+                "0.5": 0.31115,
+                "0.75": 0.31115,
+                "0.95": 0.31115,
+                "1.0": 0.31115
+              }
+            }
+          }
+        }
+      },
+      "loco_E003": {
+        "0": {
+          "n": 2024,
+          "accuracy": 0.009387351778656126,
+          "precision_macro": 0.08779319458209447,
+          "recall_macro": 0.39155422288855574,
+          "macro_f1": 0.009317462375072841,
+          "weighted_f1": 0.0011856247110881366,
+          "per_class_f1": {
+            "benign": 0.017638412542871143,
+            "attack": 0.000996512207274539
+          },
+          "support": {
+            "benign": 23,
+            "attack": 2001
+          },
+          "confusion_matrix": {
+            "labels": [
+              "benign",
+              "attack"
+            ],
+            "rows_true_cols_pred": [
+              [
+                18,
+                5
+              ],
+              [
+                2000,
+                1
+              ]
+            ]
+          },
+          "pr_auc": 0.9865884981448285,
+          "roc_auc": 0.7390869782500055,
+          "brier": 0.3063911398604945,
+          "ece": 0.5506053176416792,
+          "ece_bins": 10,
+          "score": {
+            "threshold": 0.20219174027442932,
+            "benign_mean": 0.14199908077716827,
+            "attack_mean": 0.16191397607326508
+          },
+          "per_feature_error": {
+            "benign": {
+              "proto": 0.08139999955892563,
+              "duration": 0.6308000087738037,
+              "fwd_pkts": 0.08889999985694885,
+              "bwd_pkts": 0.0544000007212162,
+              "fwd_bytes": 0.04149999842047691,
+              "bwd_bytes": 0.07159999758005142,
+              "fwd_payload_bytes": 0.051600001752376556,
+              "bwd_payload_bytes": 0.11349999904632568,
+              "pkt_len_mean": 0.07599999755620956,
+              "pkt_len_std": 0.1242000013589859,
+              "pkt_len_min": 0.03290000185370445,
+              "pkt_len_max": 0.0617000013589859,
+              "iat_mean": 0.0803999975323677,
+              "iat_std": 0.2596000134944916,
+              "iat_min": 0.0820000022649765,
+              "iat_max": 0.7175999879837036,
+              "fwd_iat_mean": 0.3555000126361847,
+              "bwd_iat_mean": 0.2648000121116638,
+              "syn_cnt": 0.03629999980330467,
+              "ack_cnt": 0.05990000069141388,
+              "fin_cnt": 0.032600000500679016,
+              "rst_cnt": 0.00039999998989515007,
+              "psh_cnt": 0.04879999905824661,
+              "direction_changes": 0.04149999842047691
+            },
+            "attack": {
+              "proto": 0.044199999421834946,
+              "duration": 0.014299999922513962,
+              "fwd_pkts": 0.016499999910593033,
+              "bwd_pkts": 0.0003000000142492354,
+              "fwd_bytes": 0.005100000184029341,
+              "bwd_bytes": 9.999999747378752e-05,
+              "fwd_payload_bytes": 0.00139999995008111,
+              "bwd_payload_bytes": 0.0017999999690800905,
+              "pkt_len_mean": 0.0008999999845400453,
+              "pkt_len_std": 0.41749998927116394,
+              "pkt_len_min": 0.7365000247955322,
+              "pkt_len_max": 0.0502999983727932,
+              "iat_mean": 0.007199999876320362,
+              "iat_std": 0.011800000444054604,
+              "iat_min": 0.003700000001117587,
+              "iat_max": 0.014600000344216824,
+              "fwd_iat_mean": 0.012500000186264515,
+              "bwd_iat_mean": 0.007799999788403511,
+              "syn_cnt": 1.4781999588012695,
+              "ack_cnt": 0.02410000003874302,
+              "fin_cnt": 0.008100000210106373,
+              "rst_cnt": 1.0206999778747559,
+              "psh_cnt": 0.008100000210106373,
+              "direction_changes": 0.00019999999494757503
+            }
+          },
+          "n_train_benign_windows": 34,
+          "train_devices": [
+            "attacker-01",
+            "coap-sensor-01",
+            "gateway",
+            "plc-01",
+            "smart-plug-01",
+            "temp-sensor-01"
+          ],
+          "benign_fpr": 0.21739130434782608,
+          "attack_recall": 0.0004997501249375312,
+          "fpr_by_device": {
+            "attacker-01": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "coap-sensor-01": {
+              "fpr": 0.3333333333333333,
+              "n": 3
+            },
+            "gateway": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "plc-01": {
+              "fpr": 0.0,
+              "n": 4
+            },
+            "smart-plug-01": {
+              "fpr": 0.25,
+              "n": 4
+            },
+            "temp-sensor-01": {
+              "fpr": 0.375,
+              "n": 8
+            }
+          },
+          "score_quantiles": {
+            "benign": {
+              "n": 23,
+              "q": {
+                "0.0": 0.00123,
+                "0.05": 0.00124,
+                "0.25": 0.00129,
+                "0.5": 0.00285,
+                "0.75": 0.14462,
+                "0.95": 0.27075,
+                "1.0": 1.86525
+              }
+            },
+            "scan_port": {
+              "n": 2001,
+              "q": {
+                "0.0": 0.00285,
+                "0.05": 0.16185,
+                "0.25": 0.16185,
+                "0.5": 0.16186,
+                "0.75": 0.16186,
+                "0.95": 0.16186,
+                "1.0": 0.43868
+              }
+            }
+          }
+        },
+        "1": {
+          "n": 2024,
+          "accuracy": 0.010869565217391304,
+          "precision_macro": 0.1718621144647864,
+          "recall_macro": 0.4567716141929035,
+          "macro_f1": 0.010772974598747709,
+          "weighted_f1": 0.0012201624148962349,
+          "per_class_f1": {
+            "benign": 0.02054794520547945,
+            "attack": 0.000998003992015968
+          },
+          "support": {
+            "benign": 23,
+            "attack": 2001
+          },
+          "confusion_matrix": {
+            "labels": [
+              "benign",
+              "attack"
+            ],
+            "rows_true_cols_pred": [
+              [
+                21,
+                2
+              ],
+              [
+                2000,
+                1
+              ]
+            ]
+          },
+          "pr_auc": 0.9954906820708185,
+          "roc_auc": 0.9126523694674401,
+          "brier": 0.24897941614719715,
+          "ece": 0.49548037190003164,
+          "ece_bins": 10,
+          "score": {
+            "threshold": 0.1564292311668396,
+            "benign_mean": 0.13305267691612244,
+            "attack_mean": 0.15627962350845337
+          },
+          "per_feature_error": {
+            "benign": {
+              "proto": 0.13269999623298645,
+              "duration": 0.4117000102996826,
+              "fwd_pkts": 0.054099999368190765,
+              "bwd_pkts": 0.05420000106096268,
+              "fwd_bytes": 0.05000000074505806,
+              "bwd_bytes": 0.033799998462200165,
+              "fwd_payload_bytes": 0.11400000005960464,
+              "bwd_payload_bytes": 0.024800000712275505,
+              "pkt_len_mean": 0.04989999905228615,
+              "pkt_len_std": 0.07450000196695328,
+              "pkt_len_min": 0.11330000311136246,
+              "pkt_len_max": 0.05779999867081642,
+              "iat_mean": 0.03610000014305115,
+              "iat_std": 0.06379999965429306,
+              "iat_min": 0.15449999272823334,
+              "iat_max": 0.3686000108718872,
+              "fwd_iat_mean": 0.5859000086784363,
+              "bwd_iat_mean": 0.5407999753952026,
+              "syn_cnt": 0.057100001722574234,
+              "ack_cnt": 0.06800000369548798,
+              "fin_cnt": 0.05090000107884407,
+              "rst_cnt": 0.0013000000035390258,
+              "psh_cnt": 0.04320000112056732,
+              "direction_changes": 0.052299998700618744
+            },
+            "attack": {
+              "proto": 0.054099999368190765,
+              "duration": 0.006599999964237213,
+              "fwd_pkts": 0.00139999995008111,
+              "bwd_pkts": 0.0024999999441206455,
+              "fwd_bytes": 0.0008999999845400453,
+              "bwd_bytes": 0.0005000000237487257,
+              "fwd_payload_bytes": 0.000699999975040555,
+              "bwd_payload_bytes": 0.0013000000035390258,
+              "pkt_len_mean": 0.0015999999595806003,
+              "pkt_len_std": 0.421099990606308,
+              "pkt_len_min": 0.6262000203132629,
+              "pkt_len_max": 0.0697999969124794,
+              "iat_mean": 0.004000000189989805,
+              "iat_std": 0.007400000002235174,
+              "iat_min": 0.0003000000142492354,
+              "iat_max": 0.006300000008195639,
+              "fwd_iat_mean": 0.006500000134110451,
+              "bwd_iat_mean": 0.00559999980032444,
+              "syn_cnt": 1.5017000436782837,
+              "ack_cnt": 0.0006000000284984708,
+              "fin_cnt": 0.008299999870359898,
+              "rst_cnt": 1.017199993133545,
+              "psh_cnt": 0.004699999932199717,
+              "direction_changes": 0.0010999999940395355
+            }
+          },
+          "n_train_benign_windows": 34,
+          "train_devices": [
+            "attacker-01",
+            "coap-sensor-01",
+            "gateway",
+            "plc-01",
+            "smart-plug-01",
+            "temp-sensor-01"
+          ],
+          "benign_fpr": 0.08695652173913043,
+          "attack_recall": 0.0004997501249375312,
+          "fpr_by_device": {
+            "attacker-01": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "coap-sensor-01": {
+              "fpr": 0.0,
+              "n": 3
+            },
+            "gateway": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "plc-01": {
+              "fpr": 0.25,
+              "n": 4
+            },
+            "smart-plug-01": {
+              "fpr": 0.25,
+              "n": 4
+            },
+            "temp-sensor-01": {
+              "fpr": 0.0,
+              "n": 8
+            }
+          },
+          "score_quantiles": {
+            "benign": {
+              "n": 23,
+              "q": {
+                "0.0": 0.00139,
+                "0.05": 0.00139,
+                "0.25": 0.00814,
+                "0.5": 0.0082,
+                "0.75": 0.08388,
+                "0.95": 0.19023,
+                "1.0": 2.00386
+              }
+            },
+            "scan_port": {
+              "n": 2001,
+              "q": {
+                "0.0": 0.00139,
+                "0.05": 0.15618,
+                "0.25": 0.15618,
+                "0.5": 0.15618,
+                "0.75": 0.15618,
+                "0.95": 0.15618,
+                "1.0": 0.51523
+              }
+            }
+          }
+        },
+        "2": {
+          "n": 2024,
+          "accuracy": 0.9975296442687747,
+          "precision_macro": 0.974001996007984,
+          "recall_macro": 0.9127936031984007,
+          "macro_f1": 0.9412362453909358,
+          "weighted_f1": 0.9974443942957139,
+          "per_class_f1": {
+            "benign": 0.8837209302325582,
+            "attack": 0.9987515605493134
+          },
+          "support": {
+            "benign": 23,
+            "attack": 2001
+          },
+          "confusion_matrix": {
+            "labels": [
+              "benign",
+              "attack"
+            ],
+            "rows_true_cols_pred": [
+              [
+                19,
+                4
+              ],
+              [
+                1,
+                2000
+              ]
+            ]
+          },
+          "pr_auc": 0.9984828345159954,
+          "roc_auc": 0.9562609999348153,
+          "brier": 0.16566145144567096,
+          "ece": 0.4034703870717135,
+          "ece_bins": 10,
+          "score": {
+            "threshold": 0.10193027555942535,
+            "benign_mean": 0.11221282184123993,
+            "attack_mean": 0.14832095801830292
+          },
+          "per_feature_error": {
+            "benign": {
+              "proto": 0.04690000042319298,
+              "duration": 0.3479999899864197,
+              "fwd_pkts": 0.01979999989271164,
+              "bwd_pkts": 0.047600001096725464,
+              "fwd_bytes": 0.05310000106692314,
+              "bwd_bytes": 0.03909999877214432,
+              "fwd_payload_bytes": 0.15139999985694885,
+              "bwd_payload_bytes": 0.03220000118017197,
+              "pkt_len_mean": 0.02319999970495701,
+              "pkt_len_std": 0.016300000250339508,
+              "pkt_len_min": 0.014399999752640724,
+              "pkt_len_max": 0.021400000900030136,
+              "iat_mean": 0.027899999171495438,
+              "iat_std": 0.040699999779462814,
+              "iat_min": 0.07090000063180923,
+              "iat_max": 0.25429999828338623,
+              "fwd_iat_mean": 0.6279000043869019,
+              "bwd_iat_mean": 0.6812999844551086,
+              "syn_cnt": 0.007899999618530273,
+              "ack_cnt": 0.05249999836087227,
+              "fin_cnt": 0.01209999993443489,
+              "rst_cnt": 0.0003000000142492354,
+              "psh_cnt": 0.037300001829862595,
+              "direction_changes": 0.06669999659061432
+            },
+            "attack": {
+              "proto": 0.07259999960660934,
+              "duration": 0.009100000374019146,
+              "fwd_pkts": 0.008999999612569809,
+              "bwd_pkts": 0.004999999888241291,
+              "fwd_bytes": 0.018200000748038292,
+              "bwd_bytes": 0.019500000402331352,
+              "fwd_payload_bytes": 0.025599999353289604,
+              "bwd_payload_bytes": 0.0044999998062849045,
+              "pkt_len_mean": 0.00019999999494757503,
+              "pkt_len_std": 0.273499995470047,
+              "pkt_len_min": 0.5358999967575073,
+              "pkt_len_max": 0.025800000876188278,
+              "iat_mean": 0.0008999999845400453,
+              "iat_std": 0.007600000128149986,
+              "iat_min": 0.0008999999845400453,
+              "iat_max": 0.0024999999441206455,
+              "fwd_iat_mean": 0.0008999999845400453,
+              "bwd_iat_mean": 0.0031999999191612005,
+              "syn_cnt": 1.5013999938964844,
+              "ack_cnt": 0.014499999582767487,
+              "fin_cnt": 0.01119999960064888,
+              "rst_cnt": 0.9832000136375427,
+              "psh_cnt": 0.01759999990463257,
+              "direction_changes": 0.01679999940097332
+            }
+          },
+          "n_train_benign_windows": 34,
+          "train_devices": [
+            "attacker-01",
+            "coap-sensor-01",
+            "gateway",
+            "plc-01",
+            "smart-plug-01",
+            "temp-sensor-01"
+          ],
+          "benign_fpr": 0.17391304347826086,
+          "attack_recall": 0.9995002498750625,
+          "fpr_by_device": {
+            "attacker-01": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "coap-sensor-01": {
+              "fpr": 0.0,
+              "n": 3
+            },
+            "gateway": {
+              "fpr": 0.0,
+              "n": 2
+            },
+            "plc-01": {
+              "fpr": 0.0,
+              "n": 4
+            },
+            "smart-plug-01": {
+              "fpr": 0.5,
+              "n": 4
+            },
+            "temp-sensor-01": {
+              "fpr": 0.25,
+              "n": 8
+            }
+          },
+          "score_quantiles": {
+            "benign": {
+              "n": 23,
+              "q": {
+                "0.0": 0.00063,
+                "0.05": 0.00063,
+                "0.25": 0.00066,
+                "0.5": 0.00089,
+                "0.75": 0.07404,
+                "0.95": 0.13204,
+                "1.0": 1.87969
+              }
+            },
+            "scan_port": {
+              "n": 2001,
+              "q": {
+                "0.0": 0.00089,
+                "0.05": 0.14828,
+                "0.25": 0.14828,
+                "0.5": 0.14828,
+                "0.75": 0.14828,
+                "0.95": 0.14828,
+                "1.0": 0.38248
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "dropped_features": [
+    "dst_port_category"
+  ]
+}
