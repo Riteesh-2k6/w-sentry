@@ -31,7 +31,8 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Member 3: deep learning and model research
 
-- Current work: not started in code. Literature on TCN-based IDS is being collected in `docs/literature-review/`.
+- Current work: not started in code. Literature matrix done (`docs/literature-review/literature-matrix.md`, 26 verified, 6 quarantined; `paper/references/verified.bib`).
+- Findings (2026-12-21): Flood et al. 2024 and Arp et al. 2022 confirm that row splits on NIDS datasets leak (same-attack flows on both sides); the TCN-for-IDS papers found (Nazre 2024, Miryahyaei 2024, Gao 2026, Mazinani 2026) all use row-level splits on public CSVs, so none is a protocol to copy. Mazinani 2026: INT8 quantisation of a TCN with dynamic padding failed and raised RAM and latency; keep dilations and padding static and test quantisation early.
 - Completed: model input/output contract agreed (`gateway/INTERFACES.md`).
 - Blockers: no device-level sequences until the slice runs and a public dataset with PCAPs is audited.
 - Next: TCN prototype on CICIoT2023 flows (public, labelled) with a capture-level split; autoencoder prototype; baselines.
