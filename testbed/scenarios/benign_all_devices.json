@@ -1,0 +1,26 @@
+{
+  "scenario_id": "benign_all_devices",
+  "description": "All four virtual IoT devices behaving benignly: an MQTT temperature sensor and MQTT smart plug (command/response) via the broker, a Modbus TCP PLC polled by an upstream SCADA poller, and a CoAP device observed and polled by an upstream client. No attack traffic. IoT device servers sit on iot_lan; their peers sit upstream so every protocol exchange crosses the gateway and is captured.",
+  "attack_family": "none",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {"device_id": "temp-sensor-01", "role": "sensor", "ip": "10.10.1.11", "protocols": ["mqtt"]},
+    {"device_id": "smart-plug-01", "role": "smart_plug", "ip": "10.10.1.12", "protocols": ["mqtt"]},
+    {"device_id": "plc-01", "role": "plc", "ip": "10.10.1.21", "protocols": ["modbus"]},
+    {"device_id": "plc-poller-01", "role": "modbus_poller", "ip": "10.10.2.22", "protocols": ["modbus"]},
+    {"device_id": "coap-sensor-01", "role": "coap_sensor", "ip": "10.10.1.31", "protocols": ["coap"]},
+    {"device_id": "coap-client-01", "role": "coap_client", "ip": "10.10.2.32", "protocols": ["coap"]},
+    {"device_id": "broker", "role": "mqtt_broker", "ip": "10.10.2.10", "protocols": ["mqtt"]},
+    {"device_id": "gateway", "role": "gateway", "ip": "10.10.1.254", "protocols": []}
+  ],
+  "env": {
+    "SENSOR_SEED": "1",
+    "PLUG_SEED": "2",
+    "PLC_SEED": "3",
+    "POLLER_SEED": "4",
+    "COAP_SEED": "5",
+    "COAP_CLIENT_SEED": "6"
+  },
+  "label_windows": []
+}
