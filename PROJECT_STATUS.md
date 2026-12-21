@@ -6,7 +6,7 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 | Milestone | Status | Notes |
 |---|---|---|
-| M1 Foundation | in progress (started 2026-12-21) | repo, workstreams, ADR-001, vertical slice, paper skeleton |
+| M1 Foundation | mostly done (2026-12-21) | repo, workstreams, ADRs, vertical slice ran end to end (E000), paper skeleton, literature matrix, dataset audit. Open: feature schema review by Member 2, remote repo |
 | M2 Data and model prototypes | not started | |
 | M3 Scientific evaluation | not started | |
 | M4 System integration | not started | |
@@ -14,11 +14,10 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Member 1: virtual testbed and dataset engineer
 
-- Current work: first vertical slice (temperature sensor -> Mosquitto -> gateway -> PCAP).
-- Completed: compose topology, device base image, sensor behaviour model, orchestrator, scenario `benign_temp_sensor`.
-- Blockers: Docker Desktop 4.87 fails to start on this laptop (Windows 26H2, error 1920 on AF_UNIX
-  socket files under `%LOCALAPPDATA%\Docker\run`). See "Blockers" below. No Ubuntu WSL2 distro installed.
-- Findings: none yet from captures.
+- Current work: next devices (smart plug, PLC, CoAP) and the first attack scenario.
+- Completed: compose topology, device base image, sensor behaviour model, orchestrator, scenario `benign_temp_sensor`; slice ran end to end on 2026-12-21 in WSL2 Ubuntu 26.04 with Docker Engine 29.1 (see E000).
+- Blockers: none. Docker Desktop stays broken on this laptop; the reference host is WSL2 Ubuntu (`deployment/wsl/`).
+- Findings: Docker 28+ host rules drop IP frames a container forwards between two bridges (E000-fail); the WSL distro shuts down ~30 s after the last session exits, so experiments run inside one session; first image build took ~4 min over the 9p mount, later runs ~2 min for a 60 s capture.
 - Next: run the slice once Docker or WSL2 Ubuntu works; add smart plug, PLC, CoAP device; first attack scenario.
 
 ## Member 2: feature engineering and dataset research
@@ -46,9 +45,8 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Blockers (shared)
 
-1. Docker Desktop does not start (2026-12-21). Workaround candidates: fix the AF_UNIX driver / reboot,
-   or install Ubuntu in WSL2 and run the testbed with Linux network namespaces instead of Docker
-   (the orchestrator is written so either backend can host the topology; only Docker is implemented).
+1. Resolved 2026-12-21: Docker Desktop does not start on the main laptop (AF_UNIX error 1920). Ubuntu 26.04 was installed in WSL2 with Docker Engine; `deployment/wsl/setup_ubuntu.sh` reproduces the host.
+2. No remote repository yet; large artefact storage (PCAPs) undecided (ADR-003 names a Hugging Face dataset repo as candidate).
 
 ## Experiments run
 

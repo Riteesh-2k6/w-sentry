@@ -59,6 +59,10 @@ def main():
     ap.add_argument("--keep", action="store_true", help="leave containers running after capture")
     a = ap.parse_args()
 
+    nf = Path("/proc/sys/net/bridge/bridge-nf-call-iptables")
+    if nf.exists() and nf.read_text().strip() == "1":
+        sys.exit("bridge-nf-call-iptables is 1: the host would drop traffic the gateway forwards. "
+                 "Run deployment/wsl/setup_ubuntu.sh or: sysctl -w net.bridge.bridge-nf-call-iptables=0")
     scenario = json.loads((ROOT / "testbed" / "scenarios" / f"{a.scenario}.json").read_text())
     start = dt.datetime.now(dt.timezone.utc)
     exp_id = f"exp_{start.strftime('%Y%m%dT%H%M%SZ')}_{a.scenario}"

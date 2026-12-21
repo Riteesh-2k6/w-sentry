@@ -18,3 +18,8 @@ python3 testbed/orchestration/run_experiment.py --scenario benign_temp_sensor --
 Builds read the Windows filesystem through 9p, which is slow the first time only
 (images are cached in the distro). Captures and manifests land in the same repo paths
 whether the run came from Windows or WSL.
+
+Two WSL2 facts the orchestrator depends on: the distro shuts down about 30 s after its
+last client session exits, so run experiments from one session (the orchestrator is one);
+and the setup script turns off `bridge-nf-call-iptables` after each Docker start, because
+Docker 28+ otherwise drops the IP packets the gateway forwards between the two bridges.

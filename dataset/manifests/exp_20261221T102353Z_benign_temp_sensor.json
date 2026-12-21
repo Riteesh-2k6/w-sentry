@@ -1,0 +1,77 @@
+{
+  "exp_id": "exp_20261221T102353Z_benign_temp_sensor",
+  "scenario_id": "benign_temp_sensor",
+  "description": "One MQTT temperature sensor publishing periodic telemetry with jitter, idle stretches and reconnects. No attack traffic.",
+  "attack_family": "none",
+  "label_default": "benign",
+  "label_windows": [],
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-21T10:23:53.409257+00:00",
+  "end_utc": "2026-12-21T10:25:18.084996+00:00",
+  "requested_duration_s": 60,
+  "generator_config": {
+    "SENSOR_PERIOD_S": "2.0",
+    "SENSOR_JITTER": "0.3",
+    "SENSOR_P_IDLE": "0.02",
+    "SENSOR_P_RECONNECT": "0.01",
+    "SENSOR_SEED": "1"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "725f6e6626f902b64c90d3f35730b20e5664979d58906c5f6079e9b3ce51e123",
+  "git": {
+    "commit": "021efbe83220bfc8a4e5fa25c12899f3402d06e5",
+    "dirty": true
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261221T102353Z_benign_temp_sensor/exp_20261221T102353Z_benign_temp_sensor.pcap",
+    "sha256": "d646ff0e425a4c33af44d0f5db777a09e58c6d7036a63be3aa3e2dd1e2eaa133",
+    "bytes": 768
+  },
+  "logs": [
+    "broker.log",
+    "gateway.log",
+    "temp-sensor-01.log"
+  ],
+  "extraction": {
+    "extractor_version": "0.1.0",
+    "schema_version": "0.1.0",
+    "flow_timeout_s": 120.0,
+    "flows": 3,
+    "packets": 12,
+    "ipv4": 0,
+    "arp": 11,
+    "other": 1,
+    "tcp": 0,
+    "udp": 0,
+    "icmp": 0
+  },
+  "processed": "dataset/processed/exp_20261221T102353Z_benign_temp_sensor/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  }
+}
