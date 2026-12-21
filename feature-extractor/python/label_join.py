@@ -24,7 +24,6 @@ import json
 import re
 import sys
 from collections import Counter
-from datetime import datetime, timezone
 from pathlib import Path
 
 __version__ = "0.1.0"
@@ -100,7 +99,7 @@ def join(manifest_path, flows_path=None, out_path=None, source="auto", update_ma
         w.writeheader()
         w.writerows(rows)
     counts = {k: dict(sorted(Counter(r[k] for r in rows).items())) for k in ("label", "attack_family", "device_id")}
-    labels = {"label_join_version": __version__, "joined_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    labels = {"label_join_version": __version__,  # no timestamp: re-running must leave the manifest byte-identical
               "rule": "attack iff {ip_a, ip_b} == {attacker_ip, target_ip} and [start_ts, end_ts] overlaps the window (closed)",
               "capture_start_ts": round(capture_start, 6), "windows": windows, "counts": counts,
               "labelled": str(out_path.relative_to(root)).replace("\\", "/") if out_path.is_relative_to(root) else str(out_path),
