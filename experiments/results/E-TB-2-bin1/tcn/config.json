@@ -1,0 +1,35 @@
+{
+  "exp_id": "E-TB-2-bin1",
+  "status": "smoke",
+  "note": "smoke: TCN binary on time bins (bin_s=1, 8 bins per window); minutes of testbed data, not a result",
+  "seed": 0,
+  "data": {
+    "dataset_root": ".",
+    "representation": "timebins",
+    "split": "experiments/splits/example_unseen_family.json",
+    "bin_s": 1,
+    "window_n": 8,
+    "window_stride": 1,
+    "label_mode": "last"
+  },
+  "model": {
+    "family": "tcn",
+    "task": "binary",
+    "channels": [
+      16,
+      16,
+      16
+    ],
+    "kernel_size": 3,
+    "dropout": 0.1,
+    "device_dim": 0,
+    "class_weight": true
+  },
+  "train": {
+    "epochs": 60,
+    "batch_size": 32,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 15
+  }
+}

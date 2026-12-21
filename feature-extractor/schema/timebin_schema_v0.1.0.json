@@ -1,0 +1,280 @@
+{
+  "schema": "iotv2-timebin",
+  "version": "0.1.0",
+  "record": "one fixed-duration time bin of one device in one capture; a device's bins form a contiguous sequence from capture.first_packet_ts to capture.last_packet_ts",
+  "source": "packets re-read from the capture with flowmeter.py's own FlowTable (same timeout as the manifest's extraction), so every packet maps to the flow_id of flows_labelled.csv; device and flow labels come from flows_labelled.csv, bin labels from the manifest windows",
+  "timestamp_semantics": "POSIX seconds, UTC, from the capture file; bins are half-open [start, start + bin_s)",
+  "device_attribution": "a packet belongs to the device that initiated its flow (ip_a, same rule as label_join); both directions of the flow count for that device. Responder-only devices (servers such as plc-01's Modbus port, the broker) show their protocol activity under the initiating client, not themselves",
+  "long_lived_flows": "a flow contributes to every bin it carries packets in, by the packets that fall in that bin; it is not spread or counted where it is silent",
+  "empty_bins": "kept, every feature 0, active = 0; a model sees them as masked zeros",
+  "flow_churn": "none introduced; bins are cut from the capture as recorded",
+  "bin_duration": "parameter bin_s; chosen by ablation (docs/dataset-documentation/temporal-representation.md)",
+  "flow_schema": "iotv2-flow 0.1.1",
+  "roles": {
+    "identifier": "grouping and attribution only; never a model input",
+    "time": "ordering and windowing only",
+    "feature": "model input",
+    "mask": "1 = observed bin, 0 = empty bin",
+    "label": "ground truth from the manifest"
+  },
+  "groups": {
+    "volume": "packet and byte counts",
+    "size": "frame length statistics",
+    "timing": "inter-arrival",
+    "flow": "flow births, closes and concurrency",
+    "fan_out": "distinct peers and ports (counts only)",
+    "tcp_flags": "flag counts",
+    "protocol": "per-protocol packet counts; drop as a group for the ADR-009 protocol ablation"
+  },
+  "excluded_on_purpose": [
+    "IP and MAC addresses",
+    "port numbers as values",
+    "flow_id",
+    "device_id as a feature"
+  ],
+  "changelog": {
+    "0.1.0": "2026-12-21 first time-bin representation (ADR-008)"
+  },
+  "fields": [
+    {
+      "name": "exp_id",
+      "type": "str",
+      "role": "identifier",
+      "unit": "",
+      "desc": "capture the bin belongs to"
+    },
+    {
+      "name": "device_id",
+      "type": "str",
+      "role": "identifier",
+      "unit": "",
+      "desc": "inventory device that initiated the flows aggregated in this bin (label_join rule: device of ip_a)"
+    },
+    {
+      "name": "bin_index",
+      "type": "int",
+      "role": "time",
+      "unit": "",
+      "desc": "0-based index from capture.first_packet_ts"
+    },
+    {
+      "name": "bin_start_ts",
+      "type": "float",
+      "role": "time",
+      "unit": "s",
+      "desc": "capture.first_packet_ts + bin_index * bin_s; the bin is [bin_start_ts, bin_start_ts + bin_s)"
+    },
+    {
+      "name": "fwd_pkts",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "volume",
+      "desc": "packets in the bin sent by the device (flow forward direction)"
+    },
+    {
+      "name": "bwd_pkts",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "volume",
+      "desc": "packets in the bin received by the device on its flows"
+    },
+    {
+      "name": "fwd_bytes",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "group": "volume",
+      "desc": "frame bytes (original length) of fwd_pkts"
+    },
+    {
+      "name": "bwd_bytes",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "group": "volume",
+      "desc": "frame bytes of bwd_pkts"
+    },
+    {
+      "name": "fwd_payload_bytes",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "group": "volume",
+      "desc": "L4 payload bytes of fwd_pkts"
+    },
+    {
+      "name": "bwd_payload_bytes",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "group": "volume",
+      "desc": "L4 payload bytes of bwd_pkts"
+    },
+    {
+      "name": "pkt_len_mean",
+      "type": "float",
+      "role": "feature",
+      "unit": "bytes",
+      "group": "size",
+      "desc": "mean frame length over the bin's packets; 0 when empty"
+    },
+    {
+      "name": "pkt_len_max",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "group": "size",
+      "desc": "largest frame length in the bin; 0 when empty"
+    },
+    {
+      "name": "iat_mean",
+      "type": "float",
+      "role": "feature",
+      "unit": "s",
+      "group": "timing",
+      "desc": "mean gap between consecutive packets of the device inside the bin; 0 with fewer than two"
+    },
+    {
+      "name": "flows_seen",
+      "type": "int",
+      "role": "feature",
+      "unit": "flows",
+      "group": "flow",
+      "desc": "distinct flows with at least one packet in the bin (long-lived flows count in every bin they carry packets in)"
+    },
+    {
+      "name": "new_flows",
+      "type": "int",
+      "role": "feature",
+      "unit": "flows",
+      "group": "flow",
+      "desc": "flows whose first packet is in the bin"
+    },
+    {
+      "name": "closed_flows",
+      "type": "int",
+      "role": "feature",
+      "unit": "flows",
+      "group": "flow",
+      "desc": "flows closed by FIN or RST whose last packet is in the bin; idle and end-of-capture expiry are not counted because they are only known later"
+    },
+    {
+      "name": "distinct_peers",
+      "type": "int",
+      "role": "feature",
+      "unit": "hosts",
+      "group": "fan_out",
+      "desc": "distinct ip_b among flows_seen (a count; the addresses never leave the builder)"
+    },
+    {
+      "name": "distinct_dst_ports",
+      "type": "int",
+      "role": "feature",
+      "unit": "ports",
+      "group": "fan_out",
+      "desc": "distinct port_b among flows_seen (a count)"
+    },
+    {
+      "name": "syn_cnt",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "tcp_flags",
+      "desc": "packets with SYN set"
+    },
+    {
+      "name": "ack_cnt",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "tcp_flags",
+      "desc": "packets with ACK set"
+    },
+    {
+      "name": "fin_cnt",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "tcp_flags",
+      "desc": "packets with FIN set"
+    },
+    {
+      "name": "rst_cnt",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "tcp_flags",
+      "desc": "packets with RST set"
+    },
+    {
+      "name": "psh_cnt",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "tcp_flags",
+      "desc": "packets with PSH set"
+    },
+    {
+      "name": "tcp_pkts",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "protocol",
+      "desc": "TCP packets in the bin"
+    },
+    {
+      "name": "udp_pkts",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "protocol",
+      "desc": "UDP packets in the bin"
+    },
+    {
+      "name": "icmp_pkts",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "protocol",
+      "desc": "ICMP packets in the bin"
+    },
+    {
+      "name": "arp_pkts",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "group": "protocol",
+      "desc": "ARP frames in the bin"
+    },
+    {
+      "name": "active",
+      "type": "int",
+      "role": "mask",
+      "unit": "",
+      "desc": "1 if the device has at least one packet in the bin, else 0; empty bins stay in the sequence with every feature 0"
+    },
+    {
+      "name": "label",
+      "type": "int",
+      "role": "label",
+      "unit": "",
+      "desc": "1 if the device is a window's attacker_ip and the bin overlaps that window's [start_ts, end_ts], else 0"
+    },
+    {
+      "name": "attack_family",
+      "type": "str",
+      "role": "label",
+      "unit": "",
+      "desc": "the overlapping window's label (flood_tcp, scan_port, ...) or none"
+    },
+    {
+      "name": "attack_pkts",
+      "type": "int",
+      "role": "label",
+      "unit": "packets",
+      "desc": "packets in the bin that belong to flows label_join marked attack; diagnostic for bin-label purity, never a model input"
+    }
+  ]
+}

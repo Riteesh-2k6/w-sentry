@@ -1,0 +1,30 @@
+{
+  "name": "example_unseen_family",
+  "description": "Capture-level split (ADR-004): train on the benign all-devices capture and the SYN flood, validate on the earlier single-sensor benign capture, test on the port scan so scan_port is an unseen attack family at test time. Every experiment is a separate capture session; test (E003) was recorded after train (E001, E002).",
+  "schema_version": "0.1.1",
+  "window": {
+    "n": 32,
+    "stride": 8
+  },
+  "splits": {
+    "train": {
+      "exp_ids": [
+        "exp_20261221T111528Z_benign_all_devices",
+        "exp_20261221T111852Z_attack_syn_flood"
+      ],
+      "device_ids": null
+    },
+    "val": {
+      "exp_ids": [
+        "exp_20261221T103433Z_benign_temp_sensor"
+      ],
+      "device_ids": null
+    },
+    "test": {
+      "exp_ids": [
+        "exp_20261221T112217Z_attack_port_scan"
+      ],
+      "device_ids": null
+    }
+  }
+}
