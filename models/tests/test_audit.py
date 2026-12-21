@@ -47,14 +47,31 @@ def test_scaler_and_matrix_width_equal_feature_count():
         assert D.window_aggregate(s["X"]).shape[1] == 5 * len(D.FEATURES)
 
 
-@pytest.mark.skipif(not have_data, reason="flows.csv for E001-E003 not extracted")
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "Known leak (ADR-009, registry E-AUDIT-1): one attacker container sends every attack flow (its only benign flows are ARP), so device_id "
-    "or the IP pair alone gives binary macro-F1 0.98-1.0. Remove this xfail when Member 1's captures (attacker benign "
-    "traffic, attacks from a benign device, branch v2-ws1-attacks) are in the splits; strict=True fails on an unexpected pass."))
-def test_identity_alone_does_not_explain_labels():
+P2 = ("exp_20261221T143210Z_attack_syn_flood", "exp_20261221T143914Z_attack_flood_udp", "exp_20261221T144333Z_attack_flood_icmp",
+      "exp_20261221T145833Z_attack_scan_host", "exp_20261221T145001Z_attack_mqtt_auth_abuse",
+      "exp_20261221T145255Z_attack_mqtt_topic_abuse", "exp_20261221T145533Z_attack_from_plug_syn_flood")
+have_p2 = have_data and all((REPO_ROOT / "dataset/processed" / e / "flows.csv").exists() for e in P2)
+IDENTITY_CONFIGS = [
+    pytest.param("audit_identity.json", marks=[
+        pytest.mark.skipif(not have_data, reason="flows.csv for E001-E003 not extracted"),
+        pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+            "Known leak (ADR-009, registry E-AUDIT-1): one attacker container sends every attack flow of E002/E003 (its only "
+            "benign flows are ARP), so device_id or the IP pair alone gives binary macro-F1 0.98-1.0. These phase-1 splits "
+            "stay recorded as the baseline; the phase-2 splits are the second parameter."))], id="phase1"),
+    pytest.param("audit_identity_phase2.json", marks=[
+        pytest.mark.skipif(not have_p2, reason="flows.csv for the E-WS1 captures not extracted"),
+        pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+            "Still leaking on every identity_phase2_* split (registry E-AUDIT-3): attacker-01 and smart-plug-01 now carry both "
+            "labels, but attack flows outnumber their benign flows 19:1 and 26:1, and the plug's target pair and every scan_host "
+            "sweep pair are attack-only, so max binary macro-F1 is 0.78-0.85 (> 0.7). Needs captures, not a split change: "
+            "docs/handover/ws3-identity-splits.md, blockers for Member 1. strict=True fails on an unexpected pass."))], id="phase2"),
+]
+
+
+@pytest.mark.parametrize("config", IDENTITY_CONFIGS)
+def test_identity_alone_does_not_explain_labels(config):
     from models.audit.identity_explains_labels import run
-    cfg = load_config(REPO_ROOT / "experiments/configs/audit_identity.json")
+    cfg = load_config(REPO_ROOT / "experiments/configs" / config)
     res = run(cfg)
     leaks = {k: v["max_macro_f1"] for k, v in res.items() if v.get("identity_explains_labels")}
     assert not leaks, f"identity-only macro-F1 above {cfg['max_identity_macro_f1']}: {leaks}"
