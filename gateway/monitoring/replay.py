@@ -1,9 +1,8 @@
 """Replay a decision log without a model and check the engine reproduces it.
 
 The log written by gateway/policy/engine.py starts with a header line (engine config) and
-then one line per decision with the records that produced it. Replay rebuilds the engine
-from the header, feeds the triggering record of every line (the last evidence record) in
-order, and compares each new decision with the logged one, field by field.
+then one line per decision with the record that produced it. Replay rebuilds the engine
+from the header, feeds every line's record in order, and compares each new decision with the logged one, field by field.
 
 Usage: python gateway/monitoring/replay.py decisions.jsonl [--render]
 Exit 0 when every decision matches, 1 otherwise. --render also prints the dry-run nft
@@ -27,8 +26,8 @@ def replay(path, render=False, out=sys.stdout):
         mismatches, counts = 0, Counter()
         for n, line in enumerate(fh, 1):
             rec = json.loads(line)
-            logged, evidence = rec["decision"], rec["evidence"]
-            new = eng.handle(evidence[-1])
+            logged = rec["decision"]
+            new = eng.handle(rec["record"])
             counts[new["action"]] += 1
             if new != logged:
                 mismatches += 1

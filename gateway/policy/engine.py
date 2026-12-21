@@ -183,7 +183,9 @@ class PolicyEngine:
                     "evidence": [event_id(e) for e in evidence], "rule": rule,
                     "deterministic_only": deterministic_only}
         if self.log:
-            self.log.write(json.dumps({"decision": decision, "evidence": evidence}) + "\n")
+            # ponytail: only the triggering record is stored; the other evidence ids point at
+            # earlier lines of the same log, which is all replay needs
+            self.log.write(json.dumps({"decision": decision, "record": rec}) + "\n")
         return decision
 
     def run(self, lines):

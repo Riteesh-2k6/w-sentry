@@ -34,7 +34,7 @@ decision is appended to `gateway/monitoring/decisions.jsonl` with its evidence, 
 policy engine can be replayed from a log without a model. The engine adds `decision_id`
 (`d00000001`, sequential per run) so `EnforcementResult` can refer back to it. The log's
 first line is a header with the engine configuration; every later line is
-`{"decision": PolicyDecision, "evidence": [input records]}`. One decision is emitted per
+`{"decision": PolicyDecision, "record": <the input record>}`. One decision is emitted per
 input record, `allow` (rule `R-NONE`) when nothing fired, so the log is a complete trace.
 Implementation: `gateway/policy/engine.py`; replay: `gateway/monitoring/replay.py`.
 
