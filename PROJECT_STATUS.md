@@ -25,19 +25,22 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Member 2: feature engineering and dataset research
 
-- Current work: flow schema v0.1.0 and reference extractor (`feature-extractor/python/flowmeter.py`).
-- Completed: schema draft, stdlib PCAP flow meter with self-check, public dataset audit (`docs/dataset-documentation/dataset-audit.md`, `dataset/registry/datasets.json`).
-- Findings (2026-12-21): only Gotham 2025, IoT-23 and Edge-IIoTset have PCAPs, label granularity and a licence confirmed on their own pages (CC BY 4.0). CICIoT2023 has PCAPs but no stated licence or PCAP-to-label mapping; MU-IoT (Manipur University, IEEE Access 2024) is PCAP+flow labels but "all rights reserved"; UNSW IoTraffic and Deakin are benign-only; BoT-IoT and ToN_IoT pages were unreachable (503). Recommended first three: IoT-23, Gotham 2025, then CICIoT2023 once CIC confirms licence and label provenance.
-- Blockers: none.
-- Next: packet-event and device-sequence representations; dataset registry with verified licences; split strategy ADR.
+- Current work: dataset pipeline on top of the extractor (2026-12-21): schema 0.1.1, label join, split manifests and sequence builder, quality checks. Commands: `feature-extractor/README.md`.
+- Completed: schema draft and stdlib flow meter with self-check; public dataset audit (`docs/dataset-documentation/dataset-audit.md`, `dataset/registry/datasets.json`). 2026-12-21: schema 0.1.1 holds FIN-closed flows for the final ACK (E004, E000 artefact gone, re-extraction byte-identical); `label_join.py` (E005: device_id by ip_a, attack iff attacker-target IP pair and closed-interval overlap with the window, attacker-log window by default, counts written to each manifest under `labels`); `sequences.py` + `experiments/splits/README.md` + `example_unseen_family.json` (E006: per-split chronological windows, feature columns only, identifiers separate, self-check for exp straddling and split time overlap); `quality_checks.py` and `docs/dataset-documentation/quality_report_2026-12-21.md` (E007: all checks pass on E001-E003); `tests/test_pipeline.py` covers the window edge rule and the leak assertion.
+- Findings (2026-12-21):
+  - The declared 20-40 s flood window would label 53 of 437 E002 flood flows benign; the attacker log window covers 100%. The join uses the log when present and records the source in the manifest, so the orchestrator fix Member 1 mentioned is optional for labelling.
+  - Benign devices hold one long-lived session per capture (1-3 flows in 60-120 s), so with N=32 only attacker-01 yields windows (train 51, test 247, val 0). A device-sequence model has nothing benign to learn from until captures are longer, the device models reconnect or publish on fresh connections, or N is reduced; needs a decision with Members 1 and 3.
+  - Dataset audit (earlier today): only Gotham 2025, IoT-23 and Edge-IIoTset have PCAPs, label granularity and a licence confirmed on their own pages (CC BY 4.0); CICIoT2023 has PCAPs but no stated licence or PCAP-to-label mapping; MU-IoT is all rights reserved; UNSW IoTraffic and Deakin are benign-only; BoT-IoT and ToN_IoT pages were unreachable (503).
+- Blockers: none. The gateway's own `raw/<exp>/manifest.json` copies do not carry the `labels` block (only `dataset/manifests/` does).
+- Next: agree benign sequence coverage (capture length, churn, N) with Members 1 and 3; split strategy ADR (cross-device, temporal); packet-event representation; registry with verified licences.
 
 ## Member 3: deep learning and model research
 
-- Current work: not started in code. Literature matrix done (`docs/literature-review/literature-matrix.md`, 26 verified, 6 quarantined; `paper/references/verified.bib`).
-- Findings (2026-12-21): Flood et al. 2024 and Arp et al. 2022 confirm that row splits on NIDS datasets leak (same-attack flows on both sides); the TCN-for-IDS papers found (Nazre 2024, Miryahyaei 2024, Gao 2026, Mazinani 2026) all use row-level splits on public CSVs, so none is a protocol to copy. Mazinani 2026: INT8 quantisation of a TCN with dynamic padding failed and raised RAM and latency; keep dilations and padding static and test quantisation early.
-- Completed: model input/output contract agreed (`gateway/INTERFACES.md`).
-- Blockers: no device-level sequences until the slice runs and a public dataset with PCAPs is audited.
-- Next: TCN prototype on CICIoT2023 flows (public, labelled) with a capture-level split; autoencoder prototype; baselines.
+- Current work (2026-12-21): model research scaffold on `v2-ws3-models`: `models/common` (JSON config, seed control, manifest + flows.csv label join, per-device chronological windows cut per split from a split manifest, scaler fit on train only, metrics incl. PR-AUC/ECE/Brier, results writer with checkpoint sha256), `models/tcn` (causal dilated residual TCN, static padding and dilations, binary and multi-class heads, receptive field printed), `models/autoencoder` (DAE on benign windows, per-feature error, benign-validation threshold), `models/baselines` (RF, LightGBM, logistic regression on per-flow and window-aggregated features). Plan: `docs/architecture/model-plan.md`; model card template: `models/common/MODEL_CARD_TEMPLATE.md`; checks: `models/tests/` (5 pass).
+- Completed: literature matrix (26 verified, 6 quarantined); model I/O contract (`gateway/INTERFACES.md`); smoke runs E-SMOKE-1 (TCN vs baselines, capture-level split, unseen scan family) and E-SMOKE-2 (DAE) in `EXPERIMENT_REGISTRY.md`, each reproducing identical numbers on rerun from config + split + seed.
+- Findings (2026-12-21): the manifest `start_utc` is the orchestrator wall clock, not the first packet (E002 flows start 100 s after it), so scenario offsets cannot label flows; the loader uses the attacker log's absolute begin/end events and reproduces the registry counts (437 flood_tcp, 2001 scan_port). E001 has 13 flows at 11-15 s and 3 at 155 s, so a time slice of the benign capture yields 3 held-out flows and an empty validation slice; the testbed's long-lived sessions mean "window of N flows per device" is mostly left-padding for benign devices today. Smoke numbers (macro-F1 0.93 TCN, 1.00 RF/LightGBM on windows, 0.78 DAE) are pipeline checks only: one attacker device, 31 benign training flows, shortcut through syn_cnt/rst_cnt/proto. Flood et al. 2024 and Arp et al. 2022 confirm row splits leak; Mazinani 2026: keep TCN dilations and padding static (done).
+- Blockers: no data for X1-X12 (model-plan.md) until Member 1 adds families, many short seeded sessions and benign behaviour-change scenarios, and a public dataset (IoT-23 or Gotham 2025, after approval of the download) is through the extractor. Member 2's label join and sequence builder will replace `models/common/data.py` behind the same contract.
+- Next: three-seed protocol and spread reporting; per-device DAE thresholds; multi-class run once two families are in training; shortcut audit script (drop feature group, re-test); hand a TCN checkpoint to Member 4 for the edge benchmark.
 
 ## Member 4: edge firewall, integration and paper
 
@@ -55,3 +58,4 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 ## Experiments run
 
 See `EXPERIMENT_REGISTRY.md`: E000, E000-fail, E001, E001-fail, E002, E003 (testbed), B001 (laptop benchmark).
+See `EXPERIMENT_REGISTRY.md`: E000-E003 (testbed captures), E004-E007 (Member 2 pipeline runs).

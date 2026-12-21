@@ -1,0 +1,8 @@
+{
+  "name": "smoke1_capture_time",
+  "level": "capture (exp_id) plus a chronological slice of the benign capture",
+  "note": "Train: E001 benign first 70% of the capture span by flow start time, plus E002 (flood_tcp). Val: E001 70-85%. Test: E003 (scan_port, family unseen in training) plus E001 last 15% by time. Fractions are of the capture span, by flow start_ts; windows are built per split afterwards (ADR-004). The val slice is empty in practice: E001 has 13 flows starting at 11-15 s and 3 at 155 s, nothing in between, so the TCN trains for a fixed epoch count without early stopping.",
+  "train": [{"exp_id": "exp_20261221T111528Z_benign_all_devices", "from_frac": 0.0, "to_frac": 0.7}, "exp_20261221T111852Z_attack_syn_flood"],
+  "val": [{"exp_id": "exp_20261221T111528Z_benign_all_devices", "from_frac": 0.7, "to_frac": 0.85}],
+  "test": ["exp_20261221T112217Z_attack_port_scan", {"exp_id": "exp_20261221T111528Z_benign_all_devices", "from_frac": 0.85, "to_frac": 1.0}]
+}
