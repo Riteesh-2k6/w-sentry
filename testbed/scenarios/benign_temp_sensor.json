@@ -1,0 +1,20 @@
+{
+  "scenario_id": "benign_temp_sensor",
+  "description": "One MQTT temperature sensor publishing periodic telemetry with jitter, idle stretches and reconnects. No attack traffic.",
+  "attack_family": "none",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {"device_id": "temp-sensor-01", "role": "sensor", "ip": "10.10.1.11", "protocols": ["mqtt"]},
+    {"device_id": "broker", "role": "mqtt_broker", "ip": "10.10.2.10", "protocols": ["mqtt"]},
+    {"device_id": "gateway", "role": "gateway", "ip": "10.10.1.254", "protocols": []}
+  ],
+  "env": {
+    "SENSOR_PERIOD_S": "2.0",
+    "SENSOR_JITTER": "0.3",
+    "SENSOR_P_IDLE": "0.02",
+    "SENSOR_P_RECONNECT": "0.01",
+    "SENSOR_SEED": "1"
+  },
+  "label_windows": []
+}

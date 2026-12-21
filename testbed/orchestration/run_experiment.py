@@ -1,0 +1,118 @@
+"""Experiment orchestrator: one command from scenario to PCAP, features and manifest.
+
+    python testbed/orchestration/run_experiment.py --scenario benign_temp_sensor --duration 60
+
+Steps: build and start the compose topology with the scenario's env, wait, collect
+service logs, stop (tcpdump flushes on SIGTERM), copy the PCAP out of the gateway's
+volume, hash it, tear down, run the reference extractor, write the manifest.
+Ground truth = scenario file + application logs; nothing here looks at a model (ADR-003).
+
+Backend: Docker Compose only for now. The same steps map onto Linux network namespaces
+for a Docker-free WSL2 run (see docs/architecture/overview.md, risk R1).
+"""
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+COMPOSE = ROOT / "testbed" / "network" / "docker-compose.yml"
+sys.path.insert(0, str(ROOT / "feature-extractor" / "python"))
+import flowmeter  # noqa: E402
+
+
+def sh(*args, env=None, check=True, capture=False):
+    print("+", " ".join(args), flush=True)
+    return subprocess.run(args, env=env, check=check, text=True,
+                          capture_output=capture, encoding="utf-8", errors="replace")
+
+
+def compose(*args, env, **kw):
+    return sh("docker", "compose", "-f", str(COMPOSE), *args, env=env, **kw)
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def git_commit():
+    r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True)
+    dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True).stdout.strip()
+    return {"commit": r.stdout.strip() or "none", "dirty": bool(dirty)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scenario", required=True, help="name of testbed/scenarios/<name>.json")
+    ap.add_argument("--duration", type=int, default=60, help="seconds of traffic to record")
+    ap.add_argument("--flow-timeout", type=float, default=120.0)
+    ap.add_argument("--keep", action="store_true", help="leave containers running after capture")
+    a = ap.parse_args()
+
+    scenario = json.loads((ROOT / "testbed" / "scenarios" / f"{a.scenario}.json").read_text())
+    start = dt.datetime.now(dt.timezone.utc)
+    exp_id = f"exp_{start.strftime('%Y%m%dT%H%M%SZ')}_{a.scenario}"
+    raw_dir = ROOT / "dataset" / "raw" / exp_id
+    proc_dir = ROOT / "dataset" / "processed" / exp_id
+    (raw_dir / "logs").mkdir(parents=True)
+    proc_dir.mkdir(parents=True)
+
+    env = {**os.environ, "EXP_ID": exp_id, **scenario.get("env", {})}
+    services = ["gateway", "broker"] + [d["device_id"] for d in scenario["devices"] if d["role"] not in ("gateway", "mqtt_broker")]
+    try:
+        compose("up", "-d", "--build", *services, env=env)
+        print(f"recording {a.duration}s ...", flush=True)
+        time.sleep(a.duration)
+    finally:
+        for svc in services:
+            r = compose("logs", "--no-color", "--timestamps", svc, env=env, check=False, capture=True)
+            (raw_dir / "logs" / f"{svc}.log").write_text(r.stdout)
+        if not a.keep:
+            compose("stop", env=env, check=False)
+    end = dt.datetime.now(dt.timezone.utc)
+
+    pcap = raw_dir / f"{exp_id}.pcap"
+    compose("cp", f"gateway:/captures/{exp_id}.pcap", str(pcap), env=env)
+    if not a.keep:
+        compose("down", "-v", env=env, check=False)
+    digest = sha256(pcap)
+    (raw_dir / f"{exp_id}.pcap.sha256").write_text(f"{digest}  {pcap.name}\n")
+
+    summary = flowmeter.extract(pcap, proc_dir / "flows.csv", a.flow_timeout)
+    manifest = {
+        "exp_id": exp_id,
+        "scenario_id": scenario["scenario_id"],
+        "description": scenario["description"],
+        "attack_family": scenario["attack_family"],
+        "label_default": scenario["label_default"],
+        "label_windows": scenario["label_windows"],
+        "devices": scenario["devices"],
+        "capture_location": scenario["capture_location"],
+        "start_utc": start.isoformat(), "end_utc": end.isoformat(),
+        "requested_duration_s": a.duration,
+        "generator_config": scenario.get("env", {}),
+        "compose_file": str(COMPOSE.relative_to(ROOT)), "compose_sha256": sha256(COMPOSE),
+        "git": git_commit(),
+        "pcap": {"path": str(pcap.relative_to(ROOT)), "sha256": digest, "bytes": pcap.stat().st_size},
+        "logs": sorted(p.name for p in (raw_dir / "logs").iterdir()),
+        "extraction": summary,
+        "processed": str((proc_dir / "flows.csv").relative_to(ROOT)),
+        "host": {"platform": sys.platform, "python": sys.version.split()[0]},
+    }
+    (ROOT / "dataset" / "manifests" / f"{exp_id}.json").write_text(json.dumps(manifest, indent=2))
+    shutil.copy(ROOT / "dataset" / "manifests" / f"{exp_id}.json", raw_dir / "manifest.json")
+    print(json.dumps({"exp_id": exp_id, "pcap_bytes": manifest["pcap"]["bytes"], **summary}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
