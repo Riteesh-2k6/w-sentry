@@ -1,0 +1,8 @@
+{
+  "name": "smoke2_benign_train",
+  "level": "capture (exp_id) plus a chronological slice of the benign capture",
+  "note": "DAE: train on E001 benign first 70% by time, threshold on E001 70-100% (benign validation), score E002 (flood_tcp) and E003 (scan_port), both unseen families for an anomaly detector.",
+  "train": [{"exp_id": "exp_20261221T111528Z_benign_all_devices", "from_frac": 0.0, "to_frac": 0.7}],
+  "val": [{"exp_id": "exp_20261221T111528Z_benign_all_devices", "from_frac": 0.7, "to_frac": 1.0}],
+  "test": ["exp_20261221T111852Z_attack_syn_flood", "exp_20261221T112217Z_attack_port_scan"]
+}

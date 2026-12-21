@@ -1,0 +1,181 @@
+"""Minimal dataset loader: manifests + flows.csv -> labelled flows -> per-device chronological windows.
+
+Interface follows docs/architecture/overview.md section 5 so Member 2's label join and
+sequence builder (v2-ws2-features) can replace it: a window is N chronological flows of
+one device, stride S, feature-role columns only; device id is passed separately.
+
+Labelling: a flow is an attack when it lies inside an attack window and its endpoints are
+the window's attacker_ip/target_ip. The window comes from the attacker log's absolute
+*_begin/*_end events (authoritative, see WS1 note); if the log is absent, from the
+manifest offsets relative to the first captured packet, widened by label_slack_s.
+Manifest start_utc is the orchestrator wall clock, not the first packet, so it is not used.
+
+Splits: experiments/splits/<name>.json lists, per split, entries of the form
+"exp_id" or {"exp_id": ..., "from_frac": 0.0, "to_frac": 0.7} (time slice of the
+capture by flow start_ts, fractions of the capture span). Windows are cut per split
+after the split (ADR-004), so none straddles a boundary.
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+
+from .config import REPO_ROOT
+
+SCHEMA = json.loads((REPO_ROOT / "feature-extractor/schema/flow_schema_v0.1.0.json").read_text())
+FEATURES = [f["name"] for f in SCHEMA["fields"] if f["role"] == "feature"]
+BENIGN = "benign"
+
+
+def load_manifest(exp_id, root=REPO_ROOT):
+    return json.loads((Path(root) / "dataset/manifests" / f"{exp_id}.json").read_text())
+
+
+def attack_windows(manifest, root=REPO_ROOT, first_ts=None, slack_s=3.0):
+    """Absolute [t_begin, t_end] attack windows with attacker/target ip and label."""
+    out = []
+    exp_id = manifest["exp_id"]
+    log = Path(root) / "dataset/raw" / exp_id / "logs/attacker-01.log"
+    events = {}
+    if log.exists():
+        for line in log.read_text().splitlines():
+            if "{" not in line:
+                continue
+            ev = json.loads(line[line.index("{"):])
+            if ev.get("event", "").endswith(("_begin", "_end")):
+                kind, edge = ev["event"].rsplit("_", 1)
+                events.setdefault(kind, {})[edge] = ev["ts"]
+    for w in manifest.get("label_windows", []):
+        rec = {"label": w["label"], "attacker_ip": w["attacker_ip"], "target_ip": w["target_ip"]}
+        pair = next((v for v in events.values() if "begin" in v and "end" in v), None)
+        if pair:
+            rec.update(t_begin=pair["begin"], t_end=pair["end"], source="attacker_log")
+        else:
+            if first_ts is None:
+                raise ValueError(f"{exp_id}: no attacker log and no first_ts for offset fallback")
+            rec.update(t_begin=first_ts + w["start_offset_s"] - slack_s,
+                       t_end=first_ts + w["end_offset_s"] + slack_s, source="manifest_offsets_from_first_packet")
+        out.append(rec)
+    return out
+
+
+def resolve_device(ip_a, ip_b, inventory, lan_prefix):
+    """Device that owns the flow: the inventory endpoint on the IoT LAN, gateway last."""
+    cands = [ip for ip in (ip_a, ip_b) if ip in inventory]
+    if not cands:
+        return "unknown"
+    cands.sort(key=lambda ip: (inventory[ip]["role"] == "gateway", not ip.startswith(lan_prefix)))
+    return inventory[cands[0]]["device_id"]
+
+
+def load_flows(exp_id, root=REPO_ROOT, lan_prefix="10.10.1.", slack_s=3.0):
+    """flows.csv + manifest -> DataFrame with exp_id, device_id, label columns."""
+    root = Path(root)
+    m = load_manifest(exp_id, root)
+    df = pd.read_csv(root / "dataset/processed" / exp_id / "flows.csv")
+    df[FEATURES] = df[FEATURES].fillna(0.0)
+    inventory = {d["ip"]: d for d in m["devices"]}
+    df["exp_id"] = exp_id
+    df["device_id"] = [resolve_device(a, b, inventory, lan_prefix) for a, b in zip(df.ip_a, df.ip_b)]
+    df["label"] = m.get("label_default", BENIGN)
+    for w in attack_windows(m, root, first_ts=float(df.start_ts.min()), slack_s=slack_s):
+        hit = ((df.start_ts >= w["t_begin"]) & (df.start_ts <= w["t_end"])
+               & (((df.ip_a == w["attacker_ip"]) & (df.ip_b == w["target_ip"]))
+                  | ((df.ip_b == w["attacker_ip"]) & (df.ip_a == w["target_ip"]))))
+        df.loc[hit, "label"] = w["label"]
+    return df.sort_values(["device_id", "start_ts", "flow_id"]).reset_index(drop=True)
+
+
+def load_split(path):
+    spec = json.loads(Path(path).read_text())
+    out = {}
+    for name in ("train", "val", "test"):
+        out[name] = [e if isinstance(e, dict) else {"exp_id": e} for e in spec.get(name, [])]
+    return out
+
+
+def select_entry(df, entry):
+    """Rows of one capture inside the entry's time slice (fractions of the capture span)."""
+    sub = df[df.exp_id == entry["exp_id"]]
+    lo, hi = entry.get("from_frac", 0.0), entry.get("to_frac", 1.0)
+    if (lo, hi) == (0.0, 1.0):
+        return sub
+    t0, t1 = sub.start_ts.min(), sub.start_ts.max()
+    span = max(t1 - t0, 1e-9)
+    t_lo, t_hi = t0 + lo * span, t0 + hi * span
+    keep = (sub.start_ts >= t_lo) & ((sub.start_ts < t_hi) if hi < 1.0 else (sub.start_ts <= t_hi))
+    return sub[keep]
+
+
+def build_windows(df, X_scaled, n, stride, pad_short=True, label_mode="last"):
+    """Per (exp_id, device_id) chronological windows of n flows, stride s.
+
+    Returns X (W, n, F), labels (W,), device ids (W,), exp ids (W,), flow id lists.
+    A device stream shorter than n yields one left-zero-padded window when pad_short.
+    """
+    Xs, labels, devs, exps, fids = [], [], [], [], []
+    for (exp, dev), idx in df.groupby(["exp_id", "device_id"], sort=True).indices.items():
+        idx = idx[np.argsort(df.start_ts.values[idx], kind="stable")]
+        lab = df.label.values[idx]
+        fid = df.flow_id.values[idx]
+        starts = list(range(0, len(idx) - n + 1, stride))
+        if not starts and pad_short:
+            starts = [len(idx) - n]  # negative start = left padding
+        for s in starts:
+            lo = max(s, 0)
+            block = X_scaled[idx[lo:s + n]]
+            if s < 0:
+                block = np.vstack([np.zeros((-s, block.shape[1]), block.dtype), block])
+            win_lab = lab[lo:s + n]
+            if label_mode == "last":
+                y = win_lab[-1]
+            else:  # any attack flow marks the window with the most common attack label
+                att = [l for l in win_lab if l != BENIGN]
+                y = max(set(att), key=att.count) if att else BENIGN
+            Xs.append(block); labels.append(y); devs.append(dev); exps.append(exp); fids.append(fid[lo:s + n].tolist())
+    if not Xs:
+        return np.zeros((0, n, X_scaled.shape[1]), np.float32), np.array([], str), np.array([], str), np.array([], str), []
+    return np.stack(Xs).astype(np.float32), np.array(labels), np.array(devs), np.array(exps), fids
+
+
+def window_aggregate(X):
+    """Window -> flat vector: mean, std, min, max per feature plus the last flow."""
+    return np.concatenate([X.mean(1), X.std(1), X.min(1), X.max(1), X[:, -1, :]], axis=1)
+
+
+def prepare(cfg):
+    """Config -> dict of splits with scaled flows, windows, binary and multi-class targets."""
+    d = cfg["data"]
+    root = REPO_ROOT / d.get("dataset_root", ".")
+    split = load_split(REPO_ROOT / d["split"])
+    exp_ids = sorted({e["exp_id"] for entries in split.values() for e in entries})
+    flows = pd.concat([load_flows(e, root, d.get("lan_prefix", "10.10.1."), d.get("label_slack_s", 3.0)) for e in exp_ids],
+                      ignore_index=True)
+    parts = {name: pd.concat([select_entry(flows, e) for e in entries], ignore_index=True) if entries
+             else flows.iloc[0:0] for name, entries in split.items()}
+    scaler = StandardScaler().fit(parts["train"][FEATURES].values.astype(np.float64))  # train only
+    labels = [BENIGN] + sorted(set(flows.label) - {BENIGN})
+    devices = {dev: i + 1 for i, dev in enumerate(sorted(set(parts["train"].device_id)))}  # 0 = unseen
+    out = {"features": FEATURES, "labels": labels, "devices": devices, "scaler": scaler, "split": split,
+           "window": {"n": d["window_n"], "stride": d["window_stride"]}, "splits": {}}
+    for name, df in parts.items():
+        F = scaler.transform(df[FEATURES].values.astype(np.float64)).astype(np.float32) if len(df) else np.zeros((0, len(FEATURES)), np.float32)
+        X, y, dev, exp, fids = build_windows(df, F, d["window_n"], d["window_stride"], d.get("pad_short", True), d.get("label_mode", "last"))
+        out["splits"][name] = {
+            "flows": df, "F": F,
+            "flow_y": np.array([labels.index(l) for l in df.label]), "flow_bin": (df.label.values != BENIGN).astype(int),
+            "X": X, "y": np.array([labels.index(l) for l in y], int), "bin": (y != BENIGN).astype(int),
+            "dev": np.array([devices.get(v, 0) for v in dev], int), "exp": exp, "flow_ids": fids,
+            "counts": {"flows": {k: int(v) for k, v in df.label.value_counts().items()},
+                       "windows": {str(k): int(v) for k, v in zip(*np.unique(y, return_counts=True))} if len(y) else {}},
+        }
+    return out
+
+
+def describe(data):
+    lines = [f"features={len(data['features'])} labels={data['labels']} devices_in_train={len(data['devices'])} window n={data['window']['n']} stride={data['window']['stride']}"]
+    for name, s in data["splits"].items():
+        lines.append(f"  {name}: flows={s['counts']['flows']} windows={s['counts']['windows']}")
+    return "\n".join(lines)
