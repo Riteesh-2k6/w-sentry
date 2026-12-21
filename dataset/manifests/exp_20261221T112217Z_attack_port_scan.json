@@ -1,0 +1,149 @@
+{
+  "exp_id": "exp_20261221T112217Z_attack_port_scan",
+  "scenario_id": "attack_port_scan",
+  "description": "Benign background from all four devices plus a TCP connect() port scan from an attacker on iot_lan (10.10.1.66) against the broker host (10.10.2.10) through the gateway, sweeping ports 1-2000 (which includes MQTT 1883, expected open). The attacker reads its start offset and duration from env, so label_windows below is the ground truth for the scan window relative to capture start. Scanning the broker through the gateway is what makes the scan traffic cross the capture point; an iot_lan-to-iot_lan scan would not be seen at the gateway.",
+  "attack_family": "scan_port",
+  "label_default": "benign",
+  "label_windows": [
+    {
+      "start_offset_s": 20,
+      "end_offset_s": 50,
+      "attacker_ip": "10.10.1.66",
+      "target_ip": "10.10.2.10",
+      "label": "scan_port"
+    }
+  ],
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "attacker-01",
+      "role": "attacker",
+      "ip": "10.10.1.66",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-21T11:22:17.209914+00:00",
+  "end_utc": "2026-12-21T11:23:58.759627+00:00",
+  "requested_duration_s": 60,
+  "generator_config": {
+    "SENSOR_SEED": "1",
+    "PLUG_SEED": "2",
+    "PLC_SEED": "3",
+    "POLLER_SEED": "4",
+    "COAP_SEED": "5",
+    "COAP_CLIENT_SEED": "6",
+    "ATTACK_FAMILY": "scan_port",
+    "ATTACK_TARGET_IP": "10.10.2.10",
+    "ATTACK_START_OFFSET_S": "20",
+    "ATTACK_DURATION_S": "30",
+    "ATTACK_RATE_PPS": "100",
+    "ATTACK_MAX_PPS": "200",
+    "ATTACK_SCAN_PORT_LO": "1",
+    "ATTACK_SCAN_PORT_HI": "2000",
+    "ATTACK_SEED": "7"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "d513c736b3ad791eaf120043c85d0394e9f760b9c1c07466dbdc84b026188263",
+  "git": {
+    "commit": "fa1f593c7f2e279aa7371b7aefdfc2993b9bb0e0",
+    "dirty": true
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261221T112217Z_attack_port_scan/exp_20261221T112217Z_attack_port_scan.pcap",
+    "sha256": "69bf0603ac1ea7288dbc64f1ea08090cae0dd9d749882bc5b39774afe53ec289",
+    "bytes": 368343
+  },
+  "logs": [
+    "attacker-01.log",
+    "broker.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "temp-sensor-01.log"
+  ],
+  "extraction": {
+    "extractor_version": "0.1.0",
+    "schema_version": "0.1.0",
+    "flow_timeout_s": 120.0,
+    "flows": 2019,
+    "packets": 4494,
+    "ipv4": 4448,
+    "arp": 45,
+    "other": 1,
+    "tcp": 4313,
+    "udp": 135,
+    "icmp": 0
+  },
+  "processed": "dataset/processed/exp_20261221T112217Z_attack_port_scan/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "scenario_id": "attack_port_scan",
+  "description": "Benign background from all four devices plus a TCP connect() port scan from an attacker on iot_lan (10.10.1.66) against the broker host (10.10.2.10) through the gateway, sweeping ports 1-2000 (which includes MQTT 1883, expected open). The attacker reads its start offset and duration from env, so label_windows below is the ground truth for the scan window relative to capture start. Scanning the broker through the gateway is what makes the scan traffic cross the capture point; an iot_lan-to-iot_lan scan would not be seen at the gateway.",
+  "attack_family": "scan_port",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {"device_id": "temp-sensor-01", "role": "sensor", "ip": "10.10.1.11", "protocols": ["mqtt"]},
+    {"device_id": "smart-plug-01", "role": "smart_plug", "ip": "10.10.1.12", "protocols": ["mqtt"]},
+    {"device_id": "plc-01", "role": "plc", "ip": "10.10.1.21", "protocols": ["modbus"]},
+    {"device_id": "plc-poller-01", "role": "modbus_poller", "ip": "10.10.2.22", "protocols": ["modbus"]},
+    {"device_id": "coap-sensor-01", "role": "coap_sensor", "ip": "10.10.1.31", "protocols": ["coap"]},
+    {"device_id": "coap-client-01", "role": "coap_client", "ip": "10.10.2.32", "protocols": ["coap"]},
+    {"device_id": "attacker-01", "role": "attacker", "ip": "10.10.1.66", "protocols": ["tcp"]},
+    {"device_id": "broker", "role": "mqtt_broker", "ip": "10.10.2.10", "protocols": ["mqtt"]},
+    {"device_id": "gateway", "role": "gateway", "ip": "10.10.1.254", "protocols": []}
+  ],
+  "env": {
+    "SENSOR_SEED": "1",
+    "PLUG_SEED": "2",
+    "PLC_SEED": "3",
+    "POLLER_SEED": "4",
+    "COAP_SEED": "5",
+    "COAP_CLIENT_SEED": "6",
+    "ATTACK_FAMILY": "scan_port",
+    "ATTACK_TARGET_IP": "10.10.2.10",
+    "ATTACK_START_OFFSET_S": "20",
+    "ATTACK_DURATION_S": "30",
+    "ATTACK_RATE_PPS": "100",
+    "ATTACK_MAX_PPS": "200",
+    "ATTACK_SCAN_PORT_LO": "1",
+    "ATTACK_SCAN_PORT_HI": "2000",
+    "ATTACK_SEED": "7"
+  },
+  "label_windows": [
+    {"start_offset_s": 20, "end_offset_s": 50, "attacker_ip": "10.10.1.66", "target_ip": "10.10.2.10", "label": "scan_port"}
+  ]
+}

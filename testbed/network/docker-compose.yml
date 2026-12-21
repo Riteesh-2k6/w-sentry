@@ -1,7 +1,17 @@
-# Virtual IoT testbed, phase-1 topology (ADR-007):
-#   sensor(10.10.1.11) --iot_lan--> gateway(10.10.1.254 | 10.10.2.254) --upstream--> broker(10.10.2.10)
-# The gateway forwards and captures; devices default-route through it; the broker routes back.
-# Run through testbed/orchestration/run_experiment.py, which sets EXP_ID and scenario env.
+# Virtual IoT testbed topology (ADR-007):
+#   iot_lan 10.10.1.0/24 --- gateway(10.10.1.254 | 10.10.2.254) --- upstream 10.10.2.0/24
+# The gateway forwards and captures on its iot_lan interface. A Linux bridge delivers unicast
+# only to the destination port, so the gateway sees a flow ONLY when it routes through the
+# gateway (off-subnet). Therefore IoT device servers sit on iot_lan and their peers (MQTT
+# broker, Modbus poller, CoAP client) sit upstream, so every protocol exchange crosses the
+# gateway and is captured. The attacker is on iot_lan and reaches the broker through the
+# gateway, so attack traffic is captured too.
+#
+#   iot_lan (10.10.1.x):  temp-sensor .11  smart-plug .12  plc .21  coap-sensor .31  attacker .66
+#   upstream (10.10.2.x): broker .10  plc-poller .22  coap-client .32
+#
+# Run through testbed/orchestration/run_experiment.py, which sets EXP_ID and scenario env and
+# starts only the services named in the scenario's device list.
 name: iotv2
 services:
   gateway:
@@ -42,6 +52,105 @@ services:
     depends_on: [gateway, broker]
     networks:
       iot_lan: {ipv4_address: 10.10.1.11}
+
+  # MQTT smart plug: state reports + command/response, all via the broker (crosses gateway).
+  smart-plug-01:
+    build: ../devices
+    cap_add: [NET_ADMIN]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u smart_plug.py"]
+    environment:
+      DEVICE_ID: smart-plug-01
+      BROKER_HOST: 10.10.2.10
+      PERIOD_S: ${PLUG_PERIOD_S:-3.0}
+      JITTER: ${PLUG_JITTER:-0.3}
+      P_SELFCMD: ${PLUG_P_SELFCMD:-0.15}
+      P_RECONNECT: ${PLUG_P_RECONNECT:-0.01}
+      SEED: ${PLUG_SEED:-2}
+    depends_on: [gateway, broker]
+    networks:
+      iot_lan: {ipv4_address: 10.10.1.12}
+
+  # PLC: Modbus TCP server on iot_lan (port 502). Its poller sits upstream so the 502
+  # request/response exchange routes through the gateway and is captured.
+  plc-01:
+    build: ../devices
+    cap_add: [NET_ADMIN]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u plc_server.py"]
+    environment:
+      DEVICE_ID: plc-01
+      MODBUS_PORT: "502"
+      TICK_S: ${PLC_TICK_S:-1.0}
+      SEED: ${PLC_SEED:-3}
+    depends_on: [gateway]
+    networks:
+      iot_lan: {ipv4_address: 10.10.1.21}
+
+  plc-poller-01:
+    build: ../devices
+    cap_add: [NET_ADMIN]
+    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && exec python -u plc_poller.py"]
+    environment:
+      DEVICE_ID: plc-poller-01
+      PLC_HOST: 10.10.1.21
+      MODBUS_PORT: "502"
+      PERIOD_S: ${POLLER_PERIOD_S:-2.0}
+      JITTER: ${POLLER_JITTER:-0.3}
+      P_WRITE: ${POLLER_P_WRITE:-0.1}
+      SEED: ${POLLER_SEED:-4}
+    depends_on: [gateway, plc-01]
+    networks:
+      upstream: {ipv4_address: 10.10.2.22}
+
+  # CoAP device: aiocoap observable server on iot_lan (UDP 5683). Its client sits upstream.
+  coap-sensor-01:
+    build: ../devices
+    cap_add: [NET_ADMIN]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u coap_device.py"]
+    environment:
+      DEVICE_ID: coap-sensor-01
+      COAP_PORT: "5683"
+      TICK_S: ${COAP_TICK_S:-2.0}
+      SEED: ${COAP_SEED:-5}
+    depends_on: [gateway]
+    networks:
+      iot_lan: {ipv4_address: 10.10.1.31}
+
+  coap-client-01:
+    build: ../devices
+    cap_add: [NET_ADMIN]
+    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && exec python -u coap_client.py"]
+    environment:
+      DEVICE_ID: coap-client-01
+      COAP_HOST: 10.10.1.31
+      COAP_PORT: "5683"
+      PERIOD_S: ${COAP_CLIENT_PERIOD_S:-3.0}
+      JITTER: ${COAP_CLIENT_JITTER:-0.3}
+      SEED: ${COAP_CLIENT_SEED:-6}
+    depends_on: [gateway, coap-sensor-01]
+    networks:
+      upstream: {ipv4_address: 10.10.2.32}
+
+  # Attacker: iot_lan only, default-routes through the gateway to reach the broker. Rate and
+  # window come from the scenario env; the attack is bounded (see testbed/attackers/attack.py).
+  attacker-01:
+    build: ../attackers
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u attack.py"]
+    environment:
+      DEVICE_ID: attacker-01
+      ATTACK_FAMILY: ${ATTACK_FAMILY:-flood_tcp}
+      TARGET_IP: ${ATTACK_TARGET_IP:-10.10.2.10}
+      TARGET_PORT: ${ATTACK_TARGET_PORT:-1883}
+      START_OFFSET_S: ${ATTACK_START_OFFSET_S:-20}
+      ATTACK_DURATION_S: ${ATTACK_DURATION_S:-20}
+      RATE_PPS: ${ATTACK_RATE_PPS:-50}
+      MAX_PPS: ${ATTACK_MAX_PPS:-200}
+      SCAN_PORT_LO: ${ATTACK_SCAN_PORT_LO:-1}
+      SCAN_PORT_HI: ${ATTACK_SCAN_PORT_HI:-2000}
+      SEED: ${ATTACK_SEED:-7}
+    depends_on: [gateway, broker]
+    networks:
+      iot_lan: {ipv4_address: 10.10.1.66}
 
 networks:
   iot_lan:
