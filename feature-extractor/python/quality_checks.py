@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sequences  # noqa: E402
+from label_join import pair_matches  # noqa: E402
 
 __version__ = "0.1.0"
 ROOT = sequences.ROOT
@@ -39,9 +40,9 @@ def check_experiment(manifest):
     zero = sum(1 for r in rows if int(r["fwd_pkts"]) + int(r["bwd_pkts"]) == 0)
     res.append(("invalid flows", zero == 0, f"{zero} flows with zero packets"))
     windows = manifest.get("labels", {}).get("windows", [])
-    pairs = {frozenset((w["attacker_ip"], w["target_ip"])) for w in windows}
-    bad_attack = sum(1 for r in rows if r["label"] == "attack" and frozenset((r["ip_a"], r["ip_b"])) not in pairs)
-    outside = sum(1 for r in rows if r["label"] != "attack" and frozenset((r["ip_a"], r["ip_b"])) in pairs)
+    in_pair = [any(pair_matches({r["ip_a"], r["ip_b"]}, w) for w in windows) for r in rows]  # CIDR targets (scan_host)
+    bad_attack = sum(1 for r, p in zip(rows, in_pair) if r["label"] == "attack" and not p)
+    outside = sum(1 for r, p in zip(rows, in_pair) if r["label"] != "attack" and p)
     two_labels = sum(1 for k, c in keys.items() if c > 1 and len({r["label"] for r in rows if tuple(r[j] for j in KEY) == k}) > 1)
     res.append(("label conflicts", bad_attack == 0 and two_labels == 0,
                 f"{bad_attack} attack flows not between attacker and target; {outside} attacker<->target flows outside every window (kept {manifest.get('label_default', 'benign')}); {two_labels} flows with two labels"))
