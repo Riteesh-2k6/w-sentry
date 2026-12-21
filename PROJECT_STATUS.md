@@ -22,6 +22,12 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
   - pymodbus 3.9 removed `zero_mode`; its slave context is one-based over a zero-based datablock. Writing the datablock directly shifts values the client reads. Drift writes now go through the context with an internal-flag logging subclass (E001-fail, fixed).
   - Attacker container starts ~2.4 s after the gateway, so the real attack window is offset ~22-42 s while the scenario declares 20-40 s relative to capture start. 100% of attack flows fall inside the attacker's own logged window (flood_begin/scan_begin .. end). The label-join (task 4) should use the attacker log's absolute window, or widen the scenario window by the startup gap. Carried from E000: Docker 28+ bridge-netfilter drop; WSL distro stops ~30 s after the last session; first full build ~4 min over 9p, later runs ~2 min.
 - Next: hand E001-E003 manifests + labelled windows to Member 2 for the label-join; add flood_udp / scan_host / arp_spoof; consider aligning the attacker start to capture start in the orchestrator so scenario offsets are exact.
+- Phase 2 update (2026-12-21, branch `v2-ws1-attacks`):
+  - D5 PASS: fresh `attack_syn_flood` (E-WS1-01) matches the backfilled E002 manifest (same keys, window from attacker log, 15 benign flows identical); differences: 465 vs 437 SYN flows (generator rate), capture 123 s vs 93 s (longer `compose up --build`), `git.commit` = none because the run came from a git worktree whose gitdir WSL cannot follow. Patched orchestrator counts as verified.
+  - D3: attacker container now publishes benign MQTT as itself before and after the window (`ATTACK_BENIGN_PHASE=1`); `attack_from_plug_syn_flood` launches the flood from the smart plug identity (E-WS1-07). Controls documented in `docs/dataset-documentation/leakage-controls.md` (ADR-009).
+  - D4: flood_udp, flood_icmp, scan_host, mqtt_auth_abuse, mqtt_topic_abuse run and labelled (E-WS1-02..06; scan_host first attempt kept as E-WS1-04-fail). Broker now has per-listener config: 1883 anonymous with ACL `home/<client id>/#`, 1884 password-protected. Orchestrator window resolver and `label_join` ignore `reconnect_*` events; `label_join` accepts CIDR-list targets.
+  - Findings: ICMP flood is a single flow in the flow schema (no type/id/seq), so flow features cannot see its rate (time bins needed); topic abuse is only 15 short flows and is visible as denial only in the broker log; scapy L3 sends to absent on-link hosts block on ARP (sweep now uses L2 ARP).
+  - Hand-over for Members 2 and 3: `docs/handover/ws1-attacks.md`.
 
 ## Member 2: feature engineering and dataset research
 
@@ -58,7 +64,7 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 | Track | Branch | Scope | Status |
 |---|---|---|---|
-| Testbed | `v2-ws1-attacks` | fresh capture through the patched orchestrator vs backfill (D5); attacker benign traffic and attacks from a benign device (D3.1-2); UDP flood, ICMP flood, host scan, MQTT auth abuse, MQTT topic abuse (D4) | in progress |
+| Testbed | `v2-ws1-attacks` | fresh capture through the patched orchestrator vs backfill (D5); attacker benign traffic and attacks from a benign device (D3.1-2); UDP flood, ICMP flood, host scan, MQTT auth abuse, MQTT topic abuse (D4) | done (see Member 1 block) |
 | Time bins | `v2-ws2-timebins` | time-binned device observations as primary representation, bin-duration ablation, masks (D1, ADR-008) | in progress |
 | Shortcut audit | `v2-ws3-shortcut-audit` | DAE shortcut audit, identity-feature exclusion and tests (D2, D3.3-4, ADR-009) | in progress |
 | IoT-23 | `v2-ws2-iot23-audit` | download and independent audit, registry entry (D6, ADR-010) | in progress |

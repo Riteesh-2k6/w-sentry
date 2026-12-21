@@ -1,0 +1,206 @@
+{
+  "exp_id": "exp_20261221T143914Z_attack_flood_udp",
+  "scenario_id": "attack_flood_udp",
+  "description": "Benign background from all devices plus a bounded UDP flood (100 pps cap 200, 64-byte datagrams, random source ports) from the attacker (10.10.1.66) to the broker host 10.10.2.10 UDP/9999 (no listener) through the gateway. Before and after the attack window the attacker container publishes benign MQTT under its own identity (10.10.1.66, client id attacker-01, including one valid authenticated session on 1884), so its address does not predict the label (ADR-009). The window is the attacker log's *_begin/*_end; offsets are the plan.",
+  "attack_family": "flood_udp",
+  "label_default": "benign",
+  "label_windows": [
+    {
+      "label": "flood_udp",
+      "attacker_ip": "10.10.1.66",
+      "target_ip": "10.10.2.10",
+      "start_ts": 1797864013.924797,
+      "end_ts": 1797864033.9519,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        20,
+        40
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    }
+  ],
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "attacker-01",
+      "role": "attacker",
+      "ip": "10.10.1.66",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-21T14:39:14.975473+00:00",
+  "end_utc": "2026-12-21T14:42:26.941358+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1797863989.596636,
+    "last_packet_ts": 1797864143.755083,
+    "duration_s": 154.158447
+  },
+  "requested_duration_s": 90,
+  "generator_config": {
+    "SENSOR_SEED": "1",
+    "PLUG_SEED": "2",
+    "PLC_SEED": "3",
+    "POLLER_SEED": "4",
+    "COAP_SEED": "5",
+    "COAP_CLIENT_SEED": "6",
+    "ATTACK_BENIGN_PHASE": "1",
+    "ATTACK_BENIGN_AFTER_S": "20",
+    "ATTACK_START_OFFSET_S": "20",
+    "ATTACK_SEED": "7",
+    "ATTACK_MAX_PPS": "200",
+    "ATTACK_FAMILY": "flood_udp",
+    "ATTACK_TARGET_IP": "10.10.2.10",
+    "ATTACK_TARGET_PORT": "9999",
+    "ATTACK_DURATION_S": "20",
+    "ATTACK_RATE_PPS": "100"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "a05d87ffabd1f0ad3e1afe41089656735c79a8acd0e3eaf095bbd4fa1803aa83",
+  "git": {
+    "commit": "none",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261221T143914Z_attack_flood_udp/exp_20261221T143914Z_attack_flood_udp.pcap",
+    "sha256": "521cc5571e4d1e88750bd801d0e9606c6ec1074228a973a1f9cd1e8129dddaa1",
+    "bytes": 175523
+  },
+  "logs": [
+    "attacker-01.log",
+    "broker.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "temp-sensor-01.log"
+  ],
+  "extraction": {
+    "extractor_version": "0.1.1",
+    "schema_version": "0.1.1",
+    "flow_timeout_s": 120.0,
+    "flows": 556,
+    "packets": 1655,
+    "ipv4": 1603,
+    "arp": 51,
+    "other": 1,
+    "tcp": 816,
+    "udp": 762,
+    "icmp": 25
+  },
+  "processed": "dataset/processed/exp_20261221T143914Z_attack_flood_udp/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  },
+  "labels": {
+    "label_join_version": "0.1.0",
+    "rule": "attack iff {ip_a, ip_b} == {attacker_ip, target_ip} and [start_ts, end_ts] overlaps the window (closed)",
+    "capture_start_ts": 1797863990.311115,
+    "windows": [
+      {
+        "label": "flood_udp",
+        "attacker_ip": "10.10.1.66",
+        "target_ip": "10.10.2.10",
+        "start_ts": 1797864013.924797,
+        "end_ts": 1797864033.9519,
+        "source": "manifest:attacker_log",
+        "declared_offset_s": [
+          20,
+          40
+        ],
+        "flows": 519
+      }
+    ],
+    "counts": {
+      "label": {
+        "attack": 519,
+        "benign": 37
+      },
+      "attack_family": {
+        "flood_udp": 519,
+        "none": 37
+      },
+      "device_id": {
+        "attacker-01": 542,
+        "broker": 1,
+        "coap-client-01": 1,
+        "coap-sensor-01": 1,
+        "gateway": 3,
+        "plc-01": 1,
+        "plc-poller-01": 1,
+        "smart-plug-01": 3,
+        "temp-sensor-01": 3
+      }
+    },
+    "labelled": "dataset/processed/exp_20261221T143914Z_attack_flood_udp/flows_labelled.csv",
+    "labelled_sha256": "e68aabfc43e01fcf592f1133d8c54a4e2e319170431b6f3a557bb68bf0b6d268",
+    "flows": 556
+  }
+}
