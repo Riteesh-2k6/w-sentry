@@ -41,10 +41,11 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Member 4: edge firewall, integration and paper
 
-- Current work: gateway interfaces, UNO Q constraints, paper skeleton.
-- Completed: `gateway/INTERFACES.md`, `deployment/arduino-uno-q/CONSTRAINTS.md`, `paper/manuscript/main.tex` (preliminary, no numbers).
-- Blockers: UNO Q board not on hand this week to verify nftables and kernel modules.
-- Next: policy engine with deterministic rules and a replayable decision log; latency benchmark harness.
+- Current work: gateway decision layer (done in dry run), edge measurements (laptop only), paper sections 2, 3, 5, 6.
+- Completed (2026-12-21): `gateway/policy/engine.py` (stdlib; deterministic rules first: allowlist, MQTT CONNECT storm, Modbus write from a non-engineering host, ARP claim of the gateway IP; then an evidence ladder: 3 consecutive confident hits within 10 s -> `rate_limit` 60 s, 6 -> `block_temp` 300 s, with duration, severity, reason, and a JSONL decision log). `gateway/enforcement/nft_dryrun.py` renders nftables set elements with timeouts and returns EnforcementResult without executing; the rendered script passes `nft -c` under nftables 1.1.6 (WSL2 Ubuntu). `gateway/monitoring/replay.py` reproduces a decision log without a model. 7 tests in `gateway/tests/test_policy.py` pass (`python -m pytest gateway/tests`): single confident event never blocks, flood escalates and recovers after `duration_s`, allowlisted device never blocked, deterministic rules, valid nft syntax, replay reproduces the log. `gateway/INTERFACES.md` gained `decision_id`, the log format and the ProtocolObservation record. Laptop benchmark (registry B001, `deployment/arduino-uno-q/measurements/laptop_2026-12-21.json`) and a measured laptop column in `CONSTRAINTS.md`; `deployment/arduino-uno-q/verify_board.sh` (read-only probes, JSON output; smoke-tested in WSL only). Paper: Related Work (ten subsections, every claim from a matrix row), Research Gap table, TikZ architecture figure (`paper/figures/architecture.tex`, ADR-005/ADR-007), Dataset Construction from the E001-E003 manifests, V1 W-SENTRY as prior work; `main.tex` compiles with tectonic (8 pages, no overfull boxes); results stay `\pending{}`.
+- Findings: the policy engine on this laptop handles 45k events/s (p95 29 us), so on the board the model, not the policy layer, will set the latency budget; the JSONL trace costs about 1 kB per decision, which matters on the 32 GB eMMC for long runs (rotate or sample `allow` lines later). A benign record during an active restriction is logged as `allow` with the active sanction named in the reason; the kernel timeout, not the engine, lifts the restriction.
+- Blockers: UNO Q board not on hand this week; every edge number is laptop-only and labelled so. No model checkpoint yet, so no inference timing anywhere.
+- Next: run `verify_board.sh` and the benchmark on the UNO Q when it arrives; wire L2 live capture to the engine (ProtocolObservation producers for MQTT CONNECT rate, Modbus function codes, ARP); fill the paper's dataset statistics table from Member 2's label join; complete the three bib entries with missing given names before submission.
 
 ## Blockers (shared)
 
@@ -53,4 +54,4 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Experiments run
 
-See `EXPERIMENT_REGISTRY.md`. None yet.
+See `EXPERIMENT_REGISTRY.md`: E000, E000-fail, E001, E001-fail, E002, E003 (testbed), B001 (laptop benchmark).

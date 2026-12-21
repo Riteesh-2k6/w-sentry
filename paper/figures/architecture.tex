@@ -1,0 +1,43 @@
+% Fig. 1: system architecture. Drawn from DECISIONS.md ADR-005 (five layers, model never
+% calls the firewall) and ADR-007 (routing gateway between iot_lan and upstream). Device
+% ids, addresses and ports are those of testbed/network/docker-compose.yml and the
+% E001-E003 manifests. Included from paper/manuscript/main.tex with \input.
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize, >={Latex[length=1.6mm]},
+  dev/.style={draw, rounded corners=1pt, text width=3.5cm, minimum height=0.75cm, align=center, fill=white, inner sep=2pt},
+  layer/.style={draw, text width=4.0cm, minimum height=0.6cm, align=center, fill=white, inner sep=2pt},
+  rec/.style={font=\tiny\ttfamily, inner sep=1pt, fill=white},
+  net/.style={draw, dashed, rounded corners=3pt, inner sep=5pt},
+  netlabel/.style={font=\scriptsize, align=center},
+  flow/.style={->, thick}]
+% ---- iot_lan devices (left) ----
+\node[dev] (ts)   at (-6.5, 3.0)  {temp-sensor-01\\10.10.1.11, MQTT publisher};
+\node[dev] (sp)   at (-6.5, 2.0)  {smart-plug-01\\10.10.1.12, MQTT command/response};
+\node[dev] (plc)  at (-6.5, 1.0)  {plc-01\\10.10.1.21, Modbus TCP server :502};
+\node[dev] (coap) at (-6.5, 0.0)  {coap-sensor-01\\10.10.1.31, CoAP server, UDP 5683};
+\node[dev, densely dotted] (att) at (-6.5, -1.0) {attacker-01, attack runs only\\10.10.1.66, SYN flood or port scan};
+\node[net, fit=(ts)(att), label={[netlabel]above:{\texttt{iot\_lan} 10.10.1.0/24\\default route via 10.10.1.254}}] (lan) {};
+% ---- upstream services (right) ----
+\node[dev] (brk) at (6.7, 2.0)  {broker\\10.10.2.10, Mosquitto, MQTT 1883};
+\node[dev] (pol) at (6.7, 1.0)  {plc-poller-01\\10.10.2.22, Modbus client (poller)};
+\node[dev] (cc)  at (6.7, 0.0)  {coap-client-01\\10.10.2.32, CoAP observe and GET};
+\node[net, fit=(brk)(cc), label={[netlabel]above:{\texttt{upstream} 10.10.2.0/24\\static route back via 10.10.2.254}}] (up) {};
+% ---- gateway (centre) ----
+\node[layer] (l1) at (0, 2.55)  {L1 capture: tcpdump on the LAN interface};
+\node[layer] (l2) at (0, 1.70)  {L2 flow extraction (schema 0.1.0) and device attribution};
+\node[layer] (l3) at (0, 0.85)  {L3 inference: TCN, DAE (evidence only)};
+\node[layer] (l4) at (0, 0.00)  {L4 risk and policy: deterministic rules, then evidence ladder};
+\node[layer] (l5) at (0, -0.85) {L5 enforcement: nftables \texttt{inet iotv2}, timed set elements};
+\node[layer, minimum height=0.4cm, font=\tiny] (mon) at (0, -1.6) {monitoring: \texttt{decisions.jsonl}, EnforcementResult, replay};
+\node[net, fit=(l1)(mon), label={[netlabel]above:{gateway 10.10.1.254 $\mid$ 10.10.2.254\\\texttt{ip\_forward=1}}}] (gw) {};
+\draw[flow] (l1) -- (l2) node[rec, midway, right=1pt] {packets};
+\draw[flow] (l2) -- (l3) node[rec, midway, right=1pt] {FlowObservation};
+\draw[flow] (l3) -- (l4) node[rec, midway, right=1pt] {DetectionEvent};
+\draw[flow] (l4) -- (l5) node[rec, midway, right=1pt] {PolicyDecision};
+\draw[flow] (l5) -- (mon) node[rec, midway, right=1pt] {EnforcementResult};
+% ---- routed traffic through the gateway ----
+\draw[flow, double] (lan.east |- l3.west) -- (gw.west |- l3.west) node[midway, above=1pt, font=\tiny, align=center] {every device packet\\routed and captured};
+\draw[flow, double] (gw.east |- l3.east) -- (up.west |- l3.east) node[midway, above=1pt, font=\tiny, align=center] {forward chain:\\drop or rate-limit by set};
+\end{tikzpicture}%
+}
