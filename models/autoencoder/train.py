@@ -36,18 +36,12 @@ def evaluate(model, split, thr, features):
     return m
 
 
-def main(cfg):
-    set_seed(cfg["seed"])
-    data = prepare(cfg)
-    print(describe(data))
-    mc, tc = cfg["model"], cfg["train"]
-    tr, va = data["splits"]["train"], data["splits"]["val"]
-    Xb = tr["X"][tr["bin"] == 0]
-    print(f"benign training windows: {len(Xb)} (attack windows in train ignored: {int(tr['bin'].sum())})")
+def fit(Xb, mc, tc, seed):
+    """Train a DAE on benign windows Xb (W, N, F); any feature subset works, F is read from Xb."""
     x = torch.from_numpy(Xb.reshape(len(Xb), -1))
     model = DAE(x.shape[1], mc["hidden"], mc.get("dropout", 0.0))
     opt = torch.optim.Adam(model.parameters(), lr=tc["lr"], weight_decay=tc.get("weight_decay", 0.0))
-    g = torch.Generator().manual_seed(cfg["seed"])
+    g = torch.Generator().manual_seed(seed)
     loss_fn, history = nn.MSELoss(), []
     for epoch in range(tc["epochs"]):
         model.train()
@@ -59,16 +53,29 @@ def main(cfg):
             opt.zero_grad(); loss.backward(); opt.step()
             tot += loss.item() * len(b)
         history.append({"epoch": epoch, "train_loss": tot / len(x)})
-        if epoch % 20 == 0 or epoch == tc["epochs"] - 1:
+        if tc.get("verbose", True) and (epoch % 20 == 0 or epoch == tc["epochs"] - 1):
             print(json.dumps(history[-1]))
-    model.eval()
-    val_benign = va["X"][va["bin"] == 0] if len(va["X"]) else np.zeros((0,) + Xb.shape[1:], np.float32)
+    return model.eval(), history
+
+
+def pick_threshold(model, val_benign, train_benign, q):
     if len(val_benign):
-        thr = float(np.quantile(scores(model, val_benign)[0], mc["threshold_quantile"]))
-        thr_src = f"quantile {mc['threshold_quantile']} of {len(val_benign)} benign validation windows"
-    else:
-        thr = float(np.quantile(scores(model, Xb)[0], mc["threshold_quantile"]))
-        thr_src = f"no benign validation windows; quantile {mc['threshold_quantile']} of training scores (optimistic)"
+        return float(np.quantile(scores(model, val_benign)[0], q)), f"quantile {q} of {len(val_benign)} benign validation windows"
+    return (float(np.quantile(scores(model, train_benign)[0], q)),
+            f"no benign validation windows; quantile {q} of training scores (optimistic)")
+
+
+def main(cfg):
+    set_seed(cfg["seed"])
+    data = prepare(cfg)
+    print(describe(data))
+    mc, tc = cfg["model"], cfg["train"]
+    tr, va = data["splits"]["train"], data["splits"]["val"]
+    Xb = tr["X"][tr["bin"] == 0]
+    print(f"benign training windows: {len(Xb)} (attack windows in train ignored: {int(tr['bin'].sum())})")
+    model, history = fit(Xb, mc, tc, cfg["seed"])
+    val_benign = va["X"][va["bin"] == 0] if len(va["X"]) else np.zeros((0,) + Xb.shape[1:], np.float32)
+    thr, thr_src = pick_threshold(model, val_benign, Xb, mc["threshold_quantile"])
     print(f"threshold = {thr:.4f} ({thr_src})")
     ckpt = checkpoint_dir(cfg, "autoencoder") / "dae.pt"
     torch.save({"state_dict": model.state_dict(), "threshold": thr, "config": {k: v for k, v in cfg.items() if not k.startswith("_")},
