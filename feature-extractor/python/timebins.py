@@ -52,8 +52,8 @@ PROTO = {6: "tcp_pkts", 17: "udp_pkts", 1: "icmp_pkts", 2054: "arp_pkts"}
 class _Table(flowmeter.FlowTable):
     """FlowTable that remembers the flow_id each Flow object was emitted with."""
 
-    def __init__(self, timeout):
-        super().__init__(timeout)
+    def __init__(self, timeout, icmp_keying=True):
+        super().__init__(timeout, icmp_keying)
         self.ids, self.last = {}, None
 
     def _emit(self, key, reason):
@@ -62,9 +62,9 @@ class _Table(flowmeter.FlowTable):
         super()._emit(key, reason)
 
 
-def packets(pcap_path, timeout=120.0):
+def packets(pcap_path, timeout=120.0, icmp_keying=True):
     """[ts, flow_id, direction, frame_len, payload, flags, proto] per modelled packet, capture order."""
-    table, out = _Table(timeout), []
+    table, out = _Table(timeout, icmp_keying), []
     for ts, linktype, data, origlen in flowmeter.read_pcap(pcap_path):
         p = flowmeter.parse_packet(linktype, data)
         if p is None:
@@ -84,7 +84,9 @@ def exp_bins(exp_id, bin_s, device_ids=None, root=ROOT):
     root = Path(root)
     m = json.loads((root / "dataset" / "manifests" / f"{exp_id}.json").read_text())
     flows = {int(r["flow_id"]): r for r in sequences.load_flows(exp_id, root)}
-    pk = packets(root / m["pcap"]["path"], m.get("extraction", {}).get("flow_timeout_s", 120.0))
+    ext = m.get("extraction", {})  # 0.1.x flows.csv: ICMP keyed by IP pair only (flowmeter.FlowTable.icmp_keying)
+    pk = packets(root / m["pcap"]["path"], ext.get("flow_timeout_s", 120.0),
+                 icmp_keying=tuple(map(int, ext.get("schema_version", "0.1.1").split("."))) >= (0, 2, 0))
     want = {fid: int(r["fwd_pkts"]) + int(r["bwd_pkts"]) for fid, r in flows.items()}
     assert Counter(p[1] for p in pk) == want, f"{exp_id}: PCAP packets per flow differ from flows_labelled.csv"
     cap = m.get("capture", {})

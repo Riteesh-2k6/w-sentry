@@ -1,0 +1,299 @@
+{
+  "schema": "iotv2-flow",
+  "version": "0.2.0",
+  "record": "one bidirectional flow, keyed by (proto, ip_a, port_a, ip_b, port_b); forward = direction of the first packet seen. ICMP (proto 1) has no ports; its key adds: echo request/reply (types 8, 0) -> ('echo', icmp_id), so a request and its reply share a flow, one id is one flow however many requests carry it, and distinct ids are distinct flows; every other ICMP type -> (icmp_type, icmp_code)",
+  "timestamp_semantics": "POSIX seconds, UTC, from the capture file; start_ts is the first packet, end_ts the last",
+  "flow_expiry": "idle timeout (default 120 s) or RST; a flow that has seen FIN from both sides is held until the next packet of its 5-tuple is a SYN, the idle timeout passes or the capture ends, so the final ACK of the close joins it (expiry_reason stays fin)",
+  "missing_value": "empty field in CSV; statistics over fewer than two packets are 0.0 (std) and the single value (mean/min/max)",
+  "device_id_format": "string from the scenario inventory, resolved from ip_a/ip_b by the orchestrator; never derived from traffic",
+  "roles": {
+    "identifier": "kept for grouping, attribution and labelling; never given to a model",
+    "time": "ordering and windowing only",
+    "feature": "model input",
+    "label": "ground truth joined from the manifest"
+  },
+  "fields": [
+    {
+      "name": "flow_id",
+      "type": "int",
+      "role": "identifier",
+      "unit": "",
+      "desc": "sequential id in emission order"
+    },
+    {
+      "name": "ip_a",
+      "type": "str",
+      "role": "identifier",
+      "unit": "",
+      "desc": "forward source IPv4"
+    },
+    {
+      "name": "port_a",
+      "type": "int",
+      "role": "identifier",
+      "unit": "",
+      "desc": "forward source port (0 for ICMP/ARP)"
+    },
+    {
+      "name": "ip_b",
+      "type": "str",
+      "role": "identifier",
+      "unit": "",
+      "desc": "forward destination IPv4"
+    },
+    {
+      "name": "port_b",
+      "type": "int",
+      "role": "identifier",
+      "unit": "",
+      "desc": "forward destination port"
+    },
+    {
+      "name": "start_ts",
+      "type": "float",
+      "role": "time",
+      "unit": "s",
+      "desc": "first packet time"
+    },
+    {
+      "name": "end_ts",
+      "type": "float",
+      "role": "time",
+      "unit": "s",
+      "desc": "last packet time"
+    },
+    {
+      "name": "proto",
+      "type": "int",
+      "role": "feature",
+      "unit": "",
+      "desc": "IP protocol number: 1 icmp, 6 tcp, 17 udp; 2054 for ARP"
+    },
+    {
+      "name": "duration",
+      "type": "float",
+      "role": "feature",
+      "unit": "s",
+      "desc": "end_ts - start_ts"
+    },
+    {
+      "name": "fwd_pkts",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "desc": "packets in forward direction"
+    },
+    {
+      "name": "bwd_pkts",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "desc": "packets in backward direction"
+    },
+    {
+      "name": "fwd_bytes",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "desc": "sum of on-wire frame lengths, forward"
+    },
+    {
+      "name": "bwd_bytes",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "desc": "sum of on-wire frame lengths, backward"
+    },
+    {
+      "name": "fwd_payload_bytes",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "desc": "L4 payload bytes, forward"
+    },
+    {
+      "name": "bwd_payload_bytes",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "desc": "L4 payload bytes, backward"
+    },
+    {
+      "name": "pkt_len_mean",
+      "type": "float",
+      "role": "feature",
+      "unit": "bytes",
+      "desc": "frame length mean, both directions"
+    },
+    {
+      "name": "pkt_len_std",
+      "type": "float",
+      "role": "feature",
+      "unit": "bytes",
+      "desc": "frame length population std"
+    },
+    {
+      "name": "pkt_len_min",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "desc": ""
+    },
+    {
+      "name": "pkt_len_max",
+      "type": "int",
+      "role": "feature",
+      "unit": "bytes",
+      "desc": ""
+    },
+    {
+      "name": "iat_mean",
+      "type": "float",
+      "role": "feature",
+      "unit": "s",
+      "desc": "inter-arrival time mean, both directions"
+    },
+    {
+      "name": "iat_std",
+      "type": "float",
+      "role": "feature",
+      "unit": "s",
+      "desc": ""
+    },
+    {
+      "name": "iat_min",
+      "type": "float",
+      "role": "feature",
+      "unit": "s",
+      "desc": ""
+    },
+    {
+      "name": "iat_max",
+      "type": "float",
+      "role": "feature",
+      "unit": "s",
+      "desc": ""
+    },
+    {
+      "name": "fwd_iat_mean",
+      "type": "float",
+      "role": "feature",
+      "unit": "s",
+      "desc": "inter-arrival mean of forward packets"
+    },
+    {
+      "name": "bwd_iat_mean",
+      "type": "float",
+      "role": "feature",
+      "unit": "s",
+      "desc": "inter-arrival mean of backward packets"
+    },
+    {
+      "name": "syn_cnt",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "desc": "TCP SYN flags seen"
+    },
+    {
+      "name": "ack_cnt",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "desc": ""
+    },
+    {
+      "name": "fin_cnt",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "desc": ""
+    },
+    {
+      "name": "rst_cnt",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "desc": ""
+    },
+    {
+      "name": "psh_cnt",
+      "type": "int",
+      "role": "feature",
+      "unit": "packets",
+      "desc": ""
+    },
+    {
+      "name": "direction_changes",
+      "type": "int",
+      "role": "feature",
+      "unit": "count",
+      "desc": "times consecutive packets switched direction"
+    },
+    {
+      "name": "dst_port_category",
+      "type": "int",
+      "role": "feature",
+      "unit": "",
+      "desc": "0 none, 1 well-known (<1024), 2 registered (1024-49151), 3 ephemeral"
+    },
+    {
+      "name": "icmp_type",
+      "type": "int",
+      "role": "feature",
+      "unit": "",
+      "desc": "ICMP type of the first packet; -1 for non-ICMP (low-cardinality behavioural feature)"
+    },
+    {
+      "name": "icmp_code",
+      "type": "int",
+      "role": "feature",
+      "unit": "",
+      "desc": "ICMP code of the first packet; -1 for non-ICMP"
+    },
+    {
+      "name": "icmp_id",
+      "type": "int",
+      "role": "identifier",
+      "unit": "",
+      "desc": "ICMP echo identifier (flow key for echo); -1 if not an echo flow. Never a model input: attacker tools randomise it"
+    },
+    {
+      "name": "icmp_seq_first",
+      "type": "int",
+      "role": "identifier",
+      "unit": "",
+      "desc": "ICMP echo sequence number of the flow's first echo packet; -1 if none. Never a model input"
+    },
+    {
+      "name": "icmp_seq_last",
+      "type": "int",
+      "role": "identifier",
+      "unit": "",
+      "desc": "ICMP echo sequence number of the flow's last echo packet; -1 if none. Never a model input"
+    },
+    {
+      "name": "expiry_reason",
+      "type": "str",
+      "role": "identifier",
+      "unit": "",
+      "desc": "idle | fin | rst | eof"
+    }
+  ],
+  "excluded_on_purpose": [
+    "MAC addresses",
+    "TCP sequence/ack numbers",
+    "checksums",
+    "IP id",
+    "MQTT packet ids",
+    "Modbus transaction ids",
+    "raw ports as numeric features",
+    "ICMP identifier and sequence numbers (identifier role)"
+  ],
+  "changelog": {
+    "0.1.0": "2026-12-21 initial draft for the vertical slice",
+    "0.1.1": "2026-12-21 hold FIN-closed flows for the final ACK (E000 artefact: the ACK after the FIN pair became a one-packet flow); flow_id order changes for FIN-closed flows, no field added or removed",
+    "0.2.0": "2026-12-21 ICMP type/code/id/seq added and ICMP flows keyed by echo id or (type, code); the 519-request ICMP flood was one flow on 0.1.1. Counts change only for the ICMP flood capture"
+  },
+  "icmp_columns": "icmp_type, icmp_code, icmp_id, icmp_seq_first, icmp_seq_last are -1 on every non-ICMP flow (never empty). icmp_type/icmp_code are those of the first (forward) packet. icmp_id is set only on echo flows (-1 on other ICMP types); icmp_seq_first/last are the sequence numbers of the first and last echo packet of the flow (-1 on other ICMP types). A flow's packet counts (fwd_pkts, bwd_pkts) are always the full packet totals."
+}
