@@ -1,0 +1,91 @@
+% PRELIMINARY MANUSCRIPT. Started 2026-12-21. No experiment has run; every \pending{}
+% marks a result, statistic or claim that waits for evidence. Nothing in this file may
+% be cited as a result until its \pending{} is replaced by a number traced to
+% EXPERIMENT_REGISTRY.md. Claim classes: [FACT] verified, [LIT] literature-supported,
+% [DESIGN] proposal, [HYP] hypothesis, [RESULT] measured, [PENDING] not yet run.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\pending}[1]{\textcolor{red}{[PENDING: #1]}}
+\newcommand{\claim}[1]{\textcolor{blue}{[#1]}}
+
+\begin{document}
+
+\title{Deep Learning-Based Device-Aware Temporal Intrusion Detection for Resource-Constrained IoT Edge Gateways Using a Software-Defined IoT Testbed\\
+\small{(working title; preliminary manuscript, 2026-12-21)}}
+
+\author{
+\IEEEauthorblockN{Riteesh Thiruveedhula, Velagala Sai Tarun Reddy, Mogili Vikas Goud, Shaik Gafar, Bapu Sreenivas}
+\IEEEauthorblockA{\textit{Dept. of CSE (AIML), KG Reddy College of Engineering \& Technology}, Hyderabad, India}
+}
+\maketitle
+
+\begin{abstract}
+\claim{PRELIMINARY} Intrusion detection for Internet of Things (IoT) networks is usually evaluated on benchmark datasets whose feature definitions, labels and splits differ, and prior work by this team found that detectors trained on one benchmark lose most of their accuracy on another \claim{FACT, V1}. We propose a software-defined IoT testbed that generates real protocol traffic (MQTT, CoAP, Modbus TCP, streaming) from virtual devices behind a virtual gateway, with ground truth derived from the experiment controller rather than from models \claim{DESIGN}. From the captured packets a single versioned extractor builds bidirectional flow records and chronological per-device sequences, used both offline and on the gateway \claim{DESIGN}. We investigate a temporal convolutional network as the primary supervised detector, a denoising autoencoder as a complementary behavioural signal, and transformer-based self-supervised pretraining as an experimental branch, against Random Forest, gradient-boosted trees and logistic regression baselines, under capture-, device- and network-level splits \claim{HYP}. Detections feed a risk-aware policy engine that combines deterministic rules with accumulated model evidence before any nftables enforcement on an Arduino UNO Q gateway \claim{DESIGN}. \pending{detection, generalization, calibration and edge-cost results}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+intrusion detection, Internet of Things, temporal convolutional network, anomaly detection, edge computing, software-defined testbed, firewall
+\end{IEEEkeywords}
+
+\section{Introduction}
+\claim{LIT} IoT deployments keep growing in scale and heterogeneity while gateways stay resource constrained. Signature-based detection cannot cover unknown behaviour, and classical machine learning on per-flow statistics ignores the temporal order in which a device acts \pending{citations from the literature matrix}. \claim{FACT, V1} In our previous system, models that scored above 90\% accuracy on their own dataset fell to between 0.2\% and 67.6\% on another, and seven session fields in one dataset inflated accuracy by 4.8 to 8.6 points~\cite{wsentry2026}. \claim{DESIGN} This paper therefore (i) generates its own reproducible traffic with controlled ground truth, (ii) uses one extractor for training and serving, (iii) evaluates temporal deep learning under leakage-resistant splits, and (iv) measures the cost of running it on an edge gateway.
+
+Research problem: \pending{one-paragraph statement after the literature review confirms the gap}.
+
+\section{Related Work}
+Organised as: traditional IoT IDS; classical ML; deep learning IDS; temporal models (CNN, LSTM, TCN)~\cite{bai2018tcn}; transformer-based IDS; autoencoder anomaly detection~\cite{mirsky2018kitsune}; self-supervised learning for traffic; cross-dataset and cross-device generalization~\cite{sommer2010,layeghy2022,cantone2024,dhooge2023}; edge deployment; software-defined IoT testbeds. \pending{paragraphs from docs/literature-review/literature-matrix.md; only verified entries}.
+
+\section{Research Gap}
+\pending{table comparing prior work on: device-aware behaviour, temporal DL, leakage-resistant evaluation, cross-device generalization, reproducible testbed, practical enforcement. Each gap claim must cite the works that do not cover it and acknowledge those that partly do.}
+
+\section{Research Objectives and Contributions}
+O1 reproducible software-defined IoT traffic generation; O2 consistent device-aware representation from raw captures; O3 temporal deep-learning architectures; O4 anomaly detection and self-supervised learning for unseen behaviour; O5 cross-device and cross-network generalization; O6 risk-aware edge firewall integration; O7 edge feasibility. Contributions remain provisional until demonstrated \claim{HYP}.
+
+\section{Proposed System Architecture}
+\claim{DESIGN} Virtual devices $\rightarrow$ traffic generation $\rightarrow$ virtual gateway $\rightarrow$ packet capture $\rightarrow$ shared feature extractor $\rightarrow$ device-aware temporal representation $\rightarrow$ deep-learning detection $\rightarrow$ risk assessment $\rightarrow$ policy engine $\rightarrow$ enforcement and logging. The detector never executes firewall operations; the policy layer combines deterministic rules with model evidence accumulated over time per device. \pending{Fig. 1 architecture diagram (paper/figures/architecture.svg)}.
+
+\section{Dataset Construction}
+\claim{DESIGN} Devices: temperature sensor, smart plug, IP camera, PLC, MQTT broker, CoAP device, optional DNS/DHCP. Topology: IoT LAN 10.10.1.0/24 behind a routing gateway; services on 10.10.2.0/24. Attack scenarios: TCP/UDP/ICMP flooding, port and host scans, ARP spoofing, MQTT authentication abuse, unauthorized topic access, connection exhaustion, unauthorized Modbus operations, abnormal device-to-device traffic, malware-like beaconing. Ground truth from the experiment controller and application logs. Capture at the gateway LAN interface with tcpdump. \pending{Table: dataset statistics after collection}.
+
+\section{Methodology}
+\claim{DESIGN} TCN: causal dilated convolutions with residual blocks; receptive field $R = 1 + 2(k-1)\sum_{i=0}^{L-1} d_i$ for kernel $k$ and dilations $d_i$; input $x \in \mathbb{R}^{N \times F}$, $N \in [32, 64]$ flows of one device, $F$ features. Denoising autoencoder trained on benign traffic, reconstruction error per feature, device-conditioned threshold. Transformer: masked feature reconstruction and next-event prediction as pretraining, supervised fine-tuning. Baselines: Random Forest, XGBoost/LightGBM, logistic regression. Loss, hyperparameters, model selection and thresholds: \pending{after configs are fixed}.
+
+\section{Experimental Design}
+Within-network; cross-device; cross-network; cross-dataset; unseen attack family; temporal drift; ablations (sequence length, model size, features, device conditioning); edge benchmarks. Metrics: accuracy, precision, recall, macro-F1, weighted-F1, per-class F1, confusion matrix, PR-AUC, ROC-AUC; AUROC/AUPRC, FPR/TPR, detection delay, threshold sensitivity; ECE, Brier, reliability diagrams; CPU, peak memory, model size, inference and end-to-end latency, throughput, packet loss, power.
+
+\section{Results and Discussion}
+\pending{Table I binary classification; Table II multi-class; Table III unseen-family; Table IV cross-device/network/dataset; Table V calibration; Table VI ablations. Every row: config id, split id, seeds, metrics with spread, baseline, interpretation, limitation.}
+
+\section{Edge Deployment}
+\pending{gateway implementation, runtime, resource use, detection and enforcement latency, measured on the UNO Q}.
+
+\section{Limitations and Threats to Validity}
+\claim{DESIGN} Simulated versus physical device behaviour (shared kernel stack, timing); dataset imbalance; synthetic attack scenarios; limited device diversity; label noise at window edges; cross-dataset differences; extractor limitations (IPv4 only in v0.1); hardware constraints; distribution shift; external validity.
+
+\section{Conclusion and Future Work}
+\pending{after results}. Future work: physical IoT validation, wireless attack detection with dedicated radio sensing, continual and federated learning, hardware acceleration, adaptive device profiling.
+
+\begin{thebibliography}{00}
+% Verified entries only. Entries below were verified against Crossref/publisher pages in V1's
+% claim check (w-sentry/paper/CLAIM_CHECK_2026-12-16.md) or in paper/references/verified.bib.
+\bibitem{sommer2010} R. Sommer and V. Paxson, ``Outside the closed world: On using machine learning for network intrusion detection,'' in \emph{Proc. IEEE Symp. Secur. Privacy}, Oakland, CA, USA, 2010, pp. 305--316.
+\bibitem{neto2023} E. C. P. Neto, S. Dadkhah, R. Ferreira, A. Zohourian, R. Lu, and A. A. Ghorbani, ``CICIoT2023: A real-time dataset and benchmark for large-scale attacks in IoT environment,'' \emph{Sensors}, vol. 23, no. 13, Art. no. 5941, 2023, doi: 10.3390/s23135941.
+\bibitem{ferrag2022} M. A. Ferrag, O. Friha, D. Hamouda, L. Maglaras, and H. Janicke, ``Edge-IIoTset: A new comprehensive realistic cyber security dataset of IoT and IIoT applications for centralized and federated learning,'' \emph{IEEE Access}, vol. 10, pp. 40281--40306, 2022, doi: 10.1109/ACCESS.2022.3165809.
+\bibitem{dhooge2023} L. D'hooge, M. Verkerken, T. Wauters, F. De Turck, and B. Volckaert, ``Investigating generalized performance of data-constrained supervised machine learning models on novel, related samples in intrusion detection,'' \emph{Sensors}, vol. 23, no. 4, Art. no. 1846, 2023, doi: 10.3390/s23041846.
+\bibitem{layeghy2022} S. Layeghy and M. Portmann, ``On generalisability of machine learning-based network intrusion detection systems,'' 2022, arXiv:2205.04112.
+\bibitem{cantone2024} M. Cantone, C. Marrocco, and A. Bria, ``Machine learning in network intrusion detection: A cross-dataset generalization study,'' \emph{IEEE Access}, vol. 12, pp. 144489--144508, 2024, doi: 10.1109/ACCESS.2024.3472907.
+\bibitem{sarhan2021} M. Sarhan, S. Layeghy, N. Moustafa, and M. Portmann, ``NetFlow datasets for machine learning-based network intrusion detection systems,'' in \emph{Proc. BDTA/WiCON 2020}, LNICST vol. 371, Springer, 2021, pp. 117--135, doi: 10.1007/978-3-030-72802-1\_9.
+\bibitem{guo2017} C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, ``On calibration of modern neural networks,'' in \emph{Proc. 34th Int. Conf. Mach. Learn.}, 2017, pp. 1321--1330.
+\bibitem{hendrycks2017} D. Hendrycks and K. Gimpel, ``A baseline for detecting misclassified and out-of-distribution examples in neural networks,'' in \emph{Proc. Int. Conf. Learn. Represent.}, 2017.
+\bibitem{vaswani2017} A. Vaswani \emph{et al.}, ``Attention is all you need,'' in \emph{Proc. Adv. Neural Inf. Process. Syst.}, vol. 30, 2017, pp. 5998--6008.
+\bibitem{bai2018tcn} \pending{verify in paper/references/verified.bib before citing} S. Bai, J. Z. Kolter, and V. Koltun, ``An empirical evaluation of generic convolutional and recurrent networks for sequence modeling,'' 2018, arXiv:1803.01271.
+\bibitem{mirsky2018kitsune} \pending{verify} Y. Mirsky, T. Doitshman, Y. Elovici, and A. Shabtai, ``Kitsune: An ensemble of autoencoders for online network intrusion detection,'' in \emph{Proc. NDSS}, 2018.
+\bibitem{wsentry2026} R. Thiruveedhula, V. S. T. Reddy, M. V. Goud, S. Gafar, and B. Sreenivas, ``W-SENTRY: Within- and cross-dataset evaluation of attack-type detectors for wireless and IoT networks,'' unpublished conference draft, 2026.
+\end{thebibliography}
+\end{document}
