@@ -25,11 +25,14 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Member 2: feature engineering and dataset research
 
-- Current work: flow schema v0.1.0 and reference extractor (`feature-extractor/python/flowmeter.py`).
-- Completed: schema draft, stdlib PCAP flow meter with self-check, public dataset audit (`docs/dataset-documentation/dataset-audit.md`, `dataset/registry/datasets.json`).
-- Findings (2026-12-21): only Gotham 2025, IoT-23 and Edge-IIoTset have PCAPs, label granularity and a licence confirmed on their own pages (CC BY 4.0). CICIoT2023 has PCAPs but no stated licence or PCAP-to-label mapping; MU-IoT (Manipur University, IEEE Access 2024) is PCAP+flow labels but "all rights reserved"; UNSW IoTraffic and Deakin are benign-only; BoT-IoT and ToN_IoT pages were unreachable (503). Recommended first three: IoT-23, Gotham 2025, then CICIoT2023 once CIC confirms licence and label provenance.
-- Blockers: none.
-- Next: packet-event and device-sequence representations; dataset registry with verified licences; split strategy ADR.
+- Current work: dataset pipeline on top of the extractor (2026-12-21): schema 0.1.1, label join, split manifests and sequence builder, quality checks. Commands: `feature-extractor/README.md`.
+- Completed: schema draft and stdlib flow meter with self-check; public dataset audit (`docs/dataset-documentation/dataset-audit.md`, `dataset/registry/datasets.json`). 2026-12-21: schema 0.1.1 holds FIN-closed flows for the final ACK (E004, E000 artefact gone, re-extraction byte-identical); `label_join.py` (E005: device_id by ip_a, attack iff attacker-target IP pair and closed-interval overlap with the window, attacker-log window by default, counts written to each manifest under `labels`); `sequences.py` + `experiments/splits/README.md` + `example_unseen_family.json` (E006: per-split chronological windows, feature columns only, identifiers separate, self-check for exp straddling and split time overlap); `quality_checks.py` and `docs/dataset-documentation/quality_report_2026-12-21.md` (E007: all checks pass on E001-E003); `tests/test_pipeline.py` covers the window edge rule and the leak assertion.
+- Findings (2026-12-21):
+  - The declared 20-40 s flood window would label 53 of 437 E002 flood flows benign; the attacker log window covers 100%. The join uses the log when present and records the source in the manifest, so the orchestrator fix Member 1 mentioned is optional for labelling.
+  - Benign devices hold one long-lived session per capture (1-3 flows in 60-120 s), so with N=32 only attacker-01 yields windows (train 51, test 247, val 0). A device-sequence model has nothing benign to learn from until captures are longer, the device models reconnect or publish on fresh connections, or N is reduced; needs a decision with Members 1 and 3.
+  - Dataset audit (earlier today): only Gotham 2025, IoT-23 and Edge-IIoTset have PCAPs, label granularity and a licence confirmed on their own pages (CC BY 4.0); CICIoT2023 has PCAPs but no stated licence or PCAP-to-label mapping; MU-IoT is all rights reserved; UNSW IoTraffic and Deakin are benign-only; BoT-IoT and ToN_IoT pages were unreachable (503).
+- Blockers: none. The gateway's own `raw/<exp>/manifest.json` copies do not carry the `labels` block (only `dataset/manifests/` does).
+- Next: agree benign sequence coverage (capture length, churn, N) with Members 1 and 3; split strategy ADR (cross-device, temporal); packet-event representation; registry with verified licences.
 
 ## Member 3: deep learning and model research
 
@@ -53,4 +56,4 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Experiments run
 
-See `EXPERIMENT_REGISTRY.md`. None yet.
+See `EXPERIMENT_REGISTRY.md`: E000-E003 (testbed captures), E004-E007 (Member 2 pipeline runs).
