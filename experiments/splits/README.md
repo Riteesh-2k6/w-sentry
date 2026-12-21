@@ -1,0 +1,69 @@
+# Split manifests
+
+A split manifest decides, before any windowing, which captures (and optionally which
+devices) feed train, validation and test (ADR-004). The sequence builder
+(`feature-extractor/python/sequences.py`) reads it and refuses to build if the same
+(experiment, device) time interval would land in two splits.
+
+## Format
+
+```json
+{
+  "name": "example_unseen_family",
+  "description": "why this split exists and which evaluation it serves",
+  "schema_version": "0.1.1",
+  "window": {"n": 32, "stride": 8},
+  "splits": {
+    "train": {"exp_ids": ["exp_..."], "device_ids": null},
+    "val":   {"exp_ids": ["exp_..."], "device_ids": null},
+    "test":  {"exp_ids": ["exp_..."], "device_ids": ["temp-sensor-01"]}
+  }
+}
+```
+
+- `exp_ids`: manifest ids from `dataset/manifests/`. Each must already have
+  `dataset/processed/<exp_id>/flows_labelled.csv` (see the commands below).
+- `device_ids`: `null` means every device in the capture; a list restricts the split to
+  those devices. The same `exp_id` may appear in two splits only with disjoint device
+  lists (held-out-device evaluation); the builder asserts it.
+- `window`: default N and stride; `--n` / `--stride` on the command line override them.
+- `schema_version`: picks the feature columns (role `feature`) from
+  `feature-extractor/schema/flow_schema_v<version>.json`. Identifiers never enter the
+  feature tensor.
+
+## Outputs
+
+`dataset/processed/sequences/<name>/<split>.npz` (JSON when numpy is missing), git-ignored:
+
+| key | shape | meaning |
+|---|---|---|
+| `X` | (windows, n, features) float32 | feature columns only, chronological within the window |
+| `feature_names` | (features,) | column order of `X` |
+| `device_id`, `exp_id` | (windows,) | one value per window, never mixed |
+| `flow_id_min`, `flow_id_max` | (windows,) | flow id range (emission order is not chronological, so min/max) |
+| `start_ts`, `end_ts` | (windows,) | window time span, used by the overlap check |
+| `label` | (windows,) int | 1 if any flow in the window is attack |
+| `family` | (windows,) str | majority attack_family among attack flows, else `none` |
+
+`summary.json` next to them lists window counts per split and every (experiment, device)
+with fewer than N flows, which therefore produced no window.
+
+## Commands (from the repo root)
+
+```powershell
+python feature-extractor/python/flowmeter.py dataset/raw/<exp_id>/<exp_id>.pcap dataset/processed/<exp_id>/flows.csv
+python feature-extractor/python/label_join.py dataset/manifests/<exp_id>.json
+python feature-extractor/python/sequences.py experiments/splits/example_unseen_family.json
+python feature-extractor/python/quality_checks.py dataset/manifests/<exp_id>.json ... --split experiments/splits/example_unseen_family.json --report docs/dataset-documentation/quality_report_<date>.md
+```
+
+`sequences.py ... --check` runs the self-checks without writing files.
+
+## Example: `example_unseen_family.json`
+
+Train on E001 (benign, all devices) and E002 (SYN flood), validate on E000 (benign,
+single sensor, recorded earlier), test on E003 (port scan). `scan_port` is unseen at
+training time, and every split is a separate capture session, so no time interval is
+shared. With N=32 only `attacker-01` has enough flows per capture for a window (benign
+devices keep one long-lived session each, 1-3 flows per 60-120 s capture); see
+`docs/dataset-documentation/quality_report_2026-12-21.md`.

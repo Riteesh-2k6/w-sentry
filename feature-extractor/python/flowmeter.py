@@ -16,8 +16,8 @@ import struct
 import sys
 from pathlib import Path
 
-__version__ = "0.1.0"
-SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "flow_schema_v0.1.0.json"
+__version__ = "0.1.1"
+SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "flow_schema_v0.1.1.json"
 SCHEMA = json.loads(SCHEMA_PATH.read_text())
 FIELDS = [f["name"] for f in SCHEMA["fields"]]
 
@@ -106,7 +106,7 @@ def port_category(port):
 
 class Flow:
     __slots__ = ("key", "src", "sport", "dst", "dport", "proto", "ts", "dirs", "lens",
-                 "payload", "flags", "fin_dirs", "rst")
+                 "payload", "flags", "fin_dirs", "rst", "closing")
 
     def __init__(self, key, pkt):
         self.key = key
@@ -116,6 +116,7 @@ class Flow:
         self.payload = [0, 0]
         self.flags = {"syn": 0, "ack": 0, "fin": 0, "rst": 0, "psh": 0}
         self.fin_dirs, self.rst = set(), False
+        self.closing = False  # FIN seen from both sides; held open for the final ACK (schema 0.1.1)
 
     def add(self, ts, pkt, length):
         fwd = pkt["src"] == self.src and pkt["sport"] == self.sport
@@ -129,8 +130,8 @@ class Flow:
         if f & TCP_RST: self.flags["rst"] += 1; self.rst = True
         if f & TCP_PSH: self.flags["psh"] += 1
 
-    def closed(self):
-        return self.rst or len(self.fin_dirs) == 2
+    def fin_closed(self):
+        return len(self.fin_dirs) == 2
 
     def record(self, flow_id, reason):
         ts, dirs, lens = self.ts, self.dirs, self.lens
@@ -180,17 +181,22 @@ class FlowTable:
         key = self.key_of(pkt)
         flow = self.active.get(key)
         if flow is not None and ts - flow.ts[-1] > self.timeout:
-            self._emit(key, "idle")
+            self._emit(key, "fin" if flow.closing else "idle")
+            flow = None
+        elif flow is not None and flow.closing and pkt["flags"] & TCP_SYN:
+            self._emit(key, "fin")  # a new handshake on the same 5-tuple ends the held flow
             flow = None
         if flow is None:
             flow = self.active[key] = Flow(key, pkt)
         flow.add(ts, pkt, length)
-        if flow.closed():
-            self._emit(key, "rst" if flow.rst else "fin")
+        if flow.rst:
+            self._emit(key, "rst")
+        elif flow.fin_closed():
+            flow.closing = True  # wait for the final ACK; emitted on next SYN, idle timeout or flush
 
     def flush(self):
         for key in sorted(self.active, key=lambda k: self.active[k].ts[0]):
-            self._emit(key, "eof")
+            self._emit(key, "fin" if self.active[key].closing else "eof")
         return self.records
 
 

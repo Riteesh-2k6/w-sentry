@@ -1,0 +1,62 @@
+# feature-extractor
+
+Member 2's pipeline: PCAP -> flows.csv -> flows_labelled.csv -> per-split sequences, plus
+quality checks. Everything under `python/` is stdlib-only (ADR-006); `sequences.py`
+uses numpy for `.npz` output when it is importable and falls back to JSON.
+
+| file | in | out |
+|---|---|---|
+| `python/flowmeter.py` | `dataset/raw/<exp>/<exp>.pcap` | `dataset/processed/<exp>/flows.csv` (schema `schema/flow_schema_v0.1.1.json`) |
+| `python/label_join.py` | manifest + flows.csv | `flows_labelled.csv` (+ `device_id`, `label`, `attack_family`, `exp_id`, `scenario_id`); writes `labels` into the manifest |
+| `python/sequences.py` | split manifest (`experiments/splits/`) + labelled flows | `dataset/processed/sequences/<split>/{train,val,test}.npz`, `summary.json` |
+| `python/quality_checks.py` | manifests (+ split manifest) | pass/fail table on stdout, optional Markdown report |
+
+## From four manifests to sequence files
+
+PCAPs are not in git (ADR-003). Put each `<exp_id>.pcap` in `dataset/raw/<exp_id>/` next
+to its `.sha256`, then from the repo root:
+
+```powershell
+python feature-extractor/tests/test_flowmeter.py
+python feature-extractor/tests/test_pipeline.py
+```
+
+```powershell
+foreach ($e in "exp_20261221T103433Z_benign_temp_sensor","exp_20261221T111528Z_benign_all_devices","exp_20261221T111852Z_attack_syn_flood","exp_20261221T112217Z_attack_port_scan") { New-Item -ItemType Directory -Force dataset/processed/$e | Out-Null; python feature-extractor/python/flowmeter.py dataset/raw/$e/$e.pcap dataset/processed/$e/flows.csv; python feature-extractor/python/label_join.py dataset/manifests/$e.json }
+```
+
+```powershell
+python feature-extractor/python/sequences.py experiments/splits/example_unseen_family.json
+```
+
+```powershell
+python feature-extractor/python/quality_checks.py dataset/manifests/exp_20261221T111528Z_benign_all_devices.json dataset/manifests/exp_20261221T111852Z_attack_syn_flood.json dataset/manifests/exp_20261221T112217Z_attack_port_scan.json --split experiments/splits/example_unseen_family.json --report docs/dataset-documentation/quality_report_2026-12-21.md
+```
+
+Expected (schema 0.1.1, extractor 0.1.1): flows.csv sha256 prefixes befcc1affdff (E000,
+4 flows), 1c29862f9d25 (E001, 13), 5854152c5227 (E002, 452), 77514f08e7b9 (E003, 2015);
+re-running is byte-identical. Label counts land in each manifest under `labels.counts`.
+
+## Label rule (label_join v0.1.0)
+
+- `device_id`: inventory device whose `ip` equals `ip_a` (the initiator); else `unknown`.
+- `label` is `attack` iff `{ip_a, ip_b} == {attacker_ip, target_ip}` of a window and the
+  flow's closed interval `[start_ts, end_ts]` overlaps the window's `[start, end]`.
+  Edge cases: a flow that starts before the window and ends inside it, or ends exactly at
+  the boundary, is attack (it carried attack packets); an attacker-target flow that ends
+  before or starts after the window keeps `label_default`, and `quality_checks.py`
+  reports how many such flows exist. ARP and any flow not between the two IPs is never
+  attack. `attack_family` is the window label, or `none`.
+- Window source: offsets in `label_windows` are relative to capture start (first
+  `start_ts` in flows.csv). When `dataset/raw/<exp>/logs/<attacker device_id>.log`
+  has `*_begin`/`*_end` events, their absolute timestamps replace the offsets (the
+  attacker container starts ~2.4 s after the gateway; with the declared 20-40 s window
+  E002 would lose 53 of 437 flood flows). `--windows manifest` forces the offsets. The
+  effective windows and their source are recorded in the manifest.
+
+## Schema changes
+
+0.1.0 -> 0.1.1: a flow that has seen FIN from both sides is held until the next SYN on
+its 5-tuple, the idle timeout or the end of the capture, so the final ACK joins it.
+E000 went from 5 flows (one being the lone ACK) to 4; no one-packet flows remain in
+E000-E003. flow_id order changes for FIN-closed flows; fields are unchanged.
