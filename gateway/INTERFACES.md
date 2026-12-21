@@ -31,11 +31,25 @@ The model emits evidence only. No field names an action.
 ```
 Actions come from a fixed menu; the enforcement layer refuses anything else. Every
 decision is appended to `gateway/monitoring/decisions.jsonl` with its evidence, so the
-policy engine can be replayed from a log without a model.
+policy engine can be replayed from a log without a model. The engine adds `decision_id`
+(`d00000001`, sequential per run) so `EnforcementResult` can refer back to it. The log's
+first line is a header with the engine configuration; every later line is
+`{"decision": PolicyDecision, "evidence": [input records]}`. One decision is emitted per
+input record, `allow` (rule `R-NONE`) when nothing fired, so the log is a complete trace.
+Implementation: `gateway/policy/engine.py`; replay: `gateway/monitoring/replay.py`.
+
+## L2/L3 -> L4: ProtocolObservation (deterministic rules input)
+Hard protocol facts do not come from the model. A record with a `protocol` object and
+the usual `ts`, `device_id`, `src_ip` carries one of: `{"mqtt_connect_rate": 25.0}`
+(CONNECTs per second from one source), `{"modbus_write": {"function": 6}}`,
+`{"arp_reply": {"claimed_ip": "10.10.1.254", "src_mac": "..."}}`.
 
 ## L5: Enforcement
-nftables table `iotv2` with chains per action; rules carry a timeout equal to
-`duration_s`. Allowlisted devices and the gateway's own management traffic are never
+nftables table `inet iotv2` with one set per action (`logged`, `limited`, `blocked`,
+`isolated`, all `flags timeout`) and a `forward` chain that matches them; a decision is
+a set element whose timeout equals `duration_s`, so recovery is done by the kernel.
+`gateway/enforcement/nft_dryrun.py` renders these commands and executes nothing (the
+board is not on hand; the script is checked with `nft -c`). Allowlisted devices and the gateway's own management traffic are never
 blocked. Enforcement writes `EnforcementResult` (`decision_id`, `applied`, `rule_handle`,
 `error`) back to monitoring.
 
