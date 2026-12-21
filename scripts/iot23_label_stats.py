@@ -54,14 +54,15 @@ def main():
     res, members = [], []
     if sys.argv[2] == "--tar":
         rd = Path(sys.argv[4]); rd.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(sys.argv[3], "r|gz") as tf:
+        src = sys.stdin.buffer if sys.argv[3] == "-" else None  # "-" lets a still-growing download be piped through tail -f
+        with tarfile.open(None if src else sys.argv[3], "r|gz", fileobj=src) as tf:
             for m in tf:
                 if not m.isfile():
                     continue
                 members.append({"name": m.name, "size": m.size})
                 scen = m.name.split("/")[-3] if m.name.endswith("bro/conn.log.labeled") else m.name.split("/")[-2]
                 if m.name.endswith("bro/conn.log.labeled"):
-                    r = stats(scen, io.TextIOWrapper(tf.extractfile(m), encoding="utf-8", errors="replace"))
+                    r = stats(scen, (l.decode("utf-8", "replace") for l in tf.extractfile(m)))
                     r["tar_member_bytes"] = m.size
                     res.append(r); print(scen, r["rows"], r["labels"], flush=True)
                     out.write_text(json.dumps({"members": members, "stats": res}, indent=1))
