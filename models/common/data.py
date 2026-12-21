@@ -4,9 +4,10 @@ Interface follows docs/architecture/overview.md section 5 so Member 2's label jo
 sequence builder (v2-ws2-features) can replace it: a window is N chronological flows of
 one device, stride S, feature-role columns only; device id is passed separately.
 
-Labelling: a flow is an attack when it lies inside an attack window and its endpoints are
-the window's attacker_ip/target_ip. The window comes from the attacker log's absolute
-*_begin/*_end events (authoritative, see WS1 note); if the log is absent, from the
+Labelling (same rule as feature-extractor/python/label_join.py): a flow is an attack when it
+overlaps an attack window and its endpoints are the window's attacker_ip and a target_ip (one
+address or a CIDR list). The window comes from the attacker log's absolute *_begin/*_end events
+(authoritative, see WS1 note); if the log is absent, from the
 manifest offsets relative to the first captured packet, widened by label_slack_s.
 Manifest start_utc is the orchestrator wall clock, not the first packet, so it is not used.
 
@@ -16,6 +17,7 @@ capture by flow start_ts, fractions of the capture span). Windows are cut per sp
 after the split (ADR-004), so none straddles a boundary.
 """
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +25,9 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
 from .config import REPO_ROOT
+
+sys.path.insert(0, str(REPO_ROOT / "feature-extractor/python"))
+from label_join import pair_matches  # noqa: E402
 
 SCHEMA = json.loads((REPO_ROOT / "feature-extractor/schema/flow_schema_v0.1.0.json").read_text())
 FEATURES = [f["name"] for f in SCHEMA["fields"] if f["role"] == "feature"]
@@ -85,9 +90,9 @@ def load_flows(exp_id, root=REPO_ROOT, lan_prefix="10.10.1.", slack_s=3.0):
     df["device_id"] = [resolve_device(a, b, inventory, lan_prefix) for a, b in zip(df.ip_a, df.ip_b)]
     df["label"] = m.get("label_default", BENIGN)
     for w in attack_windows(m, root, first_ts=float(df.start_ts.min()), slack_s=slack_s):
-        hit = ((df.start_ts >= w["t_begin"]) & (df.start_ts <= w["t_end"])
-               & (((df.ip_a == w["attacker_ip"]) & (df.ip_b == w["target_ip"]))
-                  | ((df.ip_b == w["attacker_ip"]) & (df.ip_a == w["target_ip"]))))
+        # label_join's rule: pair match (target_ip may be comma-separated CIDRs, scan_host) and the flow overlaps the window
+        pair = np.array([pair_matches({a, b}, w) for a, b in zip(df.ip_a, df.ip_b)], bool)
+        hit = (df.start_ts <= w["t_end"]) & (df.end_ts >= w["t_begin"]) & pair
         df.loc[hit, "label"] = w["label"]
     return df.sort_values(["device_id", "start_ts", "flow_id"]).reset_index(drop=True)
 
