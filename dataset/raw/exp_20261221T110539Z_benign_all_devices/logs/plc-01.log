@@ -1,0 +1,16 @@
+plc-01-1  | 2026-12-21T11:06:42.205408682Z Traceback (most recent call last):
+plc-01-1  | 2026-12-21T11:06:42.205439979Z   File "/app/plc_server.py", line 71, in <module>
+plc-01-1  | 2026-12-21T11:06:42.205443186Z     asyncio.run(main())
+plc-01-1  | 2026-12-21T11:06:42.205444790Z   File "/usr/local/lib/python3.12/asyncio/runners.py", line 195, in run
+plc-01-1  | 2026-12-21T11:06:42.205497110Z     return runner.run(main)
+plc-01-1  | 2026-12-21T11:06:42.205507853Z            ^^^^^^^^^^^^^^^^
+plc-01-1  | 2026-12-21T11:06:42.205509591Z   File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+plc-01-1  | 2026-12-21T11:06:42.205511332Z     return self._loop.run_until_complete(task)
+plc-01-1  | 2026-12-21T11:06:42.205529512Z            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plc-01-1  | 2026-12-21T11:06:42.205538084Z   File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+plc-01-1  | 2026-12-21T11:06:42.205724757Z     return future.result()
+plc-01-1  | 2026-12-21T11:06:42.205733049Z            ^^^^^^^^^^^^^^^
+plc-01-1  | 2026-12-21T11:06:42.205734756Z   File "/app/plc_server.py", line 62, in main
+plc-01-1  | 2026-12-21T11:06:42.205785885Z     store = ModbusSlaveContext(hr=block, zero_mode=True)
+plc-01-1  | 2026-12-21T11:06:42.205799334Z             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plc-01-1  | 2026-12-21T11:06:42.205868305Z TypeError: ModbusSlaveContext.__init__() got an unexpected keyword argument 'zero_mode'

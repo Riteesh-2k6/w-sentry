@@ -1,0 +1,123 @@
+{
+  "exp_id": "exp_20261221T111528Z_benign_all_devices",
+  "scenario_id": "benign_all_devices",
+  "description": "All four virtual IoT devices behaving benignly: an MQTT temperature sensor and MQTT smart plug (command/response) via the broker, a Modbus TCP PLC polled by an upstream SCADA poller, and a CoAP device observed and polled by an upstream client. No attack traffic. IoT device servers sit on iot_lan; their peers sit upstream so every protocol exchange crosses the gateway and is captured.",
+  "attack_family": "none",
+  "label_default": "benign",
+  "label_windows": [],
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-21T11:15:28.618388+00:00",
+  "end_utc": "2026-12-21T11:18:15.293984+00:00",
+  "requested_duration_s": 120,
+  "generator_config": {
+    "SENSOR_SEED": "1",
+    "PLUG_SEED": "2",
+    "PLC_SEED": "3",
+    "POLLER_SEED": "4",
+    "COAP_SEED": "5",
+    "COAP_CLIENT_SEED": "6"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "d513c736b3ad791eaf120043c85d0394e9f760b9c1c07466dbdc84b026188263",
+  "git": {
+    "commit": "fa1f593c7f2e279aa7371b7aefdfc2993b9bb0e0",
+    "dirty": true
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261221T111528Z_benign_all_devices/exp_20261221T111528Z_benign_all_devices.pcap",
+    "sha256": "67af558c8677961aa50e354c283bed9aa0361c323926c0132dd9349646f2aeeb",
+    "bytes": 83249
+  },
+  "logs": [
+    "broker.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "temp-sensor-01.log"
+  ],
+  "extraction": {
+    "extractor_version": "0.1.0",
+    "schema_version": "0.1.0",
+    "flow_timeout_s": 120.0,
+    "flows": 16,
+    "packets": 830,
+    "ipv4": 791,
+    "arp": 38,
+    "other": 1,
+    "tcp": 550,
+    "udp": 241,
+    "icmp": 0
+  },
+  "processed": "dataset/processed/exp_20261221T111528Z_benign_all_devices/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  }
+}

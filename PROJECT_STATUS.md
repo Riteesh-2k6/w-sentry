@@ -14,11 +14,14 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Member 1: virtual testbed and dataset engineer
 
-- Current work: next devices (smart plug, PLC, CoAP) and the first attack scenario.
-- Completed: compose topology, device base image, sensor behaviour model, orchestrator, scenario `benign_temp_sensor`; slice ran end to end on 2026-12-21 in WSL2 Ubuntu 26.04 with Docker Engine 29.1 (see E000).
+- Current work: label-join hand-off (task 4) and more attack families (flood_udp, scan_host, arp_spoof).
+- Completed: compose topology, device base image, sensor behaviour model, orchestrator, scenario `benign_temp_sensor`, slice end to end (E000). 2026-12-21: added smart plug (MQTT command/response), PLC (Modbus TCP server + upstream poller), CoAP device (aiocoap observable server + upstream client), each a seeded, JSON-logging compose service; scenario `benign_all_devices` ran 120 s with all three protocols captured (E001); attacker container (`testbed/attackers/`, Scapy SYN flood + stdlib port scan, iot_lan only, env-bounded rate/window); scenarios `attack_syn_flood` and `attack_port_scan` ran 60 s each (E002, E003) with 100% of attack flows inside the attacker-logged window.
 - Blockers: none. Docker Desktop stays broken on this laptop; the reference host is WSL2 Ubuntu (`deployment/wsl/`).
-- Findings: Docker 28+ host rules drop IP frames a container forwards between two bridges (E000-fail); the WSL distro shuts down ~30 s after the last session exits, so experiments run inside one session; first image build took ~4 min over the 9p mount, later runs ~2 min for a 60 s capture.
-- Next: run the slice once Docker or WSL2 Ubuntu works; add smart plug, PLC, CoAP device; first attack scenario.
+- Findings:
+  - A Linux bridge delivers unicast only to the destination port, so the gateway captures a flow only when it routes through the gateway. IoT device servers therefore sit on `iot_lan` and their peers (broker, Modbus poller, CoAP client) sit upstream, so every protocol exchange crosses the gateway (E001). An iot_lan-to-iot_lan exchange would not be captured.
+  - pymodbus 3.9 removed `zero_mode`; its slave context is one-based over a zero-based datablock. Writing the datablock directly shifts values the client reads. Drift writes now go through the context with an internal-flag logging subclass (E001-fail, fixed).
+  - Attacker container starts ~2.4 s after the gateway, so the real attack window is offset ~22-42 s while the scenario declares 20-40 s relative to capture start. 100% of attack flows fall inside the attacker's own logged window (flood_begin/scan_begin .. end). The label-join (task 4) should use the attacker log's absolute window, or widen the scenario window by the startup gap. Carried from E000: Docker 28+ bridge-netfilter drop; WSL distro stops ~30 s after the last session; first full build ~4 min over 9p, later runs ~2 min.
+- Next: hand E001-E003 manifests + labelled windows to Member 2 for the label-join; add flood_udp / scan_host / arp_spoof; consider aligning the attacker start to capture start in the orchestrator so scenario offsets are exact.
 
 ## Member 2: feature engineering and dataset research
 
