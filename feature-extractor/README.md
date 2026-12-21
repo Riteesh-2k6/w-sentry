@@ -61,3 +61,8 @@ re-running is byte-identical. Label counts land in each manifest under `labels.c
 its 5-tuple, the idle timeout or the end of the capture, so the final ACK joins it.
 E000 went from 5 flows (one being the lone ACK) to 4; no one-packet flows remain in
 E000-E003. flow_id order changes for FIN-closed flows; fields are unchanged.
+
+Effect on recorded counts: E003 has 2001 `scan_port` flows on 0.1.0 and 2000 on 0.1.1 (one
+final-ACK flow merged); E002 stays at 437. Registry rows E001-E003 were recorded on 0.1.0 and
+E004-E007 on 0.1.1; `models/tests/test_common.py` pins the 0.1.1 counts. Every experiment from
+2026-12-21 onward uses 0.1.1; a manifest's `extraction.schema_version` says which one a file has.

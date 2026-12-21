@@ -19,7 +19,9 @@ def test_labels_match_registry_counts():
     assert D.load_flows(E001).label.eq("benign").all()
     f2, f3 = D.load_flows(E002), D.load_flows(E003)
     assert (f2.label == "flood_tcp").sum() == 437  # EXPERIMENT_REGISTRY E002
-    assert (f3.label == "scan_port").sum() == 2001  # E003
+    # E003: 2001 on schema 0.1.0; 2000 on 0.1.1, where the final ACK after a FIN pair joins its flow
+    # instead of becoming a one-packet flow (feature-extractor/README.md, "Schema changes").
+    assert (f3.label == "scan_port").sum() == 2000  # E003, schema 0.1.1
     assert (f2[f2.label == "flood_tcp"].device_id == "attacker-01").all()
     assert set(f2[f2.label == "benign"].device_id) <= {"temp-sensor-01", "smart-plug-01", "plc-01", "coap-sensor-01", "gateway", "attacker-01"}
 
