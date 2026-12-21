@@ -12,3 +12,6 @@ this file is the index. Status: proposed | accepted | superseded.
 | ADR-005 | 2026-12-21 | Detection, risk assessment and enforcement are separate layers; the model never calls the firewall | accepted |
 | ADR-006 | 2026-12-21 | Reference extractor in stdlib Python first; C++ port only after the schema stabilises | accepted |
 | ADR-007 | 2026-12-21 | Virtual gateway is a routing container between an IoT LAN and an upstream network | accepted |
+| ADR-008 | 2026-12-21 | Time-binned device-level observations are the primary temporal representation; eight-flow sequences kept as baseline | accepted |
+| ADR-009 | 2026-12-21 | Attacker-identity leakage is blocking; a shortcut audit gates every anomaly-detection claim | accepted |
+| ADR-010 | 2026-12-21 | IoT-23 is audited independently and used for external evaluation before any training | accepted |

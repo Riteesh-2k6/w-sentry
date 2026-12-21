@@ -50,6 +50,15 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 - Blockers: UNO Q board not on hand this week; every edge number is laptop-only and labelled so. No model checkpoint yet, so no inference timing anywhere.
 - Next: run `verify_board.sh` and the benchmark on the UNO Q when it arrives; wire L2 live capture to the engine (ProtocolObservation producers for MQTT CONNECT rate, Modbus function codes, ARP); fill the paper's dataset statistics table from Member 2's label join; complete the three bib entries with missing given names before submission.
 
+## Phase 2 (approved 2026-12-21): validity gaps, attack coverage, trustworthy dataset
+
+| Track | Branch | Scope | Status |
+|---|---|---|---|
+| Testbed | `v2-ws1-attacks` | fresh capture through the patched orchestrator vs backfill (D5); attacker benign traffic and attacks from a benign device (D3.1-2); UDP flood, ICMP flood, host scan, MQTT auth abuse, MQTT topic abuse (D4) | in progress |
+| Time bins | `v2-ws2-timebins` | time-binned device observations as primary representation, bin-duration ablation, masks (D1, ADR-008) | in progress |
+| Shortcut audit | `v2-ws3-shortcut-audit` | DAE shortcut audit, identity-feature exclusion and tests (D2, D3.3-4, ADR-009) | in progress |
+| IoT-23 | `v2-ws2-iot23-audit` | download and independent audit, registry entry (D6, ADR-010) | in progress |
+
 ## Blockers (shared)
 
 1. Resolved 2026-12-21: Docker Desktop does not start on the main laptop (AF_UNIX error 1920). Ubuntu 26.04 was installed in WSL2 with Docker Engine; `deployment/wsl/setup_ubuntu.sh` reproduces the host.
