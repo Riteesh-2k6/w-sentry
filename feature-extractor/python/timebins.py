@@ -200,6 +200,8 @@ def stats(result):
             "attack_pkts_in_benign_bins": sum(r["attack_pkts"] for r in rows if not r["label"]),
             "benign_device_bins": len(ben),
             "benign_device_frac_active": round(sum(r["active"] for r in ben) / len(ben), 4) if ben else None,
+            "device_frac_active": {d: round(sum(r["active"] for r in rows if r["device_id"] == d) / sum(1 for r in rows if r["device_id"] == d), 4)
+                                   for d in sorted({r["device_id"] for r in rows})},
             "windows": cover, "digest": s["digest"]}
     return out
 

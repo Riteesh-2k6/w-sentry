@@ -29,7 +29,7 @@ def write_results(cfg, data, model_name, metrics, checkpoint=None, extra=None):
     record = {
         "exp_id": cfg["exp_id"], "model": model_name, "seed": cfg["seed"], "status": cfg.get("status", "smoke"),
         "note": cfg.get("note", ""), "config_path": cfg.get("_config_path"), "split_path": cfg["data"]["split"],
-        "schema_version": "0.1.0", "git_commit": git_commit(), "finished_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "schema_version": data.get("schema_version", "0.1.0"), "git_commit": git_commit(), "finished_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "python": platform.python_version(),
         "data": {"features": data["features"], "labels": data["labels"], "window": data["window"],
                  "counts": {k: v["counts"] for k, v in data["splits"].items()}},
