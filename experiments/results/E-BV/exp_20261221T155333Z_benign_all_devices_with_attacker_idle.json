@@ -1,11 +1,12 @@
 {
  "exp_id": "exp_20261221T155333Z_benign_all_devices_with_attacker_idle",
- "pass": true,
+ "pass": false,
  "checks": {
   "every_device_logged_activity": true,
   "zero_device_failures": true,
   "mqtt_clients_connected_and_published": true,
   "zero_broker_denials": true,
+  "one_event_per_log_line": false,
   "sha256_matches": true,
   "no_truncation": true,
   "first_last_match_manifest": true,
@@ -57,7 +58,8 @@
    },
    "temp-sensor-01": {
     "start": 1,
-    "publish": 45,
+    "connected": 1,
+    "publish": 46,
     "idle_begin": 1,
     "idle_end": 1
    }
@@ -88,6 +90,12 @@
    "plc-poller-01": {},
    "smart-plug-01": {},
    "temp-sensor-01": {}
+  },
+  "log_defects": {
+   "temp-sensor-01": {
+    "lines_with_several_events": 1,
+    "unparsable_lines": 0
+   }
   },
   "capture": {
    "sha256": "528c1028dad9bf8dc3b2718ba3cf1161802746bf34be44fd1effb06b7502ccdb",

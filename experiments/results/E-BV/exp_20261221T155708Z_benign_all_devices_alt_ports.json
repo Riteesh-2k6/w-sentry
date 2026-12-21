@@ -1,0 +1,116 @@
+{
+ "exp_id": "exp_20261221T155708Z_benign_all_devices_alt_ports",
+ "pass": false,
+ "checks": {
+  "every_device_logged_activity": true,
+  "zero_device_failures": true,
+  "mqtt_clients_connected_and_published": true,
+  "zero_broker_denials": true,
+  "one_event_per_log_line": false,
+  "sha256_matches": true,
+  "no_truncation": true,
+  "first_last_match_manifest": true,
+  "packets_match_extraction": true,
+  "tcpdump_stats_consistent": true,
+  "tcpdump_exit_0": true,
+  "no_label_windows": true,
+  "only_benign_flows": true,
+  "manifest_keys_present": true,
+  "first_packet_ts_set": true,
+  "extraction_matches_flows_csv": true
+ },
+ "info": {
+  "device_events": {
+   "attacker-01": {
+    "start": 1,
+    "benign_phase_start": 2,
+    "benign_auth_publish": 2,
+    "benign_publish": 31,
+    "benign_phase_stop": 2,
+    "no_attack": 1,
+    "stop": 1
+   },
+   "coap-client-01": {
+    "start": 1,
+    "get_ok": 34,
+    "notify": 50
+   },
+   "coap-sensor-01": {
+    "start": 1,
+    "value_update": 56,
+    "get": 90
+   },
+   "plc-01": {
+    "start": 1,
+    "register_write": 5
+   },
+   "plc-poller-01": {
+    "start": 1,
+    "poll": 51,
+    "write": 5
+   },
+   "smart-plug-01": {
+    "start": 1,
+    "connected": 1,
+    "state_report": 38,
+    "cmd_sent": 2,
+    "cmd_applied": 2
+   },
+   "temp-sensor-01": {
+    "start": 1,
+    "connected": 1,
+    "publish": 46,
+    "idle_begin": 1,
+    "idle_end": 1
+   }
+  },
+  "broker": {
+   "connect": {
+    "temp-sensor-01": 1,
+    "attacker-01": 33,
+    "smart-plug-01": 1
+   },
+   "publish": {
+    "temp-sensor-01": 46,
+    "attacker-01": 33,
+    "smart-plug-01": 42
+   },
+   "denied": {},
+   "not_authorised": 0,
+   "listeners": [
+    "1883",
+    "18830",
+    "1884"
+   ]
+  },
+  "device_failures": {
+   "attacker-01": {},
+   "coap-client-01": {},
+   "coap-sensor-01": {},
+   "plc-01": {},
+   "plc-poller-01": {},
+   "smart-plug-01": {},
+   "temp-sensor-01": {}
+  },
+  "log_defects": {
+   "smart-plug-01": {
+    "lines_with_several_events": 1,
+    "unparsable_lines": 0
+   }
+  },
+  "capture": {
+   "sha256": "36ed6ec3410ae2fb366ef219de52e79114cb0d2bd5ed0413cc1782959d8f3c9f",
+   "packets": 1012,
+   "first_ts": 1797868643.508169,
+   "last_ts": 1797868756.336156,
+   "trailing_bytes": 0,
+   "tcpdump_captured": 1012,
+   "tcpdump_dropped_by_kernel": 0,
+   "gateway_exit_code": 0
+  },
+  "labels": {
+   "benign": 48
+  },
+  "flows": 48
+ }
+}

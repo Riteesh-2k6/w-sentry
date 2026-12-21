@@ -1,0 +1,281 @@
+broker-1  | 2026-12-21T16:04:45.413128819Z 1797869085: The 'per_listener_settings' option is now deprecated and will be removed in version 3.0. Please see the documentation for how to achieve the same effect.
+broker-1  | 2026-12-21T16:04:45.413162319Z 1797869085: You are using the 'allow_anonymous' option with 'per_listener_settings true'. Please replace this with 'listener_allow_anonymous'.
+broker-1  | 2026-12-21T16:04:45.413165964Z 1797869085: You are using the 'allow_anonymous' option with 'per_listener_settings true'. Please replace this with 'listener_allow_anonymous'.
+broker-1  | 2026-12-21T16:04:45.413639976Z 2026-12-21T16:04:45: Info: running mosquitto as user: mosquitto.
+broker-1  | 2026-12-21T16:04:45.413660050Z 2026-12-21T16:04:45: mosquitto version 2.1.4 starting
+broker-1  | 2026-12-21T16:04:45.413662057Z 2026-12-21T16:04:45: Config loaded from /tmp/m.conf.
+broker-1  | 2026-12-21T16:04:45.413663414Z 2026-12-21T16:04:45: Bridge support available.
+broker-1  | 2026-12-21T16:04:45.413664726Z 2026-12-21T16:04:45: Persistence support available.
+broker-1  | 2026-12-21T16:04:45.413665992Z 2026-12-21T16:04:45: TLS support available.
+broker-1  | 2026-12-21T16:04:45.413667220Z 2026-12-21T16:04:45: TLS-PSK support available.
+broker-1  | 2026-12-21T16:04:45.413668451Z 2026-12-21T16:04:45: Websockets support available.
+broker-1  | 2026-12-21T16:04:45.413896179Z 2026-12-21T16:04:45: Plugin builtin-security has registered to receive 'basic-auth' events.
+broker-1  | 2026-12-21T16:04:45.413924512Z 2026-12-21T16:04:45: Warning: File /mosquitto/config/acl_anonymous.conf has world readable permissions. Future versions will refuse to load this file.
+broker-1  | 2026-12-21T16:04:45.413931032Z To fix this, use `chmod 0700 /mosquitto/config/acl_anonymous.conf`.
+broker-1  | 2026-12-21T16:04:45.413935675Z 
+broker-1  | 2026-12-21T16:04:45.414843176Z 2026-12-21T16:04:45: Plugin builtin-security has registered to receive 'acl-check' events.
+broker-1  | 2026-12-21T16:04:45.414875903Z 2026-12-21T16:04:45: Warning: File /mosquitto/config/acl_operator.conf has world readable permissions. Future versions will refuse to load this file.
+broker-1  | 2026-12-21T16:04:45.414885006Z To fix this, use `chmod 0700 /mosquitto/config/acl_operator.conf`.
+broker-1  | 2026-12-21T16:04:45.414891356Z 
+broker-1  | 2026-12-21T16:04:45.415552880Z 2026-12-21T16:04:45: Plugin builtin-security has registered to receive 'acl-check' events.
+broker-1  | 2026-12-21T16:04:45.416746658Z 2026-12-21T16:04:45: Opening ipv4 listen socket on port 1883.
+broker-1  | 2026-12-21T16:04:45.426326916Z 2026-12-21T16:04:45: Opening ipv4 listen socket on port 1884.
+broker-1  | 2026-12-21T16:04:45.446143343Z 2026-12-21T16:04:45: mosquitto version 2.1.4 running
+broker-1  | 2026-12-21T16:04:47.126984249Z 2026-12-21T16:04:47: New connection from 10.10.1.66:51985 on port 1884.
+broker-1  | 2026-12-21T16:04:47.140124404Z 2026-12-21T16:04:47: New client connected from 10.10.1.66:51985 as attacker-01 (p4, c1, k60, u'operator').
+broker-1  | 2026-12-21T16:04:47.140143974Z 2026-12-21T16:04:47: No will message specified.
+broker-1  | 2026-12-21T16:04:47.140146027Z 2026-12-21T16:04:47: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:04:47.140745651Z 2026-12-21T16:04:47: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'ops/attacker-01/hello', ... (8 bytes))
+broker-1  | 2026-12-21T16:04:47.140856906Z 2026-12-21T16:04:47: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:04:47.140867664Z 2026-12-21T16:04:47: Client attacker-01 [10.10.1.66:51985] disconnected.
+broker-1  | 2026-12-21T16:04:47.143302656Z 2026-12-21T16:04:47: New connection from 10.10.1.66:55375 on port 1883.
+broker-1  | 2026-12-21T16:04:47.143319539Z 2026-12-21T16:04:47: New client connected from 10.10.1.66:55375 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:04:47.143321704Z 2026-12-21T16:04:47: No will message specified.
+broker-1  | 2026-12-21T16:04:47.143323171Z 2026-12-21T16:04:47: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:04:47.143734128Z 2026-12-21T16:04:47: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:04:47.143970549Z 2026-12-21T16:04:47: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:04:47.144062227Z 2026-12-21T16:04:47: Client attacker-01 [10.10.1.66:55375] disconnected.
+broker-1  | 2026-12-21T16:04:47.156114244Z 2026-12-21T16:04:47: New connection from 10.10.1.11:53977 on port 1883.
+broker-1  | 2026-12-21T16:04:47.156133402Z 2026-12-21T16:04:47: New client connected from 10.10.1.11:53977 as temp-sensor-01 (p4, c1, k30).
+broker-1  | 2026-12-21T16:04:47.156135753Z 2026-12-21T16:04:47: No will message specified.
+broker-1  | 2026-12-21T16:04:47.156137499Z 2026-12-21T16:04:47: Sending CONNACK to temp-sensor-01 (0, 0)
+broker-1  | 2026-12-21T16:04:47.167833616Z 2026-12-21T16:04:47: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:04:47.188457329Z 2026-12-21T16:04:47: New connection from 10.10.1.12:35825 on port 1883.
+broker-1  | 2026-12-21T16:04:47.188493759Z 2026-12-21T16:04:47: New client connected from 10.10.1.12:35825 as smart-plug-01 (p4, c1, k30).
+broker-1  | 2026-12-21T16:04:47.188499595Z 2026-12-21T16:04:47: No will message specified.
+broker-1  | 2026-12-21T16:04:47.188503139Z 2026-12-21T16:04:47: Sending CONNACK to smart-plug-01 (0, 0)
+broker-1  | 2026-12-21T16:04:47.193063684Z 2026-12-21T16:04:47: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:04:47.236452909Z 2026-12-21T16:04:47: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (28 bytes))
+broker-1  | 2026-12-21T16:04:47.236475150Z 2026-12-21T16:04:47: Received SUBSCRIBE from smart-plug-01
+broker-1  | 2026-12-21T16:04:47.236476901Z 2026-12-21T16:04:47: 	home/smart-plug-01/cmd (QoS 0)
+broker-1  | 2026-12-21T16:04:47.236478387Z 2026-12-21T16:04:47: smart-plug-01 0 home/smart-plug-01/cmd
+broker-1  | 2026-12-21T16:04:47.236479705Z 2026-12-21T16:04:47: Sending SUBACK to smart-plug-01
+broker-1  | 2026-12-21T16:04:49.001291965Z 2026-12-21T16:04:49: New connection from 10.10.1.66:42673 on port 1883.
+broker-1  | 2026-12-21T16:04:49.001343329Z 2026-12-21T16:04:49: New client connected from 10.10.1.66:42673 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:04:49.001349182Z 2026-12-21T16:04:49: No will message specified.
+broker-1  | 2026-12-21T16:04:49.001354218Z 2026-12-21T16:04:49: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:04:49.002889998Z 2026-12-21T16:04:49: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:04:49.003066401Z 2026-12-21T16:04:49: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:04:49.003084160Z 2026-12-21T16:04:49: Client attacker-01 [10.10.1.66:42673] disconnected.
+broker-1  | 2026-12-21T16:04:49.114925887Z 2026-12-21T16:04:49: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:04:49.165945741Z 2026-12-21T16:04:49: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:04:50.737880573Z 2026-12-21T16:04:50: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (48 bytes))
+broker-1  | 2026-12-21T16:04:51.317677679Z 2026-12-21T16:04:51: New connection from 10.10.1.66:33187 on port 1883.
+broker-1  | 2026-12-21T16:04:51.317727457Z 2026-12-21T16:04:51: New client connected from 10.10.1.66:33187 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:04:51.317732294Z 2026-12-21T16:04:51: No will message specified.
+broker-1  | 2026-12-21T16:04:51.317735795Z 2026-12-21T16:04:51: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:04:51.318923732Z 2026-12-21T16:04:51: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:04:51.318952260Z 2026-12-21T16:04:51: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:04:51.318957365Z 2026-12-21T16:04:51: Client attacker-01 [10.10.1.66:33187] disconnected.
+broker-1  | 2026-12-21T16:04:51.358158319Z 2026-12-21T16:04:51: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (65 bytes))
+broker-1  | 2026-12-21T16:04:53.188606373Z 2026-12-21T16:04:53: New connection from 10.10.1.66:56679 on port 1883.
+broker-1  | 2026-12-21T16:04:53.188658592Z 2026-12-21T16:04:53: New client connected from 10.10.1.66:56679 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:04:53.188663379Z 2026-12-21T16:04:53: No will message specified.
+broker-1  | 2026-12-21T16:04:53.188666684Z 2026-12-21T16:04:53: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:04:53.189777408Z 2026-12-21T16:04:53: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T16:04:53.189799854Z 2026-12-21T16:04:53: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:04:53.189803951Z 2026-12-21T16:04:53: Client attacker-01 [10.10.1.66:56679] disconnected.
+broker-1  | 2026-12-21T16:04:53.498296727Z 2026-12-21T16:04:53: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:04:54.569292074Z 2026-12-21T16:04:54: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:04:55.005346821Z 2026-12-21T16:04:55: New connection from 10.10.1.66:38737 on port 1883.
+broker-1  | 2026-12-21T16:04:55.005391962Z 2026-12-21T16:04:55: New client connected from 10.10.1.66:38737 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:04:55.005396345Z 2026-12-21T16:04:55: No will message specified.
+broker-1  | 2026-12-21T16:04:55.005399459Z 2026-12-21T16:04:55: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:04:55.006131378Z 2026-12-21T16:04:55: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:04:55.006154987Z 2026-12-21T16:04:55: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:04:55.006159466Z 2026-12-21T16:04:55: Client attacker-01 [10.10.1.66:38737] disconnected.
+broker-1  | 2026-12-21T16:04:55.023067387Z 2026-12-21T16:04:55: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:04:56.454648378Z 2026-12-21T16:04:56: New connection from 10.10.1.66:56633 on port 1883.
+broker-1  | 2026-12-21T16:04:56.454671210Z 2026-12-21T16:04:56: New client connected from 10.10.1.66:56633 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:04:56.454673169Z 2026-12-21T16:04:56: No will message specified.
+broker-1  | 2026-12-21T16:04:56.454674561Z 2026-12-21T16:04:56: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:04:56.455174865Z 2026-12-21T16:04:56: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:04:56.455186541Z 2026-12-21T16:04:56: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:04:56.455188749Z 2026-12-21T16:04:56: Client attacker-01 [10.10.1.66:56633] disconnected.
+broker-1  | 2026-12-21T16:04:57.050710641Z 2026-12-21T16:04:57: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:04:58.335476697Z 2026-12-21T16:04:58: New connection from 10.10.1.66:59667 on port 1883.
+broker-1  | 2026-12-21T16:04:58.335549860Z 2026-12-21T16:04:58: New client connected from 10.10.1.66:59667 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:04:58.335554449Z 2026-12-21T16:04:58: No will message specified.
+broker-1  | 2026-12-21T16:04:58.335557326Z 2026-12-21T16:04:58: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:04:58.336993244Z 2026-12-21T16:04:58: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:04:58.337021538Z 2026-12-21T16:04:58: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:04:58.337025171Z 2026-12-21T16:04:58: Client attacker-01 [10.10.1.66:59667] disconnected.
+broker-1  | 2026-12-21T16:04:58.739321127Z 2026-12-21T16:04:58: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:04:59.907930004Z 2026-12-21T16:04:59: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (47 bytes))
+broker-1  | 2026-12-21T16:05:00.325166584Z 2026-12-21T16:05:00: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (63 bytes))
+broker-1  | 2026-12-21T16:05:01.010663638Z 2026-12-21T16:05:01: New connection from 10.10.1.66:55529 on port 1883.
+broker-1  | 2026-12-21T16:05:01.010686004Z 2026-12-21T16:05:01: New client connected from 10.10.1.66:55529 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:01.010687736Z 2026-12-21T16:05:01: No will message specified.
+broker-1  | 2026-12-21T16:05:01.010689003Z 2026-12-21T16:05:01: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:01.011006048Z 2026-12-21T16:05:01: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:05:01.011024318Z 2026-12-21T16:05:01: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:01.011026440Z 2026-12-21T16:05:01: Client attacker-01 [10.10.1.66:55529] disconnected.
+broker-1  | 2026-12-21T16:05:02.216730465Z 2026-12-21T16:05:02: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:05:03.271451347Z 2026-12-21T16:05:03: New connection from 10.10.1.66:54945 on port 1883.
+broker-1  | 2026-12-21T16:05:03.271499681Z 2026-12-21T16:05:03: New client connected from 10.10.1.66:54945 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:03.271504565Z 2026-12-21T16:05:03: No will message specified.
+broker-1  | 2026-12-21T16:05:03.271508087Z 2026-12-21T16:05:03: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:03.272305471Z 2026-12-21T16:05:03: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:05:03.272338486Z 2026-12-21T16:05:03: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:03.272343198Z 2026-12-21T16:05:03: Client attacker-01 [10.10.1.66:54945] disconnected.
+broker-1  | 2026-12-21T16:05:04.578950260Z 2026-12-21T16:05:04: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:04.890468378Z 2026-12-21T16:05:04: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:05:04.890488065Z 2026-12-21T16:05:04: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (28 bytes))
+broker-1  | 2026-12-21T16:05:04.890490360Z 2026-12-21T16:05:04: Sending PUBLISH to smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (28 bytes))
+broker-1  | 2026-12-21T16:05:04.891129727Z 2026-12-21T16:05:04: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/ack', ... (28 bytes))
+broker-1  | 2026-12-21T16:05:05.900771151Z 2026-12-21T16:05:05: New connection from 10.10.1.66:39043 on port 1883.
+broker-1  | 2026-12-21T16:05:05.900848182Z 2026-12-21T16:05:05: New client connected from 10.10.1.66:39043 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:05.900853271Z 2026-12-21T16:05:05: No will message specified.
+broker-1  | 2026-12-21T16:05:05.900857815Z 2026-12-21T16:05:05: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:05.901682292Z 2026-12-21T16:05:05: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:05:05.901705131Z 2026-12-21T16:05:05: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:05.901709700Z 2026-12-21T16:05:05: Client attacker-01 [10.10.1.66:39043] disconnected.
+broker-1  | 2026-12-21T16:05:08.177575522Z 2026-12-21T16:05:08: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (48 bytes))
+broker-1  | 2026-12-21T16:05:12.791145619Z 2026-12-21T16:05:12: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (48 bytes))
+broker-1  | 2026-12-21T16:05:12.791180537Z 2026-12-21T16:05:12: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (29 bytes))
+broker-1  | 2026-12-21T16:05:12.791185300Z 2026-12-21T16:05:12: Sending PUBLISH to smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (29 bytes))
+broker-1  | 2026-12-21T16:05:12.792207797Z 2026-12-21T16:05:12: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/ack', ... (29 bytes))
+broker-1  | 2026-12-21T16:05:17.094033899Z 2026-12-21T16:05:17: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:05:17.597340022Z 2026-12-21T16:05:17: Received PINGREQ from temp-sensor-01
+broker-1  | 2026-12-21T16:05:17.597391617Z 2026-12-21T16:05:17: Sending PINGRESP to temp-sensor-01
+broker-1  | 2026-12-21T16:05:18.095044031Z 2026-12-21T16:05:18: Received PINGREQ from smart-plug-01
+broker-1  | 2026-12-21T16:05:18.095066582Z 2026-12-21T16:05:18: Sending PINGRESP to smart-plug-01
+broker-1  | 2026-12-21T16:05:18.759053823Z 2026-12-21T16:05:18: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:05:21.542956894Z 2026-12-21T16:05:21: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:21.768597318Z 2026-12-21T16:05:21: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:05:24.026010983Z 2026-12-21T16:05:24: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:25.977234877Z 2026-12-21T16:05:25: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T16:05:26.529571434Z 2026-12-21T16:05:26: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:28.471229399Z 2026-12-21T16:05:28: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:05:28.559597132Z 2026-12-21T16:05:28: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:28.791435978Z 2026-12-21T16:05:28: New connection from 10.10.1.66:36987 on port 1884.
+broker-1  | 2026-12-21T16:05:28.813094688Z 2026-12-21T16:05:28: New client connected from 10.10.1.66:36987 as attacker-01 (p4, c1, k60, u'operator').
+broker-1  | 2026-12-21T16:05:28.813117128Z 2026-12-21T16:05:28: No will message specified.
+broker-1  | 2026-12-21T16:05:28.813119643Z 2026-12-21T16:05:28: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:28.813666280Z 2026-12-21T16:05:28: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'ops/attacker-01/hello', ... (8 bytes))
+broker-1  | 2026-12-21T16:05:28.813680625Z 2026-12-21T16:05:28: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:28.813697274Z 2026-12-21T16:05:28: Client attacker-01 [10.10.1.66:36987] disconnected.
+broker-1  | 2026-12-21T16:05:28.818299141Z 2026-12-21T16:05:28: New connection from 10.10.1.66:52819 on port 1883.
+broker-1  | 2026-12-21T16:05:28.818340527Z 2026-12-21T16:05:28: New client connected from 10.10.1.66:52819 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:28.818345833Z 2026-12-21T16:05:28: No will message specified.
+broker-1  | 2026-12-21T16:05:28.818350127Z 2026-12-21T16:05:28: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:28.819033704Z 2026-12-21T16:05:28: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T16:05:28.819451590Z 2026-12-21T16:05:28: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:28.819478864Z 2026-12-21T16:05:28: Client attacker-01 [10.10.1.66:52819] disconnected.
+broker-1  | 2026-12-21T16:05:30.704167216Z 2026-12-21T16:05:30: New connection from 10.10.1.66:57251 on port 1883.
+broker-1  | 2026-12-21T16:05:30.704208153Z 2026-12-21T16:05:30: New client connected from 10.10.1.66:57251 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:30.704212153Z 2026-12-21T16:05:30: No will message specified.
+broker-1  | 2026-12-21T16:05:30.704215232Z 2026-12-21T16:05:30: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:30.704711914Z 2026-12-21T16:05:30: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:05:30.704723669Z 2026-12-21T16:05:30: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:30.704726790Z 2026-12-21T16:05:30: Client attacker-01 [10.10.1.66:57251] disconnected.
+broker-1  | 2026-12-21T16:05:30.817518196Z 2026-12-21T16:05:30: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:05:32.322159995Z 2026-12-21T16:05:32: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T16:05:32.926501489Z 2026-12-21T16:05:32: New connection from 10.10.1.66:53867 on port 1883.
+broker-1  | 2026-12-21T16:05:32.926575355Z 2026-12-21T16:05:32: New client connected from 10.10.1.66:53867 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:32.926581016Z 2026-12-21T16:05:32: No will message specified.
+broker-1  | 2026-12-21T16:05:32.926585089Z 2026-12-21T16:05:32: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:32.927151488Z 2026-12-21T16:05:32: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:05:32.927563491Z 2026-12-21T16:05:32: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:32.927582908Z 2026-12-21T16:05:32: Client attacker-01 [10.10.1.66:53867] disconnected.
+broker-1  | 2026-12-21T16:05:33.586442182Z 2026-12-21T16:05:33: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:05:35.035928640Z 2026-12-21T16:05:35: New connection from 10.10.1.66:56737 on port 1883.
+broker-1  | 2026-12-21T16:05:35.036062367Z 2026-12-21T16:05:35: New client connected from 10.10.1.66:56737 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:35.036066794Z 2026-12-21T16:05:35: No will message specified.
+broker-1  | 2026-12-21T16:05:35.036069904Z 2026-12-21T16:05:35: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:35.036903349Z 2026-12-21T16:05:35: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T16:05:35.036924509Z 2026-12-21T16:05:35: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:35.036928798Z 2026-12-21T16:05:35: Client attacker-01 [10.10.1.66:56737] disconnected.
+broker-1  | 2026-12-21T16:05:35.828969406Z 2026-12-21T16:05:35: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:37.128246504Z 2026-12-21T16:05:37: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T16:05:37.240886271Z 2026-12-21T16:05:37: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:37.864347541Z 2026-12-21T16:05:37: New connection from 10.10.1.66:34913 on port 1883.
+broker-1  | 2026-12-21T16:05:37.864390698Z 2026-12-21T16:05:37: New client connected from 10.10.1.66:34913 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:37.864395391Z 2026-12-21T16:05:37: No will message specified.
+broker-1  | 2026-12-21T16:05:37.864398624Z 2026-12-21T16:05:37: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:37.865804845Z 2026-12-21T16:05:37: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:05:37.865827464Z 2026-12-21T16:05:37: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:37.865831782Z 2026-12-21T16:05:37: Client attacker-01 [10.10.1.66:34913] disconnected.
+broker-1  | 2026-12-21T16:05:39.115248726Z 2026-12-21T16:05:39: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:05:40.356675966Z 2026-12-21T16:05:40: New connection from 10.10.1.66:49403 on port 1883.
+broker-1  | 2026-12-21T16:05:40.356727255Z 2026-12-21T16:05:40: New client connected from 10.10.1.66:49403 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:40.356731827Z 2026-12-21T16:05:40: No will message specified.
+broker-1  | 2026-12-21T16:05:40.356735888Z 2026-12-21T16:05:40: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:40.357969255Z 2026-12-21T16:05:40: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:05:40.357999627Z 2026-12-21T16:05:40: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:40.358004153Z 2026-12-21T16:05:40: Client attacker-01 [10.10.1.66:49403] disconnected.
+broker-1  | 2026-12-21T16:05:41.019244847Z 2026-12-21T16:05:41: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:05:41.281357741Z 2026-12-21T16:05:41: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:42.232370772Z 2026-12-21T16:05:42: New connection from 10.10.1.66:46097 on port 1883.
+broker-1  | 2026-12-21T16:05:42.232424310Z 2026-12-21T16:05:42: New client connected from 10.10.1.66:46097 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:42.232428966Z 2026-12-21T16:05:42: No will message specified.
+broker-1  | 2026-12-21T16:05:42.232432288Z 2026-12-21T16:05:42: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:42.233055786Z 2026-12-21T16:05:42: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (35 bytes))
+broker-1  | 2026-12-21T16:05:42.233188012Z 2026-12-21T16:05:42: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:42.233192442Z 2026-12-21T16:05:42: Client attacker-01 [10.10.1.66:46097] disconnected.
+broker-1  | 2026-12-21T16:05:42.916297264Z 2026-12-21T16:05:42: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T16:05:43.265300697Z 2026-12-21T16:05:43: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:43.724228535Z 2026-12-21T16:05:43: New connection from 10.10.1.66:53131 on port 1883.
+broker-1  | 2026-12-21T16:05:43.724275625Z 2026-12-21T16:05:43: New client connected from 10.10.1.66:53131 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:43.724280335Z 2026-12-21T16:05:43: No will message specified.
+broker-1  | 2026-12-21T16:05:43.724283637Z 2026-12-21T16:05:43: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:43.725315289Z 2026-12-21T16:05:43: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:05:43.725588986Z 2026-12-21T16:05:43: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:43.725614851Z 2026-12-21T16:05:43: Client attacker-01 [10.10.1.66:53131] disconnected.
+broker-1  | 2026-12-21T16:05:44.049466139Z 2026-12-21T16:05:44: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:05:45.630423524Z 2026-12-21T16:05:45: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T16:05:45.630462052Z 2026-12-21T16:05:45: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (29 bytes))
+broker-1  | 2026-12-21T16:05:45.630467043Z 2026-12-21T16:05:45: Sending PUBLISH to smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (29 bytes))
+broker-1  | 2026-12-21T16:05:45.631437475Z 2026-12-21T16:05:45: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/ack', ... (29 bytes))
+broker-1  | 2026-12-21T16:05:45.678650100Z 2026-12-21T16:05:45: New connection from 10.10.1.66:42777 on port 1883.
+broker-1  | 2026-12-21T16:05:45.678693427Z 2026-12-21T16:05:45: New client connected from 10.10.1.66:42777 as attacker-01 (p4, c1, k60).
+broker-1  | 2026-12-21T16:05:45.678698057Z 2026-12-21T16:05:45: No will message specified.
+broker-1  | 2026-12-21T16:05:45.678701445Z 2026-12-21T16:05:45: Sending CONNACK to attacker-01 (0, 0)
+broker-1  | 2026-12-21T16:05:45.679662789Z 2026-12-21T16:05:45: Received PUBLISH from attacker-01 (d0, q0, r0, m0, 'home/attacker-01/state', ... (36 bytes))
+broker-1  | 2026-12-21T16:05:45.679684687Z 2026-12-21T16:05:45: Received DISCONNECT from attacker-01
+broker-1  | 2026-12-21T16:05:45.679688971Z 2026-12-21T16:05:45: Client attacker-01 [10.10.1.66:42777] disconnected.
+broker-1  | 2026-12-21T16:05:46.114735781Z 2026-12-21T16:05:46: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:05:48.117441005Z 2026-12-21T16:05:48: Received PINGREQ from temp-sensor-01
+broker-1  | 2026-12-21T16:05:48.117488713Z 2026-12-21T16:05:48: Sending PINGRESP to temp-sensor-01
+broker-1  | 2026-12-21T16:05:48.635912030Z 2026-12-21T16:05:48: Received PINGREQ from smart-plug-01
+broker-1  | 2026-12-21T16:05:48.636070695Z 2026-12-21T16:05:48: Sending PINGRESP to smart-plug-01
+broker-1  | 2026-12-21T16:05:48.932195295Z 2026-12-21T16:05:48: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (65 bytes))
+broker-1  | 2026-12-21T16:05:48.977797390Z 2026-12-21T16:05:48: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:05:51.179052086Z 2026-12-21T16:05:51: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:05:51.866589830Z 2026-12-21T16:05:51: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (48 bytes))
+broker-1  | 2026-12-21T16:05:51.866620082Z 2026-12-21T16:05:51: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (30 bytes))
+broker-1  | 2026-12-21T16:05:51.866624186Z 2026-12-21T16:05:51: Sending PUBLISH to smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (30 bytes))
+broker-1  | 2026-12-21T16:05:51.867214543Z 2026-12-21T16:05:51: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/ack', ... (30 bytes))
+broker-1  | 2026-12-21T16:05:53.065964432Z 2026-12-21T16:05:53: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:54.549190645Z 2026-12-21T16:05:54: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:05:54.637584495Z 2026-12-21T16:05:54: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:05:56.911130453Z 2026-12-21T16:05:56: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:05:57.016123135Z 2026-12-21T16:05:57: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T16:05:58.905158579Z 2026-12-21T16:05:58: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:06:00.959309438Z 2026-12-21T16:06:00: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:06:01.528731903Z 2026-12-21T16:06:01: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T16:06:03.769960333Z 2026-12-21T16:06:03: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:06:04.120801230Z 2026-12-21T16:06:04: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (50 bytes))
+broker-1  | 2026-12-21T16:06:04.120834607Z 2026-12-21T16:06:04: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (29 bytes))
+broker-1  | 2026-12-21T16:06:04.120839742Z 2026-12-21T16:06:04: Sending PUBLISH to smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/cmd', ... (29 bytes))
+broker-1  | 2026-12-21T16:06:04.121392830Z 2026-12-21T16:06:04: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/ack', ... (29 bytes))
+broker-1  | 2026-12-21T16:06:05.286404046Z 2026-12-21T16:06:05: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:06:06.429821536Z 2026-12-21T16:06:06: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:06:07.853924667Z 2026-12-21T16:06:07: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (67 bytes))
+broker-1  | 2026-12-21T16:06:09.057549223Z 2026-12-21T16:06:09: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (48 bytes))
+broker-1  | 2026-12-21T16:06:10.300553113Z 2026-12-21T16:06:10: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:06:12.376020615Z 2026-12-21T16:06:12: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:06:13.223516746Z 2026-12-21T16:06:13: Received PUBLISH from temp-sensor-01 (d0, q0, r0, m0, 'home/temp-sensor-01/telemetry', ... (66 bytes))
+broker-1  | 2026-12-21T16:06:14.793560731Z 2026-12-21T16:06:14: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:06:17.273073007Z 2026-12-21T16:06:17: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (48 bytes))
+broker-1  | 2026-12-21T16:06:18.230001746Z 2026-12-21T16:06:18: Received PINGREQ from temp-sensor-01
+broker-1  | 2026-12-21T16:06:18.230026589Z 2026-12-21T16:06:18: Sending PINGRESP to temp-sensor-01
+broker-1  | 2026-12-21T16:06:19.275859085Z 2026-12-21T16:06:19: Received PINGREQ from smart-plug-01
+broker-1  | 2026-12-21T16:06:19.275907533Z 2026-12-21T16:06:19: Sending PINGRESP to smart-plug-01
+broker-1  | 2026-12-21T16:06:20.281795119Z 2026-12-21T16:06:20: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:06:23.049139300Z 2026-12-21T16:06:23: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:06:25.324979946Z 2026-12-21T16:06:25: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (48 bytes))
+broker-1  | 2026-12-21T16:06:28.059191797Z 2026-12-21T16:06:28: Received PUBLISH from smart-plug-01 (d0, q0, r0, m0, 'home/smart-plug-01/state', ... (49 bytes))
+broker-1  | 2026-12-21T16:06:29.416493458Z 2026-12-21T16:06:29: Client temp-sensor-01 [10.10.1.11:53977] disconnected: connection closed by client.
+broker-1  | 2026-12-21T16:06:29.420358228Z 2026-12-21T16:06:29: Client smart-plug-01 [10.10.1.12:35825] disconnected: connection closed by client.
+broker-1  | 2026-12-21T16:06:29.784359220Z 2026-12-21T16:06:29: mosquitto version 2.1.4 terminating

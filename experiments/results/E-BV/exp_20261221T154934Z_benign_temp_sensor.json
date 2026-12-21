@@ -1,11 +1,12 @@
 {
  "exp_id": "exp_20261221T154934Z_benign_temp_sensor",
- "pass": true,
+ "pass": false,
  "checks": {
   "every_device_logged_activity": true,
   "zero_device_failures": true,
   "mqtt_clients_connected_and_published": true,
   "zero_broker_denials": true,
+  "one_event_per_log_line": false,
   "sha256_matches": true,
   "no_truncation": true,
   "first_last_match_manifest": true,
@@ -22,7 +23,8 @@
   "device_events": {
    "temp-sensor-01": {
     "start": 1,
-    "publish": 29,
+    "publish": 30,
+    "connected": 1,
     "idle_begin": 1,
     "idle_end": 1
    }
@@ -43,6 +45,12 @@
   },
   "device_failures": {
    "temp-sensor-01": {}
+  },
+  "log_defects": {
+   "temp-sensor-01": {
+    "lines_with_several_events": 1,
+    "unparsable_lines": 0
+   }
   },
   "capture": {
    "sha256": "9fc4389da27c07cb6ad153d32af18b00262389a93256303ebd0a99dcb43b08ff",

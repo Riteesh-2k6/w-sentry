@@ -62,7 +62,7 @@ rng = random.Random(SEED)
 
 
 def log(event, **kw):
-    print(json.dumps({"ts": time.time(), "device_id": DEVICE_ID, "event": event, **kw}), flush=True)
+    print(json.dumps({"ts": time.time(), "device_id": DEVICE_ID, "event": event, **kw}) + "\n", end="", flush=True)  # one write per line: two threads (paho) or processes must not interleave events
 
 
 def syn_flood():

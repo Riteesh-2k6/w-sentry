@@ -42,11 +42,16 @@ def group_metrics(y, pred, p, mask):
     return {"macro_f1": m["macro_f1"], **rates(y[mask], pred[mask])}
 
 
-def write_split(cfg, cond, seed):
+def split_lists(cfg, cond, seed):
     caps = cfg["captures"]
     train = [c["exp_id"] for c in caps if c["seed"] != seed and c["attack_port"] in cfg["conditions"][cond]]
     test = [c["exp_id"] for c in caps if c["seed"] == seed]
     assert not set(train) & set(test)
+    return train, test
+
+
+def write_split(cfg, cond, seed):
+    train, test = split_lists(cfg, cond, seed)
     spec = {"name": f"port_{cond}_s{seed}", "level": "capture (exp_id)",
             "note": (f"E-PORT {cond}: train on seeds != {seed} with attack port in {cfg['conditions'][cond]}; "
                      f"test on every capture of seed {seed}. No capture is split."),

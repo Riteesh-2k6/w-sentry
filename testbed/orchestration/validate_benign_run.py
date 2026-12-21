@@ -48,15 +48,22 @@ def walk_pcap(path):
 
 
 def events(log):
-    out = []
+    """(events, lines holding more than one event, lines whose JSON does not parse). Every object on
+    a line is decoded, so two events a thread race wrote onto one line are counted, not lost."""
+    out, multi, bad = [], 0, 0
+    dec = json.JSONDecoder()
     for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
-        m = re.search(r"\{.*\}", line)
-        if m:
+        i, k = line.find("{"), 0
+        while i != -1:
             try:
-                out.append(json.loads(m.group(0)))
+                ev, end = dec.raw_decode(line, i)
             except ValueError:
-                pass
-    return out
+                bad += 1
+                break
+            out.append(ev); k += 1
+            i = line.find("{", end)
+        multi += k > 1
+    return out, multi, bad
 
 
 def broker_counts(log):
@@ -76,13 +83,16 @@ def validate(manifest_path):
     checks, info = {}, {}
 
     # traffic
-    dev_events, failures = {}, {}
+    dev_events, failures, log_defects = {}, {}, {}
     for log in sorted((raw / "logs").glob("*.log")):
         if log.stem in ("broker", "gateway"):
             continue
-        c = Counter(ev.get("event") for ev in events(log))
+        evs, multi, bad = events(log)
+        c = Counter(ev.get("event") for ev in evs)
         dev_events[log.stem] = dict(c)
         failures[log.stem] = {k: c[k] for k in FAILURE_EVENTS if c.get(k)}
+        if multi or bad:
+            log_defects[log.stem] = {"lines_with_several_events": multi, "unparsable_lines": bad}
     broker = broker_counts(raw / "logs" / "broker.log")
     mqtt_clients = [d["device_id"] for d in man["devices"] if "mqtt" in d.get("protocols", []) and d["role"] != "mqtt_broker"]
     info["device_events"], info["broker"] = dev_events, broker
@@ -90,7 +100,8 @@ def validate(manifest_path):
     checks["zero_device_failures"] = not any(failures.values())
     checks["mqtt_clients_connected_and_published"] = all(broker["connect"].get(c, 0) >= 1 and broker["publish"].get(c, 0) >= 1 for c in mqtt_clients)
     checks["zero_broker_denials"] = not broker["denied"] and broker["not_authorised"] == 0
-    info["device_failures"] = failures
+    info["device_failures"], info["log_defects"] = failures, log_defects
+    checks["one_event_per_log_line"] = not log_defects
 
     # capture
     pcap = ROOT / man["pcap"]["path"]

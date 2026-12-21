@@ -40,7 +40,7 @@ state = {"on": False}
 
 def log(event, **kw):
     rec = {"ts": time.time(), "device_id": DEVICE_ID, "event": event, **kw}
-    print(json.dumps(rec), flush=True)
+    print(json.dumps(rec) + "\n", end="", flush=True)  # one write per line: two threads (paho) or processes must not interleave events
 
 
 def on_message(client, _u, msg):
