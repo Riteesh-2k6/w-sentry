@@ -11,6 +11,8 @@ benign device's container for the attacker-identity control, ADR-009):
   scan_host  : ICMP echo + implicit ARP sweep of SWEEP_CIDRS (default 10.10.1.0/24 and the broker).
   mqtt_auth_abuse  : repeated MQTT CONNECTs with wrong credentials to the authenticated listener.
   mqtt_topic_abuse : MQTT subscribe/publish to topics the client id is not allowed to use (broker ACL).
+  none       : no attack at all (benign-only control); with ATTACK_BENIGN_PHASE=1 the container
+               only runs its benign phases and logs no *_begin/*_end event.
 
 ATTACK_BENIGN_PHASE=1 makes the container also publish benign MQTT under its own identity for
 BENIGN_AFTER_S seconds after the attack and during the START_OFFSET_S wait before it, so the
@@ -47,6 +49,7 @@ SCAN_PORT_HI = int(os.environ.get("SCAN_PORT_HI", "1024"))
 SEED = int(os.environ.get("SEED", "1"))
 BROKER_HOST = os.environ.get("BROKER_HOST", "10.10.2.10")
 AUTH_PORT = int(os.environ.get("AUTH_PORT", "1884"))          # authenticated mosquitto listener
+BENIGN_MQTT_PORT = int(os.environ.get("BENIGN_MQTT_PORT", "1883"))  # anonymous listener the benign phase uses
 SWEEP_CIDRS = os.environ.get("SWEEP_CIDRS", "10.10.1.0/24,10.10.2.10/32")
 SWEEP_ROUNDS = int(os.environ.get("SWEEP_ROUNDS", "2"))
 BENIGN_PHASE = os.environ.get("ATTACK_BENIGN_PHASE", "0") == "1"
@@ -242,7 +245,7 @@ def benign_phase(seconds, tag):
                 authed = True
                 log("benign_auth_publish", phase=tag)
             publish.single(f"home/{DEVICE_ID}/state", json.dumps({"seq": n, "ts": time.time()}),
-                           hostname=BROKER_HOST, port=1883, client_id=DEVICE_ID)
+                           hostname=BROKER_HOST, port=BENIGN_MQTT_PORT, client_id=DEVICE_ID)
             log("benign_publish", phase=tag, seq=n)
         except OSError as e:
             log("benign_error", error=str(e))
@@ -259,7 +262,7 @@ def main():
         time.sleep(START_OFFSET_S)  # the scenario's label_window start_offset_s matches this
     fn = {"flood_tcp": syn_flood, "scan_port": port_scan, "flood_udp": lambda: flood("udp"),
           "flood_icmp": lambda: flood("icmp"), "scan_host": host_sweep, "mqtt_auth_abuse": mqtt_auth_abuse,
-          "mqtt_topic_abuse": mqtt_topic_abuse}.get(ATTACK_FAMILY)
+          "mqtt_topic_abuse": mqtt_topic_abuse, "none": lambda: log("no_attack")}.get(ATTACK_FAMILY)
     if fn is None:
         log("error", reason="unknown ATTACK_FAMILY", family=ATTACK_FAMILY)
     else:

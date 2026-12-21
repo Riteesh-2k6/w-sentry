@@ -32,7 +32,11 @@ services:
   broker:
     build: ../brokers
     cap_add: [NET_ADMIN]
-    entrypoint: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && exec mosquitto -c /mosquitto/config/mosquitto.conf"]
+    # MQTT_ALT_PORT (default empty) adds a second anonymous listener with the same ACL, for the
+    # benign-port control of the port-variation runs (E-PORT-*); 1883 stays open in every run.
+    entrypoint: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && cp /mosquitto/config/mosquitto.conf /tmp/m.conf && if [ -n \"$$MQTT_ALT_PORT\" ]; then printf 'listener %s 0.0.0.0\\nallow_anonymous true\\nacl_file /mosquitto/config/acl_anonymous.conf\\n' \"$$MQTT_ALT_PORT\" >> /tmp/m.conf; fi && exec mosquitto -c /tmp/m.conf"]
+    environment:
+      MQTT_ALT_PORT: ${MQTT_ALT_PORT:-}
     depends_on: [gateway]
     networks:
       upstream: {ipv4_address: 10.10.2.10}
@@ -44,6 +48,7 @@ services:
     environment:
       DEVICE_ID: temp-sensor-01
       BROKER_HOST: 10.10.2.10
+      BROKER_PORT: ${BROKER_PORT:-1883}
       PERIOD_S: ${SENSOR_PERIOD_S:-2.0}
       JITTER: ${SENSOR_JITTER:-0.3}
       P_IDLE: ${SENSOR_P_IDLE:-0.02}
@@ -72,6 +77,7 @@ services:
       RATE_PPS: ${PLUG_ATTACK_RATE_PPS:-50}
       MAX_PPS: ${PLUG_ATTACK_MAX_PPS:-200}
       BROKER_HOST: 10.10.2.10
+      BROKER_PORT: ${BROKER_PORT:-1883}
       PERIOD_S: ${PLUG_PERIOD_S:-3.0}
       JITTER: ${PLUG_JITTER:-0.3}
       P_SELFCMD: ${PLUG_P_SELFCMD:-0.15}
@@ -89,7 +95,7 @@ services:
     command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u plc_server.py"]
     environment:
       DEVICE_ID: plc-01
-      MODBUS_PORT: "502"
+      MODBUS_PORT: ${MODBUS_PORT:-502}
       TICK_S: ${PLC_TICK_S:-1.0}
       SEED: ${PLC_SEED:-3}
     depends_on: [gateway]
@@ -103,7 +109,7 @@ services:
     environment:
       DEVICE_ID: plc-poller-01
       PLC_HOST: 10.10.1.21
-      MODBUS_PORT: "502"
+      MODBUS_PORT: ${MODBUS_PORT:-502}
       PERIOD_S: ${POLLER_PERIOD_S:-2.0}
       JITTER: ${POLLER_JITTER:-0.3}
       P_WRITE: ${POLLER_P_WRITE:-0.1}
@@ -119,7 +125,7 @@ services:
     command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u coap_device.py"]
     environment:
       DEVICE_ID: coap-sensor-01
-      COAP_PORT: "5683"
+      COAP_PORT: ${COAP_PORT:-5683}
       TICK_S: ${COAP_TICK_S:-2.0}
       SEED: ${COAP_SEED:-5}
     depends_on: [gateway]
@@ -133,7 +139,7 @@ services:
     environment:
       DEVICE_ID: coap-client-01
       COAP_HOST: 10.10.1.31
-      COAP_PORT: "5683"
+      COAP_PORT: ${COAP_PORT:-5683}
       PERIOD_S: ${COAP_CLIENT_PERIOD_S:-3.0}
       JITTER: ${COAP_CLIENT_JITTER:-0.3}
       SEED: ${COAP_CLIENT_SEED:-6}
@@ -161,6 +167,7 @@ services:
       SEED: ${ATTACK_SEED:-7}
       BROKER_HOST: 10.10.2.10
       AUTH_PORT: "1884"
+      BENIGN_MQTT_PORT: ${BROKER_PORT:-1883}
       SWEEP_CIDRS: ${ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
       SWEEP_ROUNDS: ${ATTACK_SWEEP_ROUNDS:-2}
       OWN_IP: 10.10.1.66

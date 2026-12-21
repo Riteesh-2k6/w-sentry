@@ -93,6 +93,18 @@ def resolve_label_windows(scenario, logs_dir, capture_start):
     return out
 
 
+def service_states(env):
+    """{service: {state, exit_code}} from `compose ps -a` after stop (tcpdump's exit is the capture's)."""
+    r = compose("ps", "-a", "--format", "json", env=env, check=False, capture=True)
+    out = {}
+    for line in r.stdout.splitlines():
+        if line.strip():
+            recs = json.loads(line)
+            for rec in recs if isinstance(recs, list) else [recs]:
+                out[rec.get("Service")] = {"state": rec.get("State"), "exit_code": rec.get("ExitCode")}
+    return out
+
+
 def git_commit():
     r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True)
     dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True).stdout.strip()
@@ -126,11 +138,12 @@ def main():
         print(f"recording {a.duration}s ...", flush=True)
         time.sleep(a.duration)
     finally:
+        if not a.keep:
+            compose("stop", env=env, check=False)  # before the logs, so tcpdump's exit statistics are in gateway.log
+        states = service_states(env)
         for svc in services:
             r = compose("logs", "--no-color", "--timestamps", svc, env=env, check=False, capture=True)
-            (raw_dir / "logs" / f"{svc}.log").write_text(r.stdout)
-        if not a.keep:
-            compose("stop", env=env, check=False)
+            (raw_dir / "logs" / f"{svc}.log").write_text(r.stdout + r.stderr)
     end = dt.datetime.now(dt.timezone.utc)
 
     pcap = raw_dir / f"{exp_id}.pcap"
@@ -161,6 +174,7 @@ def main():
         "git": git_commit(),
         "pcap": {"path": str(pcap.relative_to(ROOT)), "sha256": digest, "bytes": pcap.stat().st_size},
         "logs": sorted(p.name for p in (raw_dir / "logs").iterdir()),
+        "services": states,
         "extraction": summary,
         "processed": str((proc_dir / "flows.csv").relative_to(ROOT)),
         "host": {"platform": sys.platform, "python": sys.version.split()[0]},
