@@ -24,7 +24,8 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 ## Member 2: feature engineering and dataset research
 
 - Current work: flow schema v0.1.0 and reference extractor (`feature-extractor/python/flowmeter.py`).
-- Completed: schema draft, stdlib PCAP flow meter with self-check, dataset audit started (`docs/dataset-documentation/`).
+- Completed: schema draft, stdlib PCAP flow meter with self-check, public dataset audit (`docs/dataset-documentation/dataset-audit.md`, `dataset/registry/datasets.json`).
+- Findings (2026-12-21): only Gotham 2025, IoT-23 and Edge-IIoTset have PCAPs, label granularity and a licence confirmed on their own pages (CC BY 4.0). CICIoT2023 has PCAPs but no stated licence or PCAP-to-label mapping; MU-IoT (Manipur University, IEEE Access 2024) is PCAP+flow labels but "all rights reserved"; UNSW IoTraffic and Deakin are benign-only; BoT-IoT and ToN_IoT pages were unreachable (503). Recommended first three: IoT-23, Gotham 2025, then CICIoT2023 once CIC confirms licence and label provenance.
 - Blockers: none.
 - Next: packet-event and device-sequence representations; dataset registry with verified licences; split strategy ADR.
 
