@@ -1,0 +1,171 @@
+{
+  "exp_id": "E-AUDIT-1",
+  "model": "identity",
+  "seed": 0,
+  "status": "audit",
+  "note": "ADR-009 item 3 / Decision 3.4: can device identity alone explain the training labels? In-sample decision tree on one-hot identity columns only (an upper bound: a lookup of the majority label per identity).",
+  "config_path": "experiments\\configs\\audit_identity.json",
+  "split_path": "experiments/splits/smoke1_capture_time.json",
+  "schema_version": "0.1.0",
+  "git_commit": "7100b785951be4933c39910006d7d6788fe18931",
+  "finished_utc": "2026-12-21T14:35:57Z",
+  "python": "3.12.11",
+  "data": {
+    "features": [],
+    "labels": [],
+    "window": null,
+    "counts": {}
+  },
+  "checkpoint": null,
+  "metrics": {
+    "experiments/splits/smoke1_capture_time.json": {
+      "label_counts": {
+        "flood_tcp": 437,
+        "benign": 31
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "smart-plug-01",
+          "temp-sensor-01"
+        ],
+        "flood_tcp": [
+          "attacker-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.9821917808219178,
+          "accuracy": 0.9957264957264957,
+          "n": 468
+        },
+        "device_id/family": {
+          "macro_f1": 0.9821917808219178,
+          "accuracy": 0.9957264957264957,
+          "n": 468
+        },
+        "ip_pair/binary": {
+          "macro_f1": 1.0,
+          "accuracy": 1.0,
+          "n": 468
+        },
+        "ip_pair/family": {
+          "macro_f1": 1.0,
+          "accuracy": 1.0,
+          "n": 468
+        }
+      },
+      "max_macro_f1": 1.0,
+      "identity_explains_labels": true
+    },
+    "experiments/splits/smoke2_benign_train.json": {
+      "label_counts": {
+        "benign": 13
+      },
+      "devices_by_label": {
+        "benign": [
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "smart-plug-01",
+          "temp-sensor-01"
+        ]
+      },
+      "status": "single label class in training; identity cannot be tested here"
+    },
+    "experiments/splits/example_unseen_family.json": {
+      "label_counts": {
+        "flood_tcp": 437,
+        "benign": 34
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "smart-plug-01",
+          "temp-sensor-01"
+        ],
+        "flood_tcp": [
+          "attacker-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.9837069323370693,
+          "accuracy": 0.9957537154989384,
+          "n": 471
+        },
+        "device_id/family": {
+          "macro_f1": 0.9837069323370693,
+          "accuracy": 0.9957537154989384,
+          "n": 471
+        },
+        "ip_pair/binary": {
+          "macro_f1": 1.0,
+          "accuracy": 1.0,
+          "n": 471
+        },
+        "ip_pair/family": {
+          "macro_f1": 1.0,
+          "accuracy": 1.0,
+          "n": 471
+        }
+      },
+      "max_macro_f1": 1.0,
+      "identity_explains_labels": true
+    },
+    "pooled:exp_20261221T103433Z_benign_temp_sensor,exp_20261221T111528Z_benign_all_devices,exp_20261221T111852Z_attack_syn_flood,exp_20261221T112217Z_attack_port_scan": {
+      "label_counts": {
+        "scan_port": 2001,
+        "flood_tcp": 437,
+        "benign": 57
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "smart-plug-01",
+          "temp-sensor-01"
+        ],
+        "flood_tcp": [
+          "attacker-01"
+        ],
+        "scan_port": [
+          "attacker-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.981408345752608,
+          "accuracy": 0.9983967935871744,
+          "n": 2495
+        },
+        "device_id/family": {
+          "macro_f1": 0.6214597016757719,
+          "accuracy": 0.823246492985972,
+          "n": 2495
+        },
+        "ip_pair/binary": {
+          "macro_f1": 1.0,
+          "accuracy": 1.0,
+          "n": 2495
+        },
+        "ip_pair/family": {
+          "macro_f1": 0.6338514680483592,
+          "accuracy": 0.8248496993987976,
+          "n": 2495
+        }
+      },
+      "max_macro_f1": 1.0,
+      "identity_explains_labels": true
+    }
+  },
+  "threshold": 0.7
+}
