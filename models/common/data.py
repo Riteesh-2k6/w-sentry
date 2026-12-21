@@ -49,6 +49,10 @@ def attack_windows(manifest, root=REPO_ROOT, first_ts=None, slack_s=3.0):
                 events.setdefault(kind, {})[edge] = ev["ts"]
     for w in manifest.get("label_windows", []):
         rec = {"label": w["label"], "attacker_ip": w["attacker_ip"], "target_ip": w["target_ip"]}
+        if "start_ts" in w and "end_ts" in w:  # orchestrator-resolved absolute window (manifest is canonical)
+            rec.update(t_begin=w["start_ts"], t_end=w["end_ts"], source="manifest:" + w.get("source", "absolute"))
+            out.append(rec)
+            continue
         pair = next((v for v in events.values() if "begin" in v and "end" in v), None)
         if pair:
             rec.update(t_begin=pair["begin"], t_end=pair["end"], source="attacker_log")

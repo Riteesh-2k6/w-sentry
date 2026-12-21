@@ -53,6 +53,11 @@ def resolve_windows(manifest, capture_start, source="auto", root=ROOT):
     ip2dev = {d["ip"]: d["device_id"] for d in manifest["devices"]}
     out = []
     for w in manifest.get("label_windows", []):
+        if "start_ts" in w and "end_ts" in w:  # orchestrator already resolved it (absolute, from the attacker log)
+            out.append({**{k: w[k] for k in ("label", "attacker_ip", "target_ip", "start_ts", "end_ts")},
+                        "source": "manifest:" + w.get("source", "absolute"),
+                        "declared_offset_s": w.get("declared_offset_s"), "flows": 0})
+            continue
         start, end = capture_start + w["start_offset_s"], capture_start + w["end_offset_s"]
         used = "manifest"
         if source in ("auto", "log"):

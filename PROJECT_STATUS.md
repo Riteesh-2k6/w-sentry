@@ -55,6 +55,16 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 1. Resolved 2026-12-21: Docker Desktop does not start on the main laptop (AF_UNIX error 1920). Ubuntu 26.04 was installed in WSL2 with Docker Engine; `deployment/wsl/setup_ubuntu.sh` reproduces the host.
 2. No remote repository yet; large artefact storage (PCAPs) undecided (ADR-003 names a Hugging Face dataset repo as candidate).
 
+## Resolved 2026-12-21: label-window time reference
+
+Scenario offsets are measured from the attacker container's start, not from the capture, and
+`start_utc` is the orchestrator's wall clock. The orchestrator now writes `capture.first_packet_ts`
+/ `last_packet_ts` (from the PCAP) and absolute `label_windows` (`start_ts`/`end_ts`) resolved from
+the attacker's `*_begin`/`*_end` log events into every manifest; `label_join.py` and
+`models/common/data.py` read those first. `testbed/orchestration/backfill_windows.py` backfilled
+E000-E003. Re-joined counts on schema 0.1.1 flows: E002 437 flood_tcp / 15 benign, E003 2000
+scan_port / 15 benign, unchanged from the registry rows.
+
 ## Experiments run
 
 See `EXPERIMENT_REGISTRY.md`: E000, E000-fail, E001, E001-fail, E002, E003 (testbed), B001 (laptop benchmark).
