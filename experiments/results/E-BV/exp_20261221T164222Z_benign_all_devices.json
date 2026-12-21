@@ -1,0 +1,98 @@
+{
+ "exp_id": "exp_20261221T164222Z_benign_all_devices",
+ "pass": true,
+ "checks": {
+  "every_device_logged_activity": true,
+  "zero_device_failures": true,
+  "mqtt_clients_connected_and_published": true,
+  "zero_broker_denials": true,
+  "one_event_per_log_line": true,
+  "sha256_matches": true,
+  "no_truncation": true,
+  "first_last_match_manifest": true,
+  "packets_match_extraction": true,
+  "tcpdump_stats_consistent": true,
+  "tcpdump_exit_0": true,
+  "no_label_windows": true,
+  "only_benign_flows": true,
+  "manifest_keys_present": true,
+  "first_packet_ts_set": true,
+  "extraction_matches_flows_csv": true
+ },
+ "info": {
+  "device_events": {
+   "coap-client-01": {
+    "start": 1,
+    "get_ok": 34,
+    "notify": 50
+   },
+   "coap-sensor-01": {
+    "start": 1,
+    "value_update": 56,
+    "get": 90
+   },
+   "plc-01": {
+    "start": 1,
+    "register_write": 5
+   },
+   "plc-poller-01": {
+    "start": 1,
+    "poll": 51,
+    "write": 5
+   },
+   "smart-plug-01": {
+    "start": 1,
+    "connected": 1,
+    "state_report": 38,
+    "cmd_sent": 2,
+    "cmd_applied": 2
+   },
+   "temp-sensor-01": {
+    "start": 1,
+    "connected": 1,
+    "publish": 46,
+    "idle_begin": 1,
+    "idle_end": 1
+   }
+  },
+  "broker": {
+   "connect": {
+    "temp-sensor-01": 1,
+    "smart-plug-01": 1
+   },
+   "publish": {
+    "temp-sensor-01": 46,
+    "smart-plug-01": 42
+   },
+   "denied": {},
+   "not_authorised": 0,
+   "listeners": [
+    "1883",
+    "1884"
+   ]
+  },
+  "device_failures": {
+   "coap-client-01": {},
+   "coap-sensor-01": {},
+   "plc-01": {},
+   "plc-poller-01": {},
+   "smart-plug-01": {},
+   "temp-sensor-01": {}
+  },
+  "log_defects": {},
+  "capture": {
+   "sha256": "ae7399fcee165635187e33dafadde4adc145ba1abcd3d5646a9df98e494bd2b7",
+   "packets": 610,
+   "first_ts": 1797871352.820763,
+   "last_ts": 1797871463.625304,
+   "trailing_bytes": 0,
+   "tcpdump_captured": 610,
+   "tcpdump_dropped_by_kernel": 0,
+   "gateway_exit_code": 0
+  },
+  "labels": {
+   "benign": 13
+  },
+  "flows": 13
+ }
+}

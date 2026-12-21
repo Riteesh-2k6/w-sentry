@@ -1,0 +1,64 @@
+{
+  "exp_id": "E-PORT-3",
+  "seed": 11,
+  "status": "pilot",
+  "note": "pilot, 3 seeds: flood_tcp only, per-flow classical baselines; not a generalisation result",
+  "data": {
+    "dataset_root": ".",
+    "window_n": 8,
+    "window_stride": 4,
+    "pad_short": true,
+    "label_mode": "last",
+    "lan_prefix": "10.10.1.",
+    "label_slack_s": 3.0,
+    "split": "experiments/splits/port_multi_s11.json",
+    "exclude_features": [
+      "proto",
+      "duration",
+      "fwd_pkts",
+      "bwd_pkts",
+      "fwd_bytes",
+      "bwd_bytes",
+      "fwd_payload_bytes",
+      "bwd_payload_bytes",
+      "pkt_len_mean",
+      "pkt_len_std",
+      "pkt_len_min",
+      "pkt_len_max",
+      "iat_mean",
+      "iat_std",
+      "iat_min",
+      "iat_max",
+      "fwd_iat_mean",
+      "bwd_iat_mean",
+      "syn_cnt",
+      "ack_cnt",
+      "fin_cnt",
+      "rst_cnt",
+      "psh_cnt",
+      "direction_changes"
+    ]
+  },
+  "model": {
+    "family": "baselines",
+    "task": "binary",
+    "models": [
+      "lgbm"
+    ],
+    "representations": [
+      "flow"
+    ],
+    "params": {
+      "rf": {
+        "n_estimators": 200
+      },
+      "lgbm": {
+        "n_estimators": 200,
+        "min_child_samples": 2
+      },
+      "logreg": {
+        "C": 1.0
+      }
+    }
+  }
+}

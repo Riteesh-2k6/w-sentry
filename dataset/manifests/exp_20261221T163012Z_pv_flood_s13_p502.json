@@ -196,5 +196,49 @@
   "host": {
     "platform": "linux",
     "python": "3.14.4"
+  },
+  "labels": {
+    "label_join_version": "0.1.0",
+    "rule": "attack iff {ip_a, ip_b} == {attacker_ip, target_ip} and [start_ts, end_ts] overlaps the window (closed)",
+    "capture_start_ts": 1797870620.450371,
+    "windows": [
+      {
+        "label": "flood_tcp",
+        "attacker_ip": "10.10.1.66",
+        "target_ip": "10.10.2.10",
+        "start_ts": 1797870644.054362,
+        "end_ts": 1797870664.058841,
+        "source": "manifest:attacker_log",
+        "declared_offset_s": [
+          20,
+          40
+        ],
+        "flows": 462
+      }
+    ],
+    "counts": {
+      "label": {
+        "attack": 462,
+        "benign": 38
+      },
+      "attack_family": {
+        "flood_tcp": 462,
+        "none": 38
+      },
+      "device_id": {
+        "attacker-01": 486,
+        "coap-client-01": 1,
+        "coap-sensor-01": 1,
+        "gateway": 3,
+        "plc-01": 1,
+        "plc-poller-01": 1,
+        "smart-plug-01": 3,
+        "temp-sensor-01": 3,
+        "unknown": 1
+      }
+    },
+    "labelled": "dataset/processed/exp_20261221T163012Z_pv_flood_s13_p502/flows_labelled.csv",
+    "labelled_sha256": "77181d47104a48daa2fadd5ba2d8b3d0100bef2e5d51686b8517219e7b5d84e5",
+    "flows": 500
   }
 }

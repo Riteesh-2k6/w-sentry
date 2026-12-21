@@ -1,0 +1,39 @@
+{
+  "exp_id": "E-PORT-1",
+  "seed": 7,
+  "status": "pilot",
+  "note": "pilot, 3 seeds: flood_tcp only, per-flow classical baselines; not a generalisation result",
+  "data": {
+    "dataset_root": ".",
+    "window_n": 8,
+    "window_stride": 4,
+    "pad_short": true,
+    "label_mode": "last",
+    "lan_prefix": "10.10.1.",
+    "label_slack_s": 3.0,
+    "split": "experiments/splits/port_multi_s7.json",
+    "exclude_features": []
+  },
+  "model": {
+    "family": "baselines",
+    "task": "binary",
+    "models": [
+      "rf"
+    ],
+    "representations": [
+      "flow"
+    ],
+    "params": {
+      "rf": {
+        "n_estimators": 200
+      },
+      "lgbm": {
+        "n_estimators": 200,
+        "min_child_samples": 2
+      },
+      "logreg": {
+        "C": 1.0
+      }
+    }
+  }
+}
