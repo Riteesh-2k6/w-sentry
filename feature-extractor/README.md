@@ -9,6 +9,7 @@ uses numpy for `.npz` output when it is importable and falls back to JSON.
 | `python/flowmeter.py` | `dataset/raw/<exp>/<exp>.pcap` | `dataset/processed/<exp>/flows.csv` (schema `schema/flow_schema_v0.1.1.json`) |
 | `python/label_join.py` | manifest + flows.csv | `flows_labelled.csv` (+ `device_id`, `label`, `attack_family`, `exp_id`, `scenario_id`); writes `labels` into the manifest |
 | `python/sequences.py` | split manifest (`experiments/splits/`) + labelled flows | `dataset/processed/sequences/<split>/{train,val,test}.npz`, `summary.json` |
+| `python/timebins.py` | split manifest + PCAP + labelled flows + manifests | per-device time bins (schema `schema/timebin_schema_v0.1.0.json`), `dataset/processed/timebins/<split>_bin<s>/{train,val,test}.npz`, `summary.json`; `--ablate` writes bin-size statistics (`docs/dataset-documentation/temporal-representation.md`) |
 | `python/quality_checks.py` | manifests (+ split manifest) | pass/fail table on stdout, optional Markdown report |
 
 ## From four manifests to sequence files
