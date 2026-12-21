@@ -89,7 +89,7 @@ def run_one(cfg, cond, feat_set, model, seed):
            "by_attack_port": {str(q): group_metrics(y, pred, p, port == q) for q in sorted(set(port))},
            "benign_standard_ports": rates(y[~alt & (y == 0)], pred[~alt & (y == 0)]),
            "benign_alternate_ports": rates(y[alt & (y == 0)], pred[alt & (y == 0)]),
-           "train_counts": {k: int(v) for k, v in zip(*np.unique(tr["flow_bin"], return_counts=True))}}
+           "train_counts": {str(k): int(v) for k, v in zip(*np.unique(tr["flow_bin"], return_counts=True))}}
     write_results(rc, data, f"{cond}_{feat_set}/{model}_s{seed}", res, None,
                   {"condition": cond, "feature_set": feat_set, "train_ports": cfg["conditions"][cond]})
     return res

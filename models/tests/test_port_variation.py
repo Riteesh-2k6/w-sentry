@@ -35,7 +35,7 @@ have = cfg_path.exists() and all((D.REPO_ROOT / "dataset/processed" / c["exp_id"
 @pytest.mark.skipif(not have, reason="E-PORT captures not extracted")
 def test_loader_excludes_port_features():
     cfg = json.loads(cfg_path.read_text())
-    rc = {"data": {**cfg["data"], "split": "experiments/splits/port_fixed_s7.json", "exclude_features": ["dst_port_category"]}}
+    rc = {"data": {**cfg["data"], "split": PV.write_split(cfg, "fixed", 7), "exclude_features": ["dst_port_category"]}}
     data = D.prepare(rc)
     assert "dst_port_category" not in data["features"] and data["splits"]["train"]["F"].shape[1] == len(data["features"])
     assert np.isfinite(data["splits"]["test"]["F"]).all()
