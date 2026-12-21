@@ -1,6 +1,7 @@
 """Self-check for the reference extractor: builds a tiny Ethernet pcap in memory, runs the
-extractor twice and asserts flow assembly, direction handling, TCP flag counting and
-byte-identical reruns. Run: python feature-extractor/tests/test_flowmeter.py (or pytest)."""
+extractor twice and asserts flow assembly, direction handling, TCP flag counting, the
+schema 0.1.1 FIN hold (final ACK joins the closed flow, a new SYN on the same 5-tuple starts
+a new flow) and byte-identical reruns. Run: python feature-extractor/tests/test_flowmeter.py (or pytest)."""
 import hashlib
 import json
 import socket
@@ -49,9 +50,11 @@ frames = [
     (101.000, eth(ipv4(S, "10.10.1.1", 17, udp(5353, 53, b"q" * 12)))),
     (101.100, eth(ipv4(S, B, 6, tcp(40000, 1883, flowmeter.TCP_FIN | flowmeter.TCP_ACK)))),
     (101.110, eth(ipv4(B, S, 6, tcp(1883, 40000, flowmeter.TCP_FIN | flowmeter.TCP_ACK)))),
+    (101.120, eth(ipv4(S, B, 6, tcp(40000, 1883, flowmeter.TCP_ACK)))),  # final ACK of the close
     (101.200, eth(ipv4(S, B, 6, tcp(40001, 1883, flowmeter.TCP_SYN)))),  # second flow, left open
     (101.300, eth(b"\x00\x01\x08\x00\x06\x04\x00\x01" + b"\x02" * 6 + socket.inet_aton(S)
                   + b"\x00" * 6 + socket.inet_aton("10.10.1.254"), eth_type=0x0806)),
+    (101.500, eth(ipv4(S, B, 6, tcp(40000, 1883, flowmeter.TCP_SYN)))),  # port reuse: new flow
 ]
 
 
@@ -62,18 +65,28 @@ def run():
         s1 = flowmeter.extract(p, c1)
         s2 = flowmeter.extract(p, c2)
         assert c1.read_bytes() == c2.read_bytes(), "extractor is not deterministic"
-        assert s1["packets"] == 9 and s1["arp"] == 1 and s1["udp"] == 1 and s1["tcp"] == 7, s1
+        assert s1["packets"] == 11 and s1["arp"] == 1 and s1["udp"] == 1 and s1["tcp"] == 9, s1
+        assert s1["schema_version"] == flowmeter.__version__ == "0.1.1", s1
         rows = list(__import__("csv").DictReader(c1.open()))
-        assert [r["flow_id"] for r in rows] == ["0", "1", "2", "3"], rows
-        f = rows[0]  # TCP flow closed by FIN from both sides
+        assert [r["flow_id"] for r in rows] == ["0", "1", "2", "3", "4"], rows
+        f = rows[0]  # TCP flow closed by FIN from both sides, held so the final ACK joins it
         assert f["ip_a"] == S and f["port_b"] == "1883" and f["expiry_reason"] == "fin", f
-        assert f["fwd_pkts"] == "4" and f["bwd_pkts"] == "2" and f["syn_cnt"] == "2" and f["fin_cnt"] == "2", f
-        assert f["fwd_payload_bytes"] == "30" and f["direction_changes"] == "3", f
+        assert f["fwd_pkts"] == "5" and f["bwd_pkts"] == "2" and f["syn_cnt"] == "2" and f["fin_cnt"] == "2", f
+        assert f["ack_cnt"] == "6" and f["fwd_payload_bytes"] == "30" and f["direction_changes"] == "4", f
         assert f["dst_port_category"] == "2", f
-        assert abs(float(f["duration"]) - 1.11) < 1e-6, f
+        assert abs(float(f["duration"]) - 1.12) < 1e-6, f
         assert rows[1]["proto"] == "17" and rows[1]["expiry_reason"] == "eof", rows[1]
         assert rows[2]["port_a"] == "40001" and rows[2]["expiry_reason"] == "eof", rows[2]
         assert rows[3]["proto"] == "2054", rows[3]
+        r = rows[4]  # SYN on the reused 5-tuple ended the held flow and started this one
+        assert r["port_a"] == "40000" and r["fwd_pkts"] == "1" and r["expiry_reason"] == "eof", r
+        # a held flow that never sees another packet is still emitted as fin at flush
+        with tempfile.TemporaryDirectory() as d2:
+            p2, c3 = Path(d2, "u.pcap"), Path(d2, "u.csv")
+            p2.write_bytes(pcap(frames[:-1]))
+            flowmeter.extract(p2, c3)
+            held = list(__import__("csv").DictReader(c3.open()))[0]  # flush orders by start_ts
+            assert held["port_a"] == "40000" and held["expiry_reason"] == "fin" and held["fwd_pkts"] == "5", held
         print("flowmeter self-check passed", json.dumps(s1), hashlib.sha256(c1.read_bytes()).hexdigest()[:12])
 
 
