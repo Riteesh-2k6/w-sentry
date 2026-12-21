@@ -1,0 +1,24 @@
+# large artifacts never go to git (see DECISIONS.md ADR-003)
+dataset/raw/**/*.pcap
+dataset/raw/**/*.pcapng
+dataset/processed/
+experiments/results/**/*.pt
+experiments/results/**/*.pth
+experiments/results/**/*.onnx
+models/**/checkpoints/
+*.pcap
+*.pcapng
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+paper/manuscript/*.aux
+paper/manuscript/*.log
+paper/manuscript/*.out
+paper/manuscript/*.bbl
+paper/manuscript/*.blg
+paper/manuscript/*.synctex.gz
+# keep manifests and checksums even where pcaps are ignored
+!dataset/raw/**/manifest.json
+!dataset/raw/**/*.sha256
+!dataset/raw/**/logs/

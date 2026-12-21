@@ -1,0 +1,53 @@
+# PROJECT_STATUS.md
+
+Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD).
+
+## Milestone tracker
+
+| Milestone | Status | Notes |
+|---|---|---|
+| M1 Foundation | in progress (started 2026-12-21) | repo, workstreams, ADR-001, vertical slice, paper skeleton |
+| M2 Data and model prototypes | not started | |
+| M3 Scientific evaluation | not started | |
+| M4 System integration | not started | |
+| M5 Final research and validation | not started | |
+
+## Member 1: virtual testbed and dataset engineer
+
+- Current work: first vertical slice (temperature sensor -> Mosquitto -> gateway -> PCAP).
+- Completed: compose topology, device base image, sensor behaviour model, orchestrator, scenario `benign_temp_sensor`.
+- Blockers: Docker Desktop 4.87 fails to start on this laptop (Windows 26H2, error 1920 on AF_UNIX
+  socket files under `%LOCALAPPDATA%\Docker\run`). See "Blockers" below. No Ubuntu WSL2 distro installed.
+- Findings: none yet from captures.
+- Next: run the slice once Docker or WSL2 Ubuntu works; add smart plug, PLC, CoAP device; first attack scenario.
+
+## Member 2: feature engineering and dataset research
+
+- Current work: flow schema v0.1.0 and reference extractor (`feature-extractor/python/flowmeter.py`).
+- Completed: schema draft, stdlib PCAP flow meter with self-check, dataset audit started (`docs/dataset-documentation/`).
+- Blockers: none.
+- Next: packet-event and device-sequence representations; dataset registry with verified licences; split strategy ADR.
+
+## Member 3: deep learning and model research
+
+- Current work: not started in code. Literature on TCN-based IDS is being collected in `docs/literature-review/`.
+- Completed: model input/output contract agreed (`gateway/INTERFACES.md`).
+- Blockers: no device-level sequences until the slice runs and a public dataset with PCAPs is audited.
+- Next: TCN prototype on CICIoT2023 flows (public, labelled) with a capture-level split; autoencoder prototype; baselines.
+
+## Member 4: edge firewall, integration and paper
+
+- Current work: gateway interfaces, UNO Q constraints, paper skeleton.
+- Completed: `gateway/INTERFACES.md`, `deployment/arduino-uno-q/CONSTRAINTS.md`, `paper/manuscript/main.tex` (preliminary, no numbers).
+- Blockers: UNO Q board not on hand this week to verify nftables and kernel modules.
+- Next: policy engine with deterministic rules and a replayable decision log; latency benchmark harness.
+
+## Blockers (shared)
+
+1. Docker Desktop does not start (2026-12-21). Workaround candidates: fix the AF_UNIX driver / reboot,
+   or install Ubuntu in WSL2 and run the testbed with Linux network namespaces instead of Docker
+   (the orchestrator is written so either backend can host the topology; only Docker is implemented).
+
+## Experiments run
+
+See `EXPERIMENT_REGISTRY.md`. None yet.

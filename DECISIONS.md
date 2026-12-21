@@ -1,0 +1,14 @@
+# DECISIONS.md
+
+Significant architectural and methodological decisions. One ADR per file in `docs/decisions/`;
+this file is the index. Status: proposed | accepted | superseded.
+
+| ID | Date | Title | Status |
+|---|---|---|---|
+| ADR-001 | 2026-12-21 | V2 starts from a clean architecture; V1 is a source of lessons only | accepted |
+| ADR-002 | 2026-12-21 | One shared, versioned feature schema and one extractor for offline and live use | accepted |
+| ADR-003 | 2026-12-21 | Raw PCAPs are immutable, hashed and kept out of git; manifests are the unit of provenance | accepted |
+| ADR-004 | 2026-12-21 | Splits are made at capture/session/device/network level before any windowing | accepted |
+| ADR-005 | 2026-12-21 | Detection, risk assessment and enforcement are separate layers; the model never calls the firewall | accepted |
+| ADR-006 | 2026-12-21 | Reference extractor in stdlib Python first; C++ port only after the schema stabilises | accepted |
+| ADR-007 | 2026-12-21 | Virtual gateway is a routing container between an IoT LAN and an upstream network | accepted |
