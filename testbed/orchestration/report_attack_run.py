@@ -40,14 +40,16 @@ FLOODS = {"flood_tcp": (6, lambda l4: l4[13] == 0x02), "flood_udp": (17, lambda 
 RATE_TOLERANCE = 0.05
 
 
-def wire_packets(pcap, src, dst, family):
-    """Flood packets src -> dst in the gateway capture (SYN only / UDP / echo request) and the source MACs of src."""
+def wire_packets(pcap, src, dst, family, ports=None):
+    """Flood packets src -> dst in the gateway capture (SYN only / UDP / echo request) and the source MACs of src.
+    ports: the window's attacker_port_range; the attacker's benign sessions to the same broker also send SYNs."""
     proto, mine = FLOODS.get(family, (None, None))
     n, macs, a, b = 0, set(), socket.inet_aton(src), socket.inet_aton(dst.split("/")[0])
     for _, _, d, _ in flowmeter.read_pcap(pcap):
         if d[12:14] == b"\x08\x00" and d[26:30] == a:
             macs.add(d[6:12].hex(":"))
-            if d[30:34] == b and d[23] == proto and mine(d[14 + (d[14] & 15) * 4:]):
+            l4 = d[14 + (d[14] & 15) * 4:]
+            if d[30:34] == b and d[23] == proto and mine(l4) and (not ports or proto == 1 or ports[0] <= int.from_bytes(l4[:2], "big") <= ports[1]):
                 n += 1
     return n, sorted(macs)
 
@@ -107,7 +109,7 @@ def report(manifest_path):
         "mqtt_auth_abuse": lambda: len(proto(6)) == end["tried"] == end["refused"],
         "mqtt_topic_abuse": lambda: len(proto(6)) == end["rounds"],
     }[family]()
-    captured, macs = wire_packets(ROOT / man["pcap"]["path"], atk, w["target_ip"], family)
+    captured, macs = wire_packets(ROOT / man["pcap"]["path"], atk, w["target_ip"], family, w.get("attacker_port_range"))
     rep["attack"]["attacker_macs_on_wire"] = macs
     if family in FLOODS:
         rates = flood_rates(evs, w["end_ts"] - w["start_ts"])
