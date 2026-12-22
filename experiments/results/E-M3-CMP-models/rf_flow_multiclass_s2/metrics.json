@@ -1,0 +1,398 @@
+{
+  "exp_id": "E-M3-CMP-models",
+  "model": "rf_flow_multiclass_s2",
+  "seed": 2,
+  "status": "m3",
+  "note": "Frozen models of the matched comparison (E-M3-CMP-1, -2). Protocol: experiments/configs/m3_independent_protocol.md",
+  "config_path": "experiments/configs/m3_compare.json",
+  "split_path": "experiments/splits/identity_phase3b_h1a.json",
+  "schema_version": "0.2.0",
+  "git_commit": "42f6aa68719e771f4df65d4984945aeb4278cd9a",
+  "finished_utc": "2026-12-22T12:45:07Z",
+  "python": "3.12.11",
+  "data": {
+    "features": [
+      "proto",
+      "duration",
+      "fwd_pkts",
+      "bwd_pkts",
+      "fwd_bytes",
+      "bwd_bytes",
+      "fwd_payload_bytes",
+      "bwd_payload_bytes",
+      "pkt_len_mean",
+      "pkt_len_std",
+      "pkt_len_min",
+      "pkt_len_max",
+      "iat_mean",
+      "iat_std",
+      "iat_min",
+      "iat_max",
+      "fwd_iat_mean",
+      "bwd_iat_mean",
+      "syn_cnt",
+      "ack_cnt",
+      "fin_cnt",
+      "rst_cnt",
+      "psh_cnt",
+      "direction_changes",
+      "dst_port_category",
+      "icmp_type",
+      "icmp_code"
+    ],
+    "labels": [
+      "benign",
+      "flood_icmp",
+      "flood_tcp",
+      "flood_udp",
+      "mqtt_auth_abuse",
+      "mqtt_topic_abuse",
+      "scan_host",
+      "scan_port"
+    ],
+    "window": {
+      "n": 8,
+      "stride": 4
+    },
+    "counts": {
+      "train": {
+        "flows": {
+          "benign": 16889,
+          "flood_udp": 1002,
+          "flood_tcp": 869,
+          "scan_host": 508,
+          "mqtt_auth_abuse": 376,
+          "scan_port": 200,
+          "mqtt_topic_abuse": 29,
+          "flood_icmp": 1
+        },
+        "windows": {
+          "benign": 4143,
+          "flood_tcp": 217,
+          "flood_udp": 252,
+          "mqtt_auth_abuse": 93,
+          "mqtt_topic_abuse": 8,
+          "scan_host": 127,
+          "scan_port": 50
+        }
+      },
+      "val": {
+        "flows": {
+          "benign": 7519,
+          "flood_udp": 488,
+          "flood_tcp": 432,
+          "scan_host": 254,
+          "mqtt_auth_abuse": 188,
+          "mqtt_topic_abuse": 15
+        },
+        "windows": {
+          "benign": 1841,
+          "flood_tcp": 109,
+          "flood_udp": 123,
+          "mqtt_auth_abuse": 47,
+          "mqtt_topic_abuse": 4,
+          "scan_host": 63
+        }
+      },
+      "test": {
+        "flows": {},
+        "windows": {}
+      }
+    }
+  },
+  "checkpoint": {
+    "path": "models\\baselines\\checkpoints\\E-M3-CMP-models\\rf_flow_multiclass_s2.joblib",
+    "sha256": "453298de2e400b0bb71f4b19783da179fa64e2d77d712d4bd560c4c1a862661d"
+  },
+  "metrics": {
+    "train": {
+      "n": 19874,
+      "macro_f1_present": 0.9195978069001417,
+      "fpr_benign": 0.08804547338504354,
+      "attack_recall_any": 1.0,
+      "confusion_matrix": {
+        "labels": [
+          "benign",
+          "flood_icmp",
+          "flood_tcp",
+          "flood_udp",
+          "mqtt_auth_abuse",
+          "mqtt_topic_abuse",
+          "scan_host",
+          "scan_port"
+        ],
+        "rows_true_cols_pred": [
+          [
+            15402,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1484,
+            1
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            869,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1002,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            376,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            29,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            508,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            200
+          ]
+        ]
+      },
+      "per_class": {
+        "benign": {
+          "n": 16889,
+          "recall": 0.9119545266149565,
+          "precision": 1.0,
+          "f1": 0.9539500170326097
+        },
+        "flood_icmp": {
+          "n": 1,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0
+        },
+        "flood_tcp": {
+          "n": 869,
+          "recall": 1.0,
+          "precision": 0.9988505747126437,
+          "f1": 0.9994249568717654
+        },
+        "flood_udp": {
+          "n": 1002,
+          "recall": 1.0,
+          "precision": 0.9990029910269193,
+          "f1": 0.9995012468827931
+        },
+        "mqtt_auth_abuse": {
+          "n": 376,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0
+        },
+        "mqtt_topic_abuse": {
+          "n": 29,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0
+        },
+        "scan_host": {
+          "n": 508,
+          "recall": 1.0,
+          "precision": 0.25502008032128515,
+          "f1": 0.4064
+        },
+        "scan_port": {
+          "n": 200,
+          "recall": 1.0,
+          "precision": 0.9950248756218906,
+          "f1": 0.9975062344139651
+        }
+      }
+    },
+    "val": {
+      "n": 8896,
+      "macro_f1_present": 0.8964533298550156,
+      "fpr_benign": 0.09070355100412286,
+      "attack_recall_any": 1.0,
+      "confusion_matrix": {
+        "labels": [
+          "benign",
+          "flood_icmp",
+          "flood_tcp",
+          "flood_udp",
+          "mqtt_auth_abuse",
+          "mqtt_topic_abuse",
+          "scan_host",
+          "scan_port"
+        ],
+        "rows_true_cols_pred": [
+          [
+            6837,
+            0,
+            0,
+            1,
+            0,
+            0,
+            681,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            432,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            488,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            188,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            15,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            254,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "per_class": {
+        "benign": {
+          "n": 7519,
+          "recall": 0.9092964489958771,
+          "precision": 1.0,
+          "f1": 0.9524937308442463
+        },
+        "flood_tcp": {
+          "n": 432,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0
+        },
+        "flood_udp": {
+          "n": 488,
+          "recall": 1.0,
+          "precision": 0.9979550102249489,
+          "f1": 0.9989764585465711
+        },
+        "mqtt_auth_abuse": {
+          "n": 188,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0
+        },
+        "mqtt_topic_abuse": {
+          "n": 15,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0
+        },
+        "scan_host": {
+          "n": 254,
+          "recall": 1.0,
+          "precision": 0.2716577540106952,
+          "f1": 0.4272497897392767
+        }
+      }
+    }
+  },
+  "n_train": 19874
+}
