@@ -61,3 +61,7 @@ Unit, truth, aggregation, thresholds: section 3 of `m3_independent_protocol.md`.
 ## Limits
 
 One testbed. A found unseen family usually shares its shape with a seen one (a SYN flood and a port scan are the same flow; both MQTT abuses are short TCP sessions), so "found" is not evidence of unknown-attack detection. Units of a capture are not independent.
+
+## Correction, 2026-12-22, before any training
+
+The table lists 12 trained splits (seven families, three devices, two device references), not 11. So there are 12 x 9 x 2 x 3 = 648 fits, not 594. Nothing else changes.
