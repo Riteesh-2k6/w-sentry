@@ -50,10 +50,23 @@ The union over seeds is 22 bins; 9 are wrong in all three seeds.
 The fall is not the only cue: windows made up only of topic-abuse bins, with no fall inside them, are also recognised. But the perfect recall was measured
 in a design where attack and benign traffic never overlap, so it must not be read as detection of topic abuse as such.
 
+## Not forced by the inputs (added after E-M3-CMP-1)
+Tree models trained on exactly the same 8 x 24 windows make almost none of these errors on seed 17 (all units, seeds 0 / 1 / 2):
+
+| Model on 2 s windows | Topic-abuse bins found, of 11 | False positives |
+|---|---|---|
+| TCN (E-M3-TCN-8) | 11 / 11 / 11 | 22 / 11 / 9 |
+| Random Forest | 10 / 10 / 10 | 2 / 2 / 0 |
+| LightGBM | 11 / 11 / 11 | 0 / 0 / 0 |
+
+So the bin features do separate the end of a benign phase from this topic-abuse traffic, and the low precision belongs to the TCN as trained, not to the
+representation alone. Points 1 and 2 still limit what any of these models can claim: they separate traffic shapes, not permitted from forbidden topics.
+This comparison is exploratory; seed 17 had already been scored.
+
 ## Consequences
-- The model is unchanged. Tuning a threshold or a class weight would hide a data problem.
-- Data first: benign lulls and stops labelled benign, and topic abuse running on top of the benign mix. If the errors follow the lulls, the explanation is confirmed.
-- Then features: MQTT control-packet counts and refusal codes, where the traffic is not encrypted.
+- The model is unchanged. Any change needs new captures to be judged on, because seed 17 and seed 13 have both been used.
+- Data: benign lulls and stops labelled benign, and topic abuse running on top of the benign mix. If the errors follow the lulls, the explanation is confirmed.
+- Features: MQTT control-packet counts and refusal codes, where the traffic is not encrypted.
 - The independent captures of 2026-12-22 keep the phase-3 attack timing on purpose, one factor at a time, so they will probably show the same errors.
 
 Reproduce: `python -m models.audit.mqtt_topic_errors`; every false positive with its features is in `experiments/results/E-M3-ERR-1/errors.json`.
