@@ -5,15 +5,22 @@ writes one CSV row per flow in schema field order. The same assembler is meant t
 on live packets later (feed `FlowTable.add` from a raw socket); offline and live paths
 share this code on purpose (ADR-002, ADR-006).
 
-Usage: python flowmeter.py IN.pcap OUT.csv [--timeout 120]
+Memory is bounded by the flows open at one time, not by the capture: idle flows leave the table as
+capture time advances and are spilled to a temporary on-disk SQLite table, which is read back in
+flow_id order to write the CSV (flow_id order depends on packets that come after a flow ended).
+
+Usage: python flowmeter.py IN.pcap OUT.csv [--timeout 120] [--max-open-flows 1000000] [--progress N]
 Prints a JSON summary (packet counts, flow count, versions) on stdout.
 """
-import csv
+import argparse
 import json
 import socket
+import sqlite3
 import statistics
 import struct
 import sys
+from array import array
+from collections import OrderedDict
 from pathlib import Path
 
 __version__ = "0.2.0"
@@ -24,6 +31,9 @@ FIELDS = [f["name"] for f in SCHEMA["fields"]]
 LINKTYPE_ETHERNET, LINKTYPE_SLL, LINKTYPE_SLL2 = 1, 113, 276
 ICMP_ECHO = (0, 8)  # echo reply, echo request
 TCP_FIN, TCP_SYN, TCP_RST, TCP_PSH, TCP_ACK = 0x01, 0x02, 0x04, 0x08, 0x10
+# seconds a timestamp may run behind the newest one before an eagerly expired flow could differ
+REORDER_SLACK = 10.0
+MAX_OPEN_FLOWS = 1_000_000
 
 
 def read_pcap(path):
@@ -110,13 +120,14 @@ def port_category(port):
 
 class Flow:
     __slots__ = ("key", "src", "sport", "dst", "dport", "proto", "ts", "dirs", "lens",
-                 "payload", "flags", "fin_dirs", "rst", "closing", "icmp")
+                 "payload", "flags", "fin_dirs", "rst", "closing", "icmp", "created")
 
-    def __init__(self, key, pkt):
-        self.key = key
+    def __init__(self, key, pkt, created=0):
+        self.key, self.created = key, created   # created: index of the flow's first packet
         self.src, self.sport, self.dst, self.dport = pkt["src"], pkt["sport"], pkt["dst"], pkt["dport"]
         self.proto = pkt["proto"]
-        self.ts, self.dirs, self.lens = [], [], []   # ponytail: per-packet lists; stream stats if RAM matters
+        # ponytail: 13 bytes per packet of an open flow; running exact statistics if one flow ever outgrows RAM
+        self.ts, self.dirs, self.lens = array("d"), bytearray(), array("I")
         self.payload = [0, 0]
         self.flags = {"syn": 0, "ack": 0, "fin": 0, "rst": 0, "psh": 0}
         self.fin_dirs, self.rst = set(), False
@@ -142,18 +153,22 @@ class Flow:
     def fin_closed(self):
         return len(self.fin_dirs) == 2
 
-    def record(self, flow_id, reason):
+    def record(self):
+        """Schema fields except flow_id and expiry_reason."""
         ts, dirs, lens = self.ts, self.dirs, self.lens
         iats = [b - a for a, b in zip(ts, ts[1:])]
         fwd_ts = [t for t, d in zip(ts, dirs) if d == 0]
         bwd_ts = [t for t, d in zip(ts, dirs) if d == 1]
 
         def mean(xs): return round(statistics.fmean(xs), 6) if xs else 0.0
-        def std(xs): return round(statistics.pstdev(xs), 6) if len(xs) > 1 else 0.0
+        def std(xs):
+            if len(xs) == 2:  # same correctly rounded value as pstdev, without its Fraction arithmetic
+                return round(abs(xs[0] - xs[1]) / 2, 6)
+            return round(statistics.pstdev(xs), 6) if len(xs) > 2 else 0.0
         def iat_mean(t): return mean([b - a for a, b in zip(t, t[1:])])
 
         return {
-            "flow_id": flow_id, "ip_a": self.src, "port_a": self.sport, "ip_b": self.dst, "port_b": self.dport,
+            "ip_a": self.src, "port_a": self.sport, "ip_b": self.dst, "port_b": self.dport,
             "start_ts": round(ts[0], 6), "end_ts": round(ts[-1], 6), "proto": self.proto,
             "duration": round(ts[-1] - ts[0], 6),
             "fwd_pkts": dirs.count(0), "bwd_pkts": dirs.count(1),
@@ -170,16 +185,26 @@ class Flow:
             "dst_port_category": port_category(self.dport),
             "icmp_type": self.icmp[0], "icmp_code": self.icmp[1], "icmp_id": self.icmp[2],
             "icmp_seq_first": self.icmp[3], "icmp_seq_last": self.icmp[4],
-            "expiry_reason": reason,
         }
 
 
 class FlowTable:
-    def __init__(self, timeout=120.0, icmp_keying=True):
+    """Open flows in least-recently-seen order; ended flows go to a disk-backed spill table.
+
+    add() every packet, then read results() once. flow_id is the rank of (the packet that ended the
+    flow by RST, a new SYN or reuse of its key after the timeout), then the never-ended flows by
+    first timestamp: the order of an assembler that keeps every idle flow until its key returns."""
+
+    def __init__(self, timeout=120.0, icmp_keying=True, max_open_flows=MAX_OPEN_FLOWS):
         # icmp_keying=False reproduces schema 0.1.x (ICMP keyed by IP pair only); timebins uses it
         # to re-assemble flows of a 0.1.x flows.csv.
-        self.timeout, self.active, self.records, self.next_id = timeout, {}, [], 0
-        self.icmp_keying = icmp_keying
+        self.timeout, self.active = timeout, OrderedDict()
+        self.icmp_keying, self.max_open = icmp_keying, max_open_flows
+        self.packets, self.now = 0, float("-inf")
+        self.flows = self.peak_open = self.forced = self.late = 0
+        self.buf = []
+        self.db = sqlite3.connect("")  # private temporary database, on disk once it outgrows the cache
+        self.db.execute("CREATE TABLE f(key TEXT, created INT, ended INT, sub INT, first_ts REAL, row TEXT, reason TEXT)")
 
     def key_of(self, pkt):
         a, b = (pkt["src"], pkt["sport"]), (pkt["dst"], pkt["dport"])
@@ -189,57 +214,120 @@ class FlowTable:
             key += (("echo", pkt["icmp_id"]) if t in ICMP_ECHO else (t, pkt.get("icmp_code", -1)))
         return key
 
-    def _emit(self, key, reason):
+    def _emit(self, key, reason=None, ended=None, sub=0):
+        """ended: index of the packet that ended the flow; None for expiry and end of capture."""
         flow = self.active.pop(key)
-        self.records.append(flow.record(self.next_id, reason))
-        self.next_id += 1
+        rec = flow.record()
+        self.buf.append((repr(key), flow.created, ended, sub, flow.ts[0], ",".join(map(str, rec.values())),
+                         reason or ("fin" if flow.closing else None)))
+        self.flows += 1
+        if len(self.buf) >= 10000:
+            self._spill()
+
+    def _spill(self):
+        self.db.executemany("INSERT INTO f VALUES (?,?,?,?,?,?,?)", self.buf)
+        self.buf.clear()
 
     def add(self, ts, pkt, length):
+        """Assign one packet; returns the Flow it joined."""
+        self.packets += 1
+        now = self.packets
+        if ts > self.now:
+            self.now = ts
+        elif ts < self.now - REORDER_SLACK:
+            self.late += 1
+        horizon = self.now - self.timeout - REORDER_SLACK
+        while self.active:
+            oldest = next(iter(self.active))
+            if self.active[oldest].ts[-1] >= horizon:
+                break
+            self._emit(oldest)
         key = self.key_of(pkt)
         flow = self.active.get(key)
         if flow is not None and ts - flow.ts[-1] > self.timeout:
-            self._emit(key, "fin" if flow.closing else "idle")
+            self._emit(key, "fin" if flow.closing else "idle", now)
             flow = None
         elif flow is not None and flow.closing and pkt["flags"] & TCP_SYN:
-            self._emit(key, "fin")  # a new handshake on the same 5-tuple ends the held flow
+            self._emit(key, "fin", now)  # a new handshake on the same 5-tuple ends the held flow
             flow = None
         if flow is None:
-            flow = self.active[key] = Flow(key, pkt)
+            if len(self.active) >= self.max_open:
+                if not self.forced:
+                    print(f"warning: more than {self.max_open} open flows; expiring the least recently seen "
+                          "early (flow boundaries may differ from an unlimited run)", file=sys.stderr)
+                self.forced += 1
+                self._emit(next(iter(self.active)))
+            flow = self.active[key] = Flow(key, pkt, now)
+            self.peak_open = max(self.peak_open, len(self.active))
+        else:
+            self.active.move_to_end(key)
         flow.add(ts, pkt, length)
         if flow.rst:
-            self._emit(key, "rst")
+            self._emit(key, "rst", now, 1)
         elif flow.fin_closed():
-            flow.closing = True  # wait for the final ACK; emitted on next SYN, idle timeout or flush
+            flow.closing = True  # wait for the final ACK; emitted on next SYN, idle timeout or end
+        return flow
 
-    def flush(self):
-        for key in sorted(self.active, key=lambda k: self.active[k].ts[0]):
-            self._emit(key, "fin" if self.active[key].closing else "eof")
-        return self.records
+    def results(self):
+        """End the capture; yield (flow_id, created, csv_middle, expiry_reason) in flow_id order."""
+        while self.active:
+            self._emit(next(iter(self.active)))
+        self._spill()
+        # A flow that expired unended takes the position of the packet that reused its key, if any.
+        query = """SELECT created, row, COALESCE(reason, CASE WHEN nxt IS NULL THEN 'eof' ELSE 'idle' END)
+                   FROM (SELECT *, LEAD(created) OVER (PARTITION BY key ORDER BY created) AS nxt FROM f)
+                   ORDER BY ended IS NULL AND nxt IS NULL,
+                            COALESCE(ended, nxt, first_ts),
+                            CASE WHEN ended IS NULL AND nxt IS NULL THEN created ELSE sub END"""
+        for flow_id, (created, row, reason) in enumerate(self.db.execute(query)):
+            yield flow_id, created, row, reason
 
 
-def extract(pcap_path, csv_path, timeout=120.0, icmp_keying=True):
-    table = FlowTable(timeout, icmp_keying)
-    counts = {"packets": 0, "ipv4": 0, "arp": 0, "other": 0, "tcp": 0, "udp": 0, "icmp": 0}
+def is_ipv6(linktype, data):
+    off = {LINKTYPE_ETHERNET: 12, LINKTYPE_SLL: 14, LINKTYPE_SLL2: 0}.get(linktype)
+    if off is None:
+        return False
+    if linktype == LINKTYPE_ETHERNET and data[12:14] == b"\x81\x00":
+        off = 16
+    return data[off:off + 2] == b"\x86\xdd"
+
+
+def extract(pcap_path, csv_path, timeout=120.0, icmp_keying=True, max_open_flows=MAX_OPEN_FLOWS, progress=0):
+    table = FlowTable(timeout, icmp_keying, max_open_flows)
+    counts = {"packets": 0, "ipv4": 0, "arp": 0, "other": 0, "tcp": 0, "udp": 0, "icmp": 0, "ipv6": 0}
     for ts, linktype, data, origlen in read_pcap(pcap_path):
         counts["packets"] += 1
+        if progress and counts["packets"] % progress == 0:
+            print(f"packets={counts['packets']} flows={table.flows} open_flows={len(table.active)}",
+                  file=sys.stderr, flush=True)
         pkt = parse_packet(linktype, data)
         if pkt is None:
             counts["other"] += 1
+            counts["ipv6"] += is_ipv6(linktype, data)  # subset of "other": skipped, not modelled
             continue
         counts["arp" if pkt["proto"] == 2054 else "ipv4"] += 1
         counts[{6: "tcp", 17: "udp", 1: "icmp"}.get(pkt["proto"], "other")] += 1 if pkt["proto"] in (1, 6, 17) else 0
         table.add(ts, pkt, origlen)
-    records = table.flush()
+    flows = 0
     with open(csv_path, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=FIELDS, lineterminator="\n")
-        w.writeheader()
-        w.writerows(records)
+        fh.write(",".join(FIELDS) + "\n")  # no field can contain a comma or quote
+        for flow_id, _, row, reason in table.results():
+            fh.write(f"{flow_id},{row},{reason}\n")
+            flows += 1
+    if table.late:
+        print(f"warning: {table.late} packets more than {REORDER_SLACK:g} s out of time order; "
+              "flows around them may be split", file=sys.stderr)
     return {"extractor_version": __version__, "schema_version": SCHEMA["version"],
-            "flow_timeout_s": timeout, "flows": len(records), **counts}
+            "flow_timeout_s": timeout, "flows": flows, **counts, "peak_open_flows": table.peak_open,
+            "forced_evictions": table.forced, "late_packets": table.late}
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
-        sys.exit(__doc__)
-    tmo = float(sys.argv[sys.argv.index("--timeout") + 1]) if "--timeout" in sys.argv else 120.0
-    print(json.dumps(extract(sys.argv[1], sys.argv[2], tmo), indent=2))
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("pcap")
+    ap.add_argument("csv")
+    ap.add_argument("--timeout", type=float, default=120.0)
+    ap.add_argument("--max-open-flows", type=int, default=MAX_OPEN_FLOWS)
+    ap.add_argument("--progress", type=int, default=0, metavar="N", help="report to stderr every N packets")
+    a = ap.parse_args()
+    print(json.dumps(extract(a.pcap, a.csv, a.timeout, max_open_flows=a.max_open_flows, progress=a.progress), indent=2))

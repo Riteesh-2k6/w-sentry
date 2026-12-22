@@ -38,6 +38,48 @@ Expected (schema 0.1.1, extractor 0.1.1; the 0.2.0 extractor adds five columns, 
 4 flows), 1c29862f9d25 (E001, 13), 5854152c5227 (E002, 452), 77514f08e7b9 (E003, 2015);
 re-running is byte-identical. Label counts land in each manifest under `labels.counts`.
 
+## Large captures
+
+`flowmeter.py IN.pcap OUT.csv [--timeout 120] [--max-open-flows 1000000] [--progress N]`
+
+- Packets are read one at a time. A flow idle for longer than the timeout (plus 10 s for out-of-order
+  timestamps) leaves the table as capture time advances and is spilled to a temporary on-disk SQLite table
+  (in the system temp directory). `flows.csv` is written in one final pass sorted into flow_id order, because
+  an id depends on packets that come later (whether an idle flow's 5-tuple is used again). The output is
+  byte-identical to keeping every flow in RAM, so the schema stays 0.2.0.
+- Memory grows with flows open at once (about 1.3 KB each) and, within an open flow, 13 bytes per packet
+  (statistics are computed when it ends), not with capture size. A single never-idle flow of very many
+  packets is the remaining ceiling.
+- `--max-open-flows`: at the limit the least recently seen flow is expired early, with one warning and a
+  `forced_evictions` count. Only then can flows split differently from an unlimited run.
+- `--progress N` prints packets, flows and open flows to stderr every N packets.
+- The summary adds `ipv6` (skipped frames, also counted in `other`), `peak_open_flows`, `forced_evictions`
+  and `late_packets` (more than 10 s behind the newest timestamp).
+
+## Performance
+
+Benchmark B002, 2026-12-22: Intel i5-13450HX, 24 GB, Windows 11, Python 3.14.7, one thread. Median of 3
+alternating runs of `extract()`; peak RSS is the process peak working set. Before = the 0.2.0 extractor at
+b9adf66. The laptop was not idle, and single runs of one version vary by up to 1.5x.
+
+| IoT-23 PCAP | size | packets | flows | peak open | before | after |
+|---|---:|---:|---:|---:|---|---|
+| Malware 1-1 (scan-heavy) | 146 MB | 1,686,291 | 626,224 | 347 | 42 s, 1,459 MB | 57 s, 40 MB |
+| Honeypot Echo 5-1 (largest downloaded) | 381 MB | 398,313 | 1,404 | 272 | 4.7 s, 85 MB | 5.2 s, 72 MB |
+
+Memory no longer scales with the capture; the scan-heavy case is about a third slower (spill and final sort).
+The 1,459 MB before was every flow record held until the end. At 1-1's rate (about 3 MB/s) a 21 GB capture
+of that kind would take about 2 hours and need temporary disk of a few times its flows.csv; neither has been
+run (no capture over 381 MB is downloaded).
+
+Byte-identity: `flows.csv` equals the before version on all 37 manifest captures and all 9 IoT-23 PCAPs;
+`timebins.packets()` output is identical on the 37 captures under both ICMP keyings.
+
+Echo 5-1 end to end against its Zeek `conn.log.labeled` (`scripts/iot23_compare_flows.py`): 1,404 flows vs
+1,374 rows; 1,203 rows matched, including all 1,203 IPv4 TCP and UDP rows. The 171 unmatched are 111 IPv6
+rows (not modelled) and 60 ICMPv4 rows (the script matches ICMP on ports, which Zeek fills with type/code).
+The PCAP has 413 IPv6 frames; the audit's "1,068 IPv6" for this file was the whole `other` count.
+
 ## Label rule (label_join v0.1.0)
 
 - `device_id`: inventory device whose `ip` equals `ip_a` (the initiator); else `unknown`.
