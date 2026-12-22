@@ -44,6 +44,7 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
   - Port 1884 now has more benign than attack flows in the auth-abuse runs (278-288 against 187-189).
   - Label rule fix: `attacker_port_range` applies to TCP and UDP flows only, so the ICMP replies to a UDP flood stay attack. The 50 earlier captures relabel identically.
   - Next: two or more extra benign runs with attacker-01's discovery, so the sweep pairs become benign-majority; more seeds for the port scan, poller scan and ICMP flood; more topic-abuse volume (14-15 attack flows per capture).
+- Seed-17 test set (2026-12-22, `v2-ws1-seed17`, E-WS1-30..37, hand-over `docs/handover/ws1-seed17.md`): one capture per family plus benign-all-devices, all checks pass, both extractors byte-identical. All started 11:27:16Z or later, after the H1a' protocol commit 9784181 (11:26:06Z). Not scored.
 
 ## Member 2: feature engineering and dataset research
 
