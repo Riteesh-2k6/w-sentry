@@ -94,7 +94,19 @@ def test_attacker_port_range_keeps_the_devices_own_session_benign():
     assert label_join.label_flow(own, [w], "benign")[0] == "attack"
 
 
+def test_attacker_port_range_does_not_exempt_icmp_backscatter():
+    """ICMP has no ports (port_a = port_b = 0): the target's port-unreachable replies to a UDP flood confined to a
+    source-port range are attack traffic, inside the window only."""
+    w = {"attacker_ip": A, "target_ip": T, "start_ts": 110.0, "end_ts": 120.0, "label": "flood_udp",
+         "attacker_port_range": [1024, 32767], "flows": 0}
+    icmp, before = flow(0, T, A, 111.0, 119.0), flow(1, T, A, 100.0, 101.0)
+    for r in (icmp, before):
+        r["proto"], r["port_a"], r["port_b"] = 1, 0, 0
+    assert [label_join.label_flow(r, [w], "benign")[0] for r in (icmp, before)] == ["attack", "benign"]
+
+
 if __name__ == "__main__":
     run()
+    test_attacker_port_range_does_not_exempt_icmp_backscatter()
     test_cidr_target_windows()
     test_attacker_port_range_keeps_the_devices_own_session_benign()

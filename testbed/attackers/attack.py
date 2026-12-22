@@ -19,9 +19,10 @@ BENIGN_AFTER_S seconds after the attack and during the START_OFFSET_S wait befor
 attacker address is not a label proxy. Phase markers are `benign_phase_start/stop`, never *_begin.
 BENIGN_MIX=1 makes that phase heavy and varied: many short MQTT sessions (1-4 messages), CoAP GETs
 to COAP_PEER and Modbus register reads from MODBUS_PEER, so the attacker's benign flow count is
-comparable to its attack flow count (docs/handover/ws3-identity-splits.md, blocker 1).
+comparable to its attack flow count (docs/handover/ws3-identity-splits.md, blocker 1). Every
+BENIGN_AUTH_EVERY-th session of the mix is a valid login on the authenticated listener.
 
-ATTACK_SPORTS="lo-hi" confines the source ports of flood_tcp and scan_port to a range below the
+ATTACK_SPORTS="lo-hi" confines the source ports of flood_tcp, flood_udp and scan_port to a range below the
 kernel's ephemeral range. The scenario repeats it as the label window's attacker_port_range, so the
 same device's concurrent benign session to the same target is not labelled attack.
 
@@ -63,6 +64,7 @@ BENIGN_PHASE = os.environ.get("ATTACK_BENIGN_PHASE", "0") == "1"
 BENIGN_AFTER_S = float(os.environ.get("BENIGN_AFTER_S", "20"))
 BENIGN_PERIOD_S = float(os.environ.get("BENIGN_PERIOD_S", "2.0"))
 BENIGN_MIX = os.environ.get("BENIGN_MIX", "0") == "1"
+BENIGN_AUTH_EVERY = int(os.environ.get("BENIGN_AUTH_EVERY", "25"))
 COAP_PEER = os.environ.get("COAP_PEER", "10.10.2.32")       # upstream services: an iot_lan peer would not cross the gateway
 MODBUS_PEER = os.environ.get("MODBUS_PEER", "10.10.2.22")
 SPORTS = tuple(int(p) for p in (os.environ.get("ATTACK_SPORTS") or "1024-65535").split("-"))
@@ -140,7 +142,7 @@ def flood(kind):
     log("flood_begin", kind=kind, target=TARGET_IP, port=TARGET_PORT, rate_pps=min(RATE_PPS, MAX_PPS), duration_s=DURATION_S)
     while time.time() < deadline:
         if kind == "udp":
-            pkt = IP(dst=TARGET_IP) / UDP(sport=rng.randint(1024, 65535), dport=TARGET_PORT) / Raw(rng.randbytes(64))
+            pkt = IP(dst=TARGET_IP) / UDP(sport=rng.randint(*SPORTS), dport=TARGET_PORT) / Raw(rng.randbytes(64))
         else:
             pkt = IP(dst=TARGET_IP) / ICMP(id=rng.randint(0, 65535) if ICMP_RANDOM_ID else echo_id, seq=sent & 0xFFFF) / Raw(rng.randbytes(56))
         send(pkt, verbose=0)
@@ -268,7 +270,7 @@ def benign_mix_phase(seconds, tag):
     n = {"mqtt": 0, "mqtt_auth": 0, "coap": 0, "modbus": 0}
     step = 0
     while time.time() < deadline:
-        kind = "mqtt_auth" if step % 25 == 0 else rng.choices(["mqtt", "coap", "modbus"], [8, 1, 1])[0]
+        kind = "mqtt_auth" if step % BENIGN_AUTH_EVERY == 0 else rng.choices(["mqtt", "coap", "modbus"], [8, 1, 1])[0]
         try:
             if kind == "coap":
                 ok, msgs = coap_get(), 1
