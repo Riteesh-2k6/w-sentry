@@ -71,6 +71,9 @@ def report(manifest_path):
         rep["checks"]["broker_refusals_only_in_window"] = refused["inside"] > 0 and refused["outside"] == 0
     rep["checks"]["attacker_log_matches_attack_traffic"] = {
         "flood_udp": lambda: sent.get("17") == end["sent"],
+        "flood_tcp": lambda: len(proto(6)) == end["sent"],  # one SYN source port per flow
+        "scan_port": lambda: len(proto(6)) == end["tried"],
+        "flood_icmp": lambda: sent.get("1") == end["sent"],  # echo requests the attacker sent
         "scan_host": lambda: sent.get("1") == end["icmp_probes"] and sent.get("2054", 0) >= end["arp_probes"],  # the sweep pairs also carry the attacker's own ARP
         "mqtt_auth_abuse": lambda: len(proto(6)) == end["tried"] == end["refused"],
         "mqtt_topic_abuse": lambda: len(proto(6)) == end["rounds"],
