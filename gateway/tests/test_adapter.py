@@ -4,9 +4,12 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pytest
-import torch
+
+for _m in ("numpy", "pandas", "torch"):  # the engine and its tests are stdlib only; without the models venv only this file is skipped
+    pytest.importorskip(_m)
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "gateway")]
