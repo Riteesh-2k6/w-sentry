@@ -112,6 +112,9 @@ def service_states(env):
 
 
 def git_commit():
+    if os.environ.get("IOTV2_GIT_COMMIT"):  # "<hash>[+dirty]", for a Windows worktree that git inside WSL cannot read
+        h, _, d = os.environ["IOTV2_GIT_COMMIT"].partition("+")
+        return {"commit": h, "dirty": bool(d)}
     r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True)
     dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True).stdout.strip()
     return {"commit": r.stdout.strip() or "none", "dirty": bool(dirty)}

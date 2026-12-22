@@ -49,7 +49,7 @@ def independent(name, seed, cond):
     if who != WHO:
         env.update(ATTACKER_HOST_ID=who["host"], ATTACKER_ID=who["device_id"], ATTACKER_MAC=who["mac"])
     sid = f"{name}_s{seed}_{cond}"
-    sc.update(scenario_id=sid, condition=cond.upper(), capture_set=f"{cond.upper()}-s{seed}",
+    sc.update(scenario_id=sid, condition=cond.upper(), capture_set=f"{cond.upper()}{seed}",
               attacker_identity={"device_id": who["device_id"], "mqtt_client_id": who["device_id"],
                                  "ip": f"{net['lan']}.{who['host']}", "mac": who["mac"] or "docker-assigned"},
               network_config={"iot_lan": f"{net['lan']}.0/24", "upstream": f"{net['up']}.0/24",
