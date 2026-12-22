@@ -38,14 +38,22 @@ An event without `window.start_ts` can raise an alert but never a restriction, s
 `device_id` decides which address a decision acts on, through the inventory. `src_ip` is optional and only compared: if it is not in canonical form, or belongs
 to another device, or to no device while `device_id` is known, the record is refused.
 
-Records are expected in time order. The engine still answers every one:
+`PolicyEngine.handle(record, now)` takes the arrival time (Unix seconds) from the caller's own clock.
+
+- **Live input must pass `now`.** Engine time is then `now` only. A record whose `ts` is more than 5 s (`clock_jitter_s`) before or after it is refused and moves nothing.
+  Once an arrival time was given, also before a restart, a record without one is refused.
+- **Without `now` is for replaying recorded files only and is not safe for live input.** The records are then their own clock, so one record dated ahead
+  moves engine time and every correct record after it is dropped as late. The command line of `engine.py` works this way.
+
+The engine answers every record:
 
 | Record | Rule of the decision | Effect |
 |---|---|---|
 | malformed, not JSON, too deep, too long, a number out of range | `R-MALFORMED` | none |
 | `src_ip` contradicts the inventory | `R-ADDRESS` | none |
-| more than 5 s older than the newest record, or older than the last model event of its device | `R-LATE` | none; engine time does not move |
-| more than 3600 s ahead of the newest record | `R-CLOCK` | none; after a real outage of that length start a new log |
+| live: more than 5 s behind its arrival; replay: more than 5 s older than the newest record; both: older than the last model event of its device | `R-LATE` | none |
+| live: more than 5 s ahead of its arrival, or without one; replay: more than 3600 s ahead of the newest record | `R-CLOCK` | none; in replay, after a real outage of that length, start a new log |
+| the fifth of these in a row (`impaired_after`), over all input or for one device of the inventory | `R-IMPAIRED`, severity high | none; warns once per run that detection is impaired. No alert does not mean no attack |
 | the decision cannot be written to the log | `R-LOG-FAILED`, `decision_id` null | none; says which action was not taken |
 
 ## L4 -> L5: PolicyDecision
@@ -62,7 +70,7 @@ decision is appended to `gateway/monitoring/decisions.jsonl` with its evidence, 
 policy engine can be replayed from a log without a model. The engine adds `decision_id`
 (`d00000001`, sequential per run) so `EnforcementResult` can refer back to it. The log's
 first line is a header with the engine configuration; every later line is
-`{"decision": PolicyDecision, "record": <the input record>}`. One decision is emitted per
+`{"decision": PolicyDecision, "record": <the input record>, "now": <arrival time, if one was given>}`. One decision is emitted per
 input record, `allow` (rule `R-NONE`) when nothing fired, so the log is a complete trace.
 `enforce` (0.2) is true when the firewall state changes; a repeat of a live restriction has `enforce: false` and the seconds left in `duration_s`.
 `release` (0.2) is present only on an operator rollback that releases an address. A record is written and flushed before the engine changes its state or returns the decision.
@@ -78,7 +86,7 @@ the usual `ts`, `device_id`, `src_ip` carries one of: `{"mqtt_connect_rate": 25.
 
 ## Operator -> L4: OperatorCommand (0.2)
 `{"ts": ..., "device_id": "plc-01", "operator": {"command": "rollback", "by": "<name>", "reason": "..."}}`. Rollback is the only command.
-It works at engine time whatever its `ts` says. A device without an inventory address gives `R-ROLLBACK-FAILED`, without `release`: nothing was released.
+It works at engine time whatever its `ts` says, and needs no arrival time. A device without an inventory address gives `R-ROLLBACK-FAILED`, without `release`: nothing was released.
 
 ## L5: Enforcement
 nftables table `inet iotv2` with one set per action (`logged`, `limited`, `blocked`,

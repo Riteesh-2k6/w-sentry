@@ -21,7 +21,7 @@ TABLE = "inet iotv2"
 SETS = {"log_only": "logged", "rate_limit": "limited", "block_temp": "blocked",
         "isolate_device": "isolated"}
 RATE_LIMIT = "10/second"
-REFUSED = ("R-MALFORMED", "R-ADDRESS", "R-LATE", "R-CLOCK", "R-ROLLBACK-FAILED", "R-OPERATOR-ROLLBACK")   # their ts is not log time
+REFUSED = ("R-MALFORMED", "R-ADDRESS", "R-LATE", "R-CLOCK", "R-IMPAIRED", "R-ROLLBACK-FAILED", "R-OPERATOR-ROLLBACK")   # their ts is not log time
 
 
 def bootstrap():
@@ -89,15 +89,18 @@ def current(path, decision_id):
         header = json.loads(fh.readline())
         if not header.get("header"):
             raise ValueError(f"{path} has no engine header, so the protected devices are unknown")
-        log = [json.loads(line)["decision"] for line in fh]
+        lines = [json.loads(line) for line in fh]
+    log = [x["decision"] for x in lines]
+    # arrival time if there is one, else the time of a record the engine used
+    times = [x["now"] if isinstance(x.get("now"), float) else x["decision"]["ts"] if x["decision"]["rule"] not in REFUSED else None for x in lines]
     d = next((x for x in log if x["decision_id"] == decision_id), None)
     if d is None:
         raise ValueError(f"no decision {decision_id} in {path}")
     later = next((x for x in log[log.index(d) + 1:] if x["device_id"] == d["device_id"] and x["enforce"]), None)
-    end = max((x["ts"] for x in log if x["ts"] is not None and x["rule"] not in REFUSED), default=0)
+    end = max((t for t in times if t is not None), default=0)
     if later:
         raise ValueError(f"{decision_id} is history: {later['decision_id']} changed {d['device_id']} after it")
-    if d["enforce"] and not d.get("release") and d["ts"] + d["duration_s"] <= end:
+    if d["enforce"] and not d.get("release") and times[log.index(d)] + d["duration_s"] <= end:
         raise ValueError(f"{decision_id} is history: it ended before the last record of the log")
     return d, set(header["config"]["allowlist"])
 

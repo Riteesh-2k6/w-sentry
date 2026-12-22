@@ -29,7 +29,7 @@ def replay(path, render=False, out=sys.stdout):
         for n, line in enumerate(fh, 1):
             rec = json.loads(line)
             logged = rec["decision"]
-            new = eng.handle(rec["record"])
+            new = eng.handle(rec["record"], rec.get("now"))
             counts[new["action"]] += 1
             if new != logged:
                 mismatches += 1

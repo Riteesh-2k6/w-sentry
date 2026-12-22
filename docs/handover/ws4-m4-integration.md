@@ -2,7 +2,7 @@
 
 Date: 2026-12-22. Owner: Member 4. Registry: E-M4-1..4. Decision: ADR-011. Record formats: `gateway/INTERFACES.md`.
 
-**Safety review.** An independent review of `dd06ffa` (engine 0.2.0) reproduced eight defects. Engine 0.3.0 fixes them; see "What the review found".
+**Safety review.** An independent review of `dd06ffa` (engine 0.2.0) reproduced eight defects. Engine 0.3.0 fixed them; 0.4.0 takes time from the arrival, because in 0.3.0 one record dated ahead could switch detection off. See "What the review found".
 
 **State.** Recorded captures run through bins, TCN, policy and nftables text in dry run. Nothing here can change a real firewall.
 Only attacking devices were restricted in 32 captures, and only during their attack. The policy is slow: model evidence needs about 17 s to rate limit, so attacks of 10 s only raise an alert.
@@ -104,6 +104,10 @@ Tests are in `gateway/tests/test_controlled.py`; each fails on `dd06ffa`.
 | 7. State changed before the audit line was written; a damaged last line was dropped | written first; a damaged complete line stops the start | `test_no_restriction_without_an_audit_line`, `test_state_changes_only_after_the_line_is_on_disk`, `test_rollback_after_restart` |
 | 8. `--resume` took settings and allowlist from the log | flag removed, a mismatch is refused; no duration above 3600 s | `test_settings_come_from_the_caller_never_from_the_log`, `test_hard_limit_on_durations` |
 
+**Found in 0.3.0:** the records under judgement were also the clock, so one record dated less than an hour ahead made every correct record after it late, without
+an alert. Now `handle(record, now)` takes the arrival time, and five rejected records in a row give `R-IMPAIRED`. Tests: `test_live_*`,
+`test_restart_with_arrival_times_gives_the_same_state`, `test_run_of_rejected_records_gives_one_warning`. Replaying a file without `now` still has the weakness, but warns.
+
 Also: the command line needs `--manifest` or `--allow`; `nft_dryrun.py` prints one decision that is still in force, never a whole log; the adapter compares all labels
 with `metrics.json`; an allowlist entry that matches nothing is an error.
 
@@ -117,10 +121,14 @@ with `metrics.json`; an allowlist entry that matches nothing is an error.
 | Restart with the same settings | restrictions and holds come back; after more than 60 s without records evidence is dropped |
 | Restart with other settings, or a damaged log | refused; check the live restrictions by hand, then start a new log |
 | Firewall table lost (reboot) while a restriction is live | the engine thinks it is active and does not issue it again until it expires |
-| Forward clock jump up to 3600 s | taken as an outage: restrictions and holds end early in the engine; the kernel keeps its own timeout |
-| Larger forward jump | every record is refused (`R-CLOCK`) until the clock is right or a new log is started |
-| First record of a log with a wrong future time | accepted, as there is nothing to compare it with; all later records are then late. Start a new log |
-| Clock set back by more than 5 s | every record is late (`R-LATE`) until the clock has caught up: no detection meanwhile, and visible only in the log |
+| Live: a device clock is off by more than 5 s | its records are refused; `R-IMPAIRED` after five; the other devices are judged as usual |
+| Live: the gateway's clock jumps forward | taken as an outage: evidence is dropped, restrictions and holds end early in the engine; the kernel keeps its own timeout |
+| Live: the gateway's clock is set back | evidence is dropped, engine time stands still for the step and goes on; restrictions are not shortened |
+| Live: the gateway's clock and the capture's clock disagree by more than 5 s | every record is refused; `R-IMPAIRED` after five |
+| Replay: forward jump up to 3600 s | taken as an outage, as above; correct records after a wrong one are late |
+| Replay: larger forward jump | every record is refused (`R-CLOCK`) until the clock is right or a new log is started |
+| Replay: first record of a log with a wrong future time | accepted, as there is nothing to compare it with; all later records are then late. Start a new log |
+| Replay: clock set back by more than 5 s | every record is late (`R-LATE`) until the clock has caught up; `R-IMPAIRED` after five |
 | More than 2 devices look hostile | alert with severity high (`R-CAP`), an operator has to decide |
 
 ## Where a benign device can still be restricted
@@ -152,10 +160,11 @@ The `forward` hook sees only routed traffic: devices on the same LAN still reach
 None of these is built. Each is needed before a decision may reach a real firewall, together with the ADR and approval that ADR-011 asks for.
 
 - An authenticated operator channel. Anyone who can write to the engine's input can send a rollback; `by` is only text.
-- A monotonic clock, so that a changed system clock neither ends restrictions early nor stops detection.
+- A live entry point that passes `now`, the arrival time from the gateway's own clock, to `handle` for every record. The present command line does not and is for files only.
+  The limit of 5 s has to be checked against the real delay from the end of a bin to its score.
 - Reconciliation with the kernel: read the live sets at start and after each change, and report what was really applied.
 - A rate limit per address instead of one shared bucket.
-- The log on storage that survives a power cut (no `fsync` now), with rotation, and an alarm on `R-LOG-FAILED`, `R-CLOCK` and runs of `R-LATE`.
+- The log on storage that survives a power cut (no `fsync` now), with rotation, and an alarm on `R-LOG-FAILED` and `R-IMPAIRED`.
 - `check_nft.sh` passed on the target kernel.
 
 ## Open
@@ -163,6 +172,6 @@ None of these is built. Each is needed before a decision may reach a real firewa
 - `sh gateway/enforcement/check_nft.sh` on Linux, for the coordinator. Generated text is checked only by pattern so far; repeated add and delete in one transaction and the flushed chain are unproven on a kernel.
 - Producers for protocol facts (MQTT CONNECT rate, Modbus writes, ARP). Without them the fast deterministic rules never fire on recorded traffic.
 - Live capture to time bins. `timebins.py` reads a finished capture; the adapter already takes one bin at a time.
-- B001 measured engine 0.1.0. Engine 0.3.0 flushes every line and works on copies; measure again with the latency benchmarks.
+- B001 measured engine 0.1.0. Engine 0.4.0 flushes every line and works on copies; measure again with the latency benchmarks.
 - The adapter imports pandas and scikit-learn through `models/common/data.py`. Too heavy for the board; split `bin_windows` out before deployment.
 - The policy on the independent captures, after their registered test is scored.

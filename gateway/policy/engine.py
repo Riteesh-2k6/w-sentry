@@ -23,6 +23,9 @@ written with other settings is refused.
 Addresses come from the inventory only. A record whose src_ip contradicts it is refused, and a
 device outside the inventory can only raise an alert.
 
+This command line reads recorded files: engine time comes from the records, so one record dated ahead hides
+those after it. Live input must go through handle(record, now=<arrival time from the gateway's own clock>).
+
 Input records, in time order. More than clock_jitter_s late: logged and ignored.
   DetectionEvent          has "binary" (and optionally "multiclass", "anomaly"), or "abstain"
   ProtocolObservation     has "protocol": one of
@@ -40,7 +43,7 @@ import sys
 from collections import Counter, deque
 from pathlib import Path
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 IFACE_VERSION = "0.2"
 ACCEPTED_IFACE = ("0.1", "0.2")
 ACTIONS = ("allow", "log_only", "rate_limit", "block_temp", "isolate_device")
@@ -50,6 +53,7 @@ SEVERITY = {"allow": "low", "log_only": "low", "rate_limit": "medium",
 PROTECTED_ROLES = ("gateway", "mqtt_broker", "management")
 MAX_DURATION_S = 3600           # no restriction lasts longer, whatever the settings say; the renderer refuses more too
 MAX_TS = 4102444800             # 2100-01-01
+REJECTED = ("R-MALFORMED", "R-ADDRESS", "R-LATE", "R-CLOCK")   # the record was not used; a run of these becomes R-IMPAIRED
 MAX_DEPTH, MAX_RECORD = 6, 65536   # nesting and characters of one record
 
 DEFAULTS = {
@@ -62,9 +66,10 @@ DEFAULTS = {
     "alert_only_families": ["mqtt_topic_abuse"],  # precision 0.33 to 0.55 on seed 17 (E-M3-TCN-8): never enough to restrict
     "max_restricted": 2,        # devices under restriction at the same time
     "rollback_hold_s": 3600.0,  # after a rollback, model evidence alone cannot restrict the device again
-    "clock_jitter_s": 5.0,      # a record older than the newest one by more than this is late: logged, ignored
+    "clock_jitter_s": 5.0,      # live: largest gap between ts and arrival time, either way; replay: how far a record may be behind the newest
     "clock_jump_s": 60.0,       # a larger forward step is a jump or an outage: evidence is dropped
-    "clock_forward_max_s": 3600.0,  # a still larger one is refused; by then every restriction and hold has ended
+    "clock_forward_max_s": 3600.0,  # replay only: a still larger one is refused; by then every restriction and hold has ended
+    "impaired_after": 5,        # rejected records in a row, of one device or of all, before the warning that detection is impaired
     "duration_s": {"log_only": 30, "rate_limit": 60, "block_temp": 300, "isolate_device": 600},
     "mqtt_connect_rate_max": 10.0,
 }
@@ -207,6 +212,8 @@ class PolicyEngine:
         self.cfg = {**DEFAULTS, **overrides}
         if not 2 <= self.cfg["limit_units"] < self.cfg["isolate_units"] or self.cfg["evidence_span_s"] <= 0:
             raise ValueError("one prediction must never restrict a device: need 2 <= limit_units < isolate_units and evidence_span_s > 0")
+        if self.cfg["impaired_after"] not in range(1, 101):
+            raise ValueError("impaired_after must be 1 to 100: a run of rejected records has to become visible")
         if set(self.cfg["duration_s"]) != set(SEVERITY) - {"allow"} or not all(1 <= v <= MAX_DURATION_S for v in self.cfg["duration_s"].values()):
             raise ValueError(f"every restriction needs a duration of 1 to {MAX_DURATION_S} s")
         self.gateway_mac = gateway_mac.lower() if gateway_mac else None
@@ -220,8 +227,10 @@ class PolicyEngine:
         self.allowlist = {x if x in self.inventory else host_address(x, "allowlist entry (no such device)") for x in allowlist} | {gateway_ip}
         self.devices = {}
         self.n = 0
-        self.now = 0.0          # engine time: moves with record time, never backwards
-        self.wall = None        # newest accepted record time
+        self.now = 0.0          # engine time: moves with arrival time (live) or record time (replay), never backwards
+        self.wall = None        # the arrival or record time that engine time stands at
+        self.rejected = {}      # device of the inventory, or None for all records -> rejected in a row
+        self.live = False       # an arrival time was given once: never fall back to record time
         self.log = None
         if log_path:
             self._open_log(Path(log_path))
@@ -241,7 +250,7 @@ class PolicyEngine:
                         if no == 1:
                             version, cfg = entry["engine_version"], entry["config"]
                         else:
-                            logged, rec = entry["decision"], entry["record"]
+                            logged, rec, now = entry["decision"], entry["record"], entry.get("now")
                     except (ValueError, KeyError, TypeError, RecursionError):
                         raise ValueError(f"{path}: line {no} is complete but damaged, so the state is unknown; "
                                          "check the live restrictions by hand and start a new log") from None
@@ -250,7 +259,7 @@ class PolicyEngine:
                         diff = sorted(k for k in {*mine, *cfg} if mine.get(k) != cfg.get(k))
                         if version != __version__ or diff:
                             raise ValueError(f"{path} was written by engine {version} (this is {__version__}), different settings: {diff}; start a new log")
-                    elif self.handle(rec) != logged:
+                    elif self.handle(rec, now) != logged:
                         raise ValueError(f"{path}: line {no} does not replay; start a new log")
                     self.good += len(line)
         self.log = open(path, "ab", buffering=0)
@@ -287,21 +296,30 @@ class PolicyEngine:
         return {d: (s.sanction[0], round(s.sanction[1] - self.now, 3)) for d, s in self.devices.items()
                 if s.sanction and s.sanction[1] > self.now}
 
-    def _tick(self, ts):
-        """Advance engine time to an accepted record. Returns "late" or "ahead" (refused, nothing changed),
-        "jump" (accepted, all evidence dropped) or None.
+    def _tick(self, ts, now):
+        """Advance engine time. Returns (rule, why) if the record is refused and nothing changed,
+        else "jump" (accepted, all evidence dropped) or None.
 
-        Only a record newer than all accepted ones moves the time, so restrictions, holds and the cap
-        cannot end early because of a late one. If the clock is set back, records stay late until it has caught up."""
-        step = 0.0 if self.wall is None else ts - self.wall
-        if step < -self.cfg["clock_jitter_s"]:
-            return "late"
-        if step > self.cfg["clock_forward_max_s"]:
-            return "ahead"
-        if step > 0 or self.wall is None:
-            self.wall = ts
-            self.now += step
-        jump = step > self.cfg["clock_jump_s"]
+        Live (`now` given): only the caller's clock moves the time, and a record has to agree with it. If that clock
+        is set back, engine time stands still for the step and goes on from there.
+        Replay: the newest record is the clock. A late one never moves it, so it cannot end restrictions, holds or the cap."""
+        c, t = self.cfg, ts if now is None else now
+        step = 0.0 if self.wall is None else t - self.wall
+        if now is not None:
+            if abs(ts - now) > c["clock_jitter_s"]:
+                return ("R-LATE" if ts < now else "R-CLOCK"), f"record refused: its time is {abs(ts - now):.3f} s {'behind' if ts < now else 'ahead of'} its arrival"
+        elif self.live:
+            return "R-CLOCK", "record refused: no arrival time, although this engine runs on arrival times"
+        elif step < -c["clock_jitter_s"]:
+            return "R-LATE", f"{-step:.3f} s older than the newest record, ignored"
+        elif step > c["clock_forward_max_s"]:
+            return "R-CLOCK", (f"record refused: {step:.0f} s ahead of the last accepted one, more than "
+                               f"{c['clock_forward_max_s']:g} s; after a real outage start a new log")
+        back = step < -c["clock_jitter_s"]
+        if step > 0 or back or self.wall is None:
+            self.wall = t
+            self.now += max(step, 0.0)
+        jump = back or step > c["clock_jump_s"]
         for dev, st in list(self.devices.items()):
             if jump or st.hold_until == math.inf:
                 st = self.devices[dev] = st.copy()
@@ -375,36 +393,61 @@ class PolicyEngine:
         return "log_only", "R-EVID-1", why, "low"
 
     # ---- main entry ----------------------------------------------------------------
-    def handle(self, rec):
+    def handle(self, rec, now=None):
         """Return the PolicyDecision for one input record, after it is in the log.
+
+        `now` is the arrival time (Unix seconds) from the caller's own clock. Live input must have it. Without it the
+        records are their own clock, which is only right for replaying a recorded file: see _tick.
 
         A decision is worked out on copies. The engine keeps the new state only when the line is written and
         flushed, so memory, log and returned decisions always agree."""
         rec, refused = clean_record(rec)
-        saved = self.n, self.now, self.wall, self.devices
+        if now is not None:
+            self.live = True
+            try:
+                now = _num(now, "now", 0, MAX_TS)
+            except ValueError:
+                now, refused = "invalid", "the arrival time given by the caller is not a valid time"
+        saved = self.n, self.now, self.wall, self.devices, self.rejected
         try:
             if refused is None:
                 self.devices = dict(self.devices)        # states in it are replaced, never changed in place
                 try:
-                    d = self._decide(rec)
+                    d = self._decide(rec, now)
                 except Exception as e:                   # a fault here must not stop the engine or leave half a change
-                    self.n, self.now, self.wall, self.devices = saved
+                    self.n, self.now, self.wall, self.devices, self.rejected = saved
                     refused = f"internal error {type(e).__name__}: {e}"[:300]
             if refused is not None:
                 d = self._refuse(rec, "R-MALFORMED", f"record refused: {refused}")
+            self._watch(d, rec)
             if self.log:
                 # ponytail: only the triggering record is stored; the other evidence ids point at
                 # earlier lines of the same log, which is all replay needs
-                self._write({"decision": d, "record": rec})
+                self._write({"decision": d, "record": rec, **({} if now is None else {"now": now})})
         except OSError as e:
-            self.n, self.now, self.wall, self.devices = saved
+            self.n, self.now, self.wall, self.devices, self.rejected = saved
             why = f"AUDIT LOG NOT WRITTEN ({e}): {d['action']} by {d['rule']} was not taken, nothing has changed"
             print(f"{self.path}: {why}", file=sys.stderr)
             return {**self._refuse(rec, "R-LOG-FAILED", why, "high", count=False), "decision_id": None}
         except BaseException:
-            self.n, self.now, self.wall, self.devices = saved
+            self.n, self.now, self.wall, self.devices, self.rejected = saved
             raise
         return d
+
+    def _watch(self, d, rec):
+        """Count rejected records in a row, over all records and per device of the inventory, so that one bad clock among
+        good ones shows too. The record that fills a run carries the warning, once per run."""
+        if d["rule"] not in REJECTED and (rec.get("operator") or d["rule"] == "R-ROLLBACK-FAILED"):
+            return                                       # an operator's command says nothing about the input
+        keys = [None] + [k for k in [d["device_id"]] if k in self.inventory]
+        if d["rule"] not in REJECTED:
+            self.rejected = {k: v for k, v in self.rejected.items() if k not in keys}
+            return
+        self.rejected = {**self.rejected, **{k: self.rejected.get(k, 0) + 1 for k in keys}}
+        full = [k or "all input" for k in keys if self.rejected[k] == self.cfg["impaired_after"]]
+        if full:
+            d.update(rule="R-IMPAIRED", severity="high", reason=f"DETECTION IMPAIRED for {' and '.join(full)}: {self.cfg['impaired_after']} records in a row "
+                     f"rejected, so no alert does not mean no attack; check clocks and input. Last one, {d['rule']}: {d['reason']}")
 
     def _refuse(self, rec, rule, why, severity="low", count=True):
         """A decision that changes nothing."""
@@ -424,7 +467,7 @@ class PolicyEngine:
                 "severity": severity, "reason": why, "evidence": evidence, "rule": rule,
                 "deterministic_only": det, "enforce": enforce, **extra}
 
-    def _decide(self, rec):
+    def _decide(self, rec, now=None):
         c, ts = self.cfg, float(rec["ts"])
         dev = rec.get("device_id") or "unknown"
         src_ip, given = self.inventory.get(dev), rec.get("src_ip")
@@ -444,12 +487,9 @@ class PolicyEngine:
                                   f"model evidence cannot restrict it for {c['rollback_hold_s']:g} s", [event_id(rec)],
                                   "R-OPERATOR-ROLLBACK", False, True, release=True)
 
-        moved = self._tick(ts)
-        if moved == "late":
-            return self._refuse(rec, "R-LATE", f"{self.wall - ts:.3f} s older than the newest record, ignored")
-        if moved == "ahead":
-            return self._refuse(rec, "R-CLOCK", f"record refused: {ts - self.wall:.0f} s ahead of the last accepted one, more than "
-                                f"{c['clock_forward_max_s']:g} s; after a real outage start a new log", "medium")
+        moved = self._tick(ts, now)
+        if isinstance(moved, tuple):
+            return self._refuse(rec, *moved, "medium" if moved[0] == "R-CLOCK" else "low")
         st = self.devices[dev] = self.devices[dev].copy() if dev in self.devices else DeviceState()
         note = "; clock jump or outage, all evidence dropped" if moved else ""
         if st.sanction and self.now >= st.sanction[1]:
@@ -507,6 +547,7 @@ class PolicyEngine:
                               why + note, evidence, rule, bool(det), enforce)
 
     def run(self, lines):
+        """Recorded lines only: no arrival times."""
         for line in lines:
             line = line.strip()
             if line:

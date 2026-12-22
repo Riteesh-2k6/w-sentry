@@ -110,6 +110,9 @@ def test_abstains_on_unknown_device_and_bad_input(tmp_path):
     a = TcnAdapter(*make(tmp_path))
     assert {a.push(r)["abstain"]["reason"] for r in rows(dev="camera-07")} == {"unknown_device"}
     assert "camera-07" not in a.history
+    for bad in (None, [], "x", 5):                                    # not a row at all
+        e = a.push(bad)
+        assert e["abstain"]["reason"] == "malformed_input" and e["device_id"] == "unknown" and PolicyEngine().handle(e)["rule"] == "R-MALFORMED"
     good = rows(empty=())
     f = FEATS[0]
     missing = {k: v for k, v in good[9].items() if k != f}

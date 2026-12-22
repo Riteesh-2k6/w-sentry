@@ -73,6 +73,7 @@ class TcnAdapter:
 
     def push(self, row):
         """One DetectionEvent for one new bin."""
+        row = row if isinstance(row, dict) else {}
         dev = row.get("device_id")
         if not isinstance(dev, str):
             dev, row = "unknown", {**row, "device_id": "unknown"}

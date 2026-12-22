@@ -238,7 +238,7 @@ def test_late_records_cannot_hide_an_attack():
 
 
 def test_forward_step_is_bounded():
-    e = engine()
+    e = engine(impaired_after=100)
     restrict(e, "attacker-01")
     before = e.now, e.wall, e.restricted()
     for ts in (16 + 3601, 86400, 1e8):
@@ -258,6 +258,128 @@ def test_forward_step_is_bounded():
     assert e.devices["attacker-01"].units == 1
 
 
+def live(e, recs, off=0.0):
+    """Feed (arrival second, record) pairs with the arrival time of the caller's clock."""
+    return [e.handle(r, now=T0 + t + off) for t, r in recs]
+
+
+@pytest.mark.parametrize("jump", [None, 60, 600, 3000, -60, -3000, 1e8])
+def test_live_one_wrong_clock_cannot_hide_an_attack(jump):
+    attack = [(2 * i, ev("attacker-01", 2 * i)) for i in range(1, 61)]
+    e, clean = engine(), engine()
+    for x in (e, clean):
+        live(x, [(0, ev("plc-01", 0, 0.01))])
+    if jump:
+        state = e.now, e.wall, e.devices
+        d = live(e, [(1, ev("plc-01", jump, 0.01))])[0]
+        assert d["rule"] == ("R-CLOCK" if jump > 0 else "R-LATE") and not d["enforce"] and (e.now, e.wall, e.devices) == state
+    got, want = ([(d["rule"], d["action"], d["duration_s"], d["enforce"]) for d in live(x, attack)] for x in (e, clean))
+    assert got == want and {"R-EVID-ALERT", "R-EVID-LIMIT", "R-EVID-ISOLATE"} <= {x[0] for x in got}
+
+
+def test_live_lateness_limit_both_ways():
+    for off, rule in ((5, "R-EVID-1"), (-5, "R-EVID-1"), (5.01, "R-CLOCK"), (-5.01, "R-LATE")):
+        e = engine()
+        assert live(e, [(100, ev("plc-01", 100 + off))])[0]["rule"] == rule      # the first record sets nothing either
+    e = engine()
+    live(e, [(0, ev("plc-01", 0, 0.0)), (10, ev("plc-01", 14, 0.0))])
+    assert e.now == 10                                                          # the arrival time counts, not the record's
+
+
+@pytest.mark.parametrize("off", [-3600, -30, 30, 600])
+def test_live_sensor_clock_that_is_always_off(off):
+    e = engine()
+    out = {"plc-01": [], "attacker-01": []}
+    for i in range(60):
+        out["plc-01"] += live(e, [(2 * i, ev("plc-01", 2 * i + off))])
+        out["attacker-01"] += live(e, [(2 * i + 0.1, ev("attacker-01", 2 * i))])
+    rules = [d["rule"] for d in out["plc-01"]]
+    assert rules.count("R-IMPAIRED") == 1 and rules[4] == "R-IMPAIRED" and set(rules) == {"R-IMPAIRED", "R-CLOCK" if off > 0 else "R-LATE"}
+    w = out["plc-01"][4]
+    assert w["severity"] == "high" and "DETECTION IMPAIRED for plc-01:" in w["reason"] and w["action"] == "allow" and not w["enforce"]
+    assert "isolate_device" in {d["action"] for d in out["attacker-01"]} and e.devices.keys() == {"attacker-01"}   # the others are judged as usual
+
+
+@pytest.mark.parametrize("back", [3, 30, 7200])
+def test_live_arrival_clock_steps_back(back):
+    e = engine()
+    ds = live(e, [(2 * i, ev("attacker-01", 2 * i)) for i in range(9)])
+    assert ds[-1]["action"] == "rate_limit" and e.now == 16
+    ds = live(e, [(16 - back + 2 * i, ev("attacker-01", 16 - back + 2 * i)) for i in range(1, 60)])
+    left = [d["duration_s"] for d in ds if d["action"] == "rate_limit" and not d["enforce"]]
+    assert left == sorted(left, reverse=True) and max(left) <= 60                # engine time never runs backwards
+    assert e.now >= 16 + 2 * 59 - 5                                              # and does not wait for the old time to come round again
+    assert "R-EVID-ALERT" in [d["rule"] for d in ds[:6]] or back == 3
+    assert any(d["enforce"] and d["action"] in RESTRICT for d in ds) and "R-IMPAIRED" not in {d["rule"] for d in ds}
+
+
+def test_live_outage_of_any_length_needs_no_new_log():
+    e = engine()
+    live(e, [(2 * i, ev("attacker-01", 2 * i)) for i in range(9)])
+    d = live(e, [(90000, ev("attacker-01", 90000))])[0]
+    assert d["rule"] == "R-EVID-1" and "outage" in d["reason"] and not e.restricted()
+
+
+@pytest.mark.parametrize("now", [float("nan"), float("inf"), -1, "1797939000", True, 10 ** 400, 4.2e9, []], ids=range(8))
+def test_invalid_arrival_time_is_refused_and_logged(now, tmp_path):
+    log = tmp_path / "d.jsonl"
+    e = engine(log_path=log)
+    assert e.handle(ev("plc-01", 0), now=now)["rule"] == "R-MALFORMED" and e.wall is None
+    assert live(e, [(0, ev("plc-01", 0))])[0]["rule"] == "R-EVID-1"
+    e.close()
+    assert engine(log_path=log).n == 2 and replay(str(log))["mismatches"] == 0
+
+
+def test_live_engine_never_falls_back_to_record_time(tmp_path):
+    log = tmp_path / "d.jsonl"
+    e = engine(log_path=log)
+    live(e, [(2 * i, ev("attacker-01", 2 * i)) for i in range(9)])
+    e.close()
+    e = engine(log_path=log)                                                    # nor after a restart
+    d = e.handle(ev("plc-01", 600, 0.01))
+    assert d["rule"] == "R-CLOCK" and "no arrival time" in d["reason"] and e.now == 16
+    assert e.handle(rollback("attacker-01", 600))["release"] and not e.restricted()   # an operator's command needs none
+
+
+def test_restart_with_arrival_times_gives_the_same_state(tmp_path):
+    def state(e):
+        return (e.n, e.now, e.wall, e.live, e.rejected, e.restricted(),
+                {k: [list(getattr(s, a)) if a == "run" else getattr(s, a) for a in s.__slots__] for k, s in e.devices.items()})
+    log = tmp_path / "d.jsonl"
+    recs = [(2 * i + 0.3, ev("attacker-01", 2 * i)) for i in range(12)] + [(24, ev("plc-01", 624)), (25, ev("plc-01", 25)), (26, rollback("attacker-01", 9999))]
+    recs += [(27 + i, ev("smart-plug-01", i - 900)) for i in range(7)] + [(40 - 1800, ev("plc-01", 40 - 1800)), (42 - 1800, "junk"), (43 - 1800, ev("plc-01", 9000))]
+    e = engine(log_path=log)
+    for k, r in enumerate(recs):
+        live(e, [r])
+        assert state(engine(log_path=log)) == state(e), k                       # whenever it stops
+    lines = [json.loads(x) for x in log.read_text().splitlines()][1:]
+    assert [x["now"] for x in lines] == [T0 + t for t, _ in recs] and {"R-IMPAIRED", "R-CLOCK", "R-LATE", "R-MALFORMED"} <= {x["decision"]["rule"] for x in lines}
+    assert replay(str(log))["mismatches"] == 0
+    good = log.read_text()
+    log.write_text(good.replace(f'"now": {T0 + 24}', f'"now": {T0 + 620}'))      # a changed arrival time does not pass
+    with pytest.raises(ValueError, match="does not replay"):
+        engine(log_path=log)
+
+
+def test_run_of_rejected_records_gives_one_warning():
+    # replay: one record 600 s ahead hides what follows, and now it shows
+    e = engine()
+    rules = [d["rule"] for d in feed(e, [ev("plc-01", 0, 0.01), ev("plc-01", 600, 0.01)] + [ev("attacker-01", 2 * i) for i in range(1, 61)])]
+    assert rules[2:] == ["R-LATE"] * 4 + ["R-IMPAIRED"] + ["R-LATE"] * 55
+    # records of no known device count together; an accepted one ends the run, an operator's command does not
+    e = engine()
+    junk = ["x", {"ts": T0}, {"ts": T0, "device_id": "ghost", "src_ip": INV["plc-01"], "abstain": {"reason": "x"}}, None]
+    assert "R-IMPAIRED" not in {d["rule"] for d in feed(e, junk + [ev("plc-01", 0)] + junk + [rollback("plc-01", 1), rollback("ghost", 1)])}
+    d = e.handle("x")
+    assert d["rule"] == "R-IMPAIRED" and "for all input:" in d["reason"] and "R-MALFORMED" in d["reason"]
+    assert "R-IMPAIRED" not in {d["rule"] for d in feed(e, junk * 5)}            # once per run
+    e.handle(ev("plc-01", 2))
+    assert [d["rule"] for d in feed(e, junk + ["x"])][-1] == "R-IMPAIRED"        # a new run, a new warning
+    for bad in (0, -1, 101, None, 2.5):
+        with pytest.raises(ValueError):
+            engine(impaired_after=bad)
+
+
 def test_cap_holds_in_the_kernel_despite_wrong_timestamps():
     e, live, most = engine(), {}, 0
     devs = ["temp-sensor-01", "smart-plug-01", "plc-01", "coap-sensor-01"]
@@ -273,7 +395,7 @@ def test_cap_holds_in_the_kernel_despite_wrong_timestamps():
 
 @pytest.mark.parametrize("ip", ["10.10.1.21", "10.10.2.10", "10.10.1.254", "10.10.1.99"])
 def test_address_that_contradicts_the_inventory_is_refused(ip):
-    e = engine(allowlist=["broker"])
+    e = engine(allowlist=["broker"], impaired_after=100)
     ds = feed(e, [ev("attacker-01", 2 * i, src_ip=ip) for i in range(30)] + [{**proto("attacker-01", 60, modbus_write={"function": 6}), "src_ip": ip}])
     assert {(d["rule"], d["action"], d["src_ip"]) for d in ds} == {("R-ADDRESS", "allow", None)} and not e.devices and ip in ds[0]["reason"]
     assert {d["rule"] for d in feed(e, [{**proto("new", 61, modbus_write={"function": 6}), "src_ip": ip}])} == {"R-UNKNOWN-DEVICE" if ip.endswith(".99") else "R-ADDRESS"}
@@ -366,7 +488,7 @@ def test_hostile_line_gives_one_rejection_and_the_engine_carries_on(name, tmp_pa
 
 def test_hostile_python_objects_and_internal_faults(tmp_path, monkeypatch):
     log = tmp_path / "d.jsonl"
-    e = engine(log_path=log)
+    e = engine(log_path=log, impaired_after=100)
     loop = []
     loop.append(loop)
     for bad in (loop, {"ts": T0, "x": loop}, {"ts": T0, "x": {1, 2}}, {"ts": T0, "x": b"1"}, 10 ** 5000, None):
@@ -517,6 +639,18 @@ def test_renderer_command_line_shows_only_what_is_in_force(tmp_path, capsys):
     log.write_text("\n".join(lines) + "\n")
     replay(str(log), render=True, out=out)
     assert out.getvalue() and all(x.startswith("# d") for x in out.getvalue().splitlines())
+
+
+def test_renderer_uses_arrival_times(tmp_path):
+    log = tmp_path / "d.jsonl"
+    e = engine(log_path=log)
+    d = live(e, [(2 * i + 1, ev("plc-01", 2 * i)) for i in range(9)])[-1]        # limited at arrival second 17, for 60 s
+    live(e, [(76, ev("temp-sensor-01", 9000))])                                  # a rejected record still shows that time has passed
+    assert nft_dryrun.current(log, d["decision_id"])[0] == d
+    live(e, [(77, ev("temp-sensor-01", 9000))])
+    with pytest.raises(ValueError, match="ended before"):
+        nft_dryrun.current(log, d["decision_id"])
+    e.close()
 
 
 def test_command_line_needs_a_protected_list(tmp_path, capsys):
