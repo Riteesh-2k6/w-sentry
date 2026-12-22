@@ -51,6 +51,8 @@ P2 = ("exp_20261221T143210Z_attack_syn_flood", "exp_20261221T143914Z_attack_floo
       "exp_20261221T145833Z_attack_scan_host", "exp_20261221T145001Z_attack_mqtt_auth_abuse",
       "exp_20261221T145255Z_attack_mqtt_topic_abuse", "exp_20261221T145533Z_attack_from_plug_syn_flood")
 have_p2 = have_data and all((REPO_ROOT / "dataset/processed" / e / "flows.csv").exists() for e in P2)
+P3 = json.loads((REPO_ROOT / "experiments/configs/audit_identity_phase3.json").read_text())["pooled"]
+have_p3 = all((REPO_ROOT / "dataset/processed" / e / "flows.csv").exists() for e in P3)
 IDENTITY_CONFIGS = [
     pytest.param("audit_identity.json", marks=[
         pytest.mark.skipif(not have_data, reason="flows.csv for E001-E003 not extracted"),
@@ -65,6 +67,8 @@ IDENTITY_CONFIGS = [
             "labels, but attack flows outnumber their benign flows 19:1 and 26:1, and the plug's target pair and every scan_host "
             "sweep pair are attack-only, so max binary macro-F1 is 0.78-0.85 (> 0.7). Needs captures, not a split change: "
             "docs/handover/ws3-identity-splits.md, blockers for Member 1. strict=True fails on an unexpected pass."))], id="phase2"),
+    # Phase-3 captures (E-AUDIT-5): same threshold and method, no xfail. Every attack IP pair has more benign than attack flows.
+    pytest.param("audit_identity_phase3.json", marks=pytest.mark.skipif(not have_p3, reason="flows.csv for the phase-3 captures not extracted"), id="phase3"),
 ]
 
 
@@ -75,3 +79,11 @@ def test_identity_alone_does_not_explain_labels(config):
     res = run(cfg)
     leaks = {k: v["max_macro_f1"] for k, v in res.items() if v.get("identity_explains_labels")}
     assert not leaks, f"identity-only macro-F1 above {cfg['max_identity_macro_f1']}: {leaks}"
+
+
+def test_every_identity_config_keeps_the_same_threshold_and_views():
+    """The controls are captures and splits; the bar never moves (ADR-009)."""
+    cfgs = [json.loads((REPO_ROOT / "experiments/configs" / c).read_text()) for c in
+            ("audit_identity.json", "audit_identity_phase2.json", "audit_identity_phase3.json")]
+    assert {c["max_identity_macro_f1"] for c in cfgs} == {0.7}
+    assert all(c["identity_views"] == cfgs[0]["identity_views"] for c in cfgs)
