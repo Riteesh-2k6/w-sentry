@@ -78,9 +78,14 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 | Track | Branch | Scope | Status |
 |---|---|---|---|
 | Testbed | `v2-ws1-attacks` | fresh capture through the patched orchestrator vs backfill (D5); attacker benign traffic and attacks from a benign device (D3.1-2); UDP flood, ICMP flood, host scan, MQTT auth abuse, MQTT topic abuse (D4) | done (see Member 1 block) |
-| Time bins | `v2-ws2-timebins` | time-binned device observations as primary representation, bin-duration ablation, masks (D1, ADR-008) | in progress |
-| Shortcut audit | `v2-ws3-shortcut-audit` | DAE shortcut audit, identity-feature exclusion and tests (D2, D3.3-4, ADR-009) | in progress |
-| IoT-23 | `v2-ws2-iot23-audit` | download and independent audit, registry entry (D6, ADR-010) | in progress |
+| Time bins | `v2-ws2-timebins` | time-binned device observations as primary representation, bin-duration ablation, masks (D1, ADR-008) | merged (PR 8) |
+| Shortcut audit | `v2-ws3-shortcut-audit` | DAE shortcut audit, identity-feature exclusion and tests (D2, D3.3-4, ADR-009) | merged (PR 9) |
+| IoT-23 | `v2-ws2-iot23-audit` | download and independent audit, registry entry (D6, ADR-010) | merged (PR 12) |
+| Schema 0.2.0 | `v2-ws2-schema-0.2.0` | ICMP type/code features, id/seq identifiers; results writer records schema version | merged (PR 10) |
+| Identity splits | `v2-ws3-identity-splits` | phase-2 splits, E-AUDIT-3 (still fails), loader CIDR labelling fix | merged (PR 11) |
+| Broker + ports | `v2-ws1-port-variation` | E-BV-1..4 broker validation, E-PORT-1..3 port pilot (at ceiling) | merged (PR 13) |
+
+Phase 3 (next): make the identity test pass through capture design (attacker benign volume >= 3x, plug floods the broker it talks to, attacks from a second benign device, benign host discovery), ICMP flood with one echo id, then rerun E-AUDIT-3/4 and the time-bin TCN on identity-clean splits.
 
 ## Blockers (shared)
 
