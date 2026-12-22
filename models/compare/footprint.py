@@ -2,8 +2,9 @@
 
 python -m models.compare.footprint      writes experiments/results/E-M3-CMP-1/footprint.json
 
-Memory (Windows only): each model gets a fresh process that has imported the same libraries and holds the same kind of input array. `load_and_predict_mb` is the peak
-private memory of the process minus its private memory just before the checkpoint is read; `process_peak_mb` is the whole process, most of it Python, torch and scikit-learn.
+Memory (Windows only): each model gets a fresh process that has imported the same libraries. `load_and_predict_mb` is the peak private memory of the process minus its private memory just before the
+checkpoint is read. NumPy and torch each reserve about 32 MB at their first matrix product or convolution, whatever its size; both are triggered before, and given as `library_buffers_mb`, so that they are not
+charged to a model. `process_peak_mb` is the whole process, most of it Python, torch and scikit-learn.
 """
 import argparse
 import ctypes
@@ -46,6 +47,11 @@ def memory():
 def child(path, task, x):
     torch.set_num_threads(1)
     X = np.load(x)
+    start = memory()[0]
+    a = np.ones((64, 192))
+    a @ a.T
+    with torch.no_grad():
+        torch.nn.Conv1d(4, 4, 3)(torch.ones(2, 4, 9))
     before, peak_before, _ = memory()
     f = m3.Frozen(Path(path), task)
     if hasattr(f, "clf") and "n_jobs" in f.clf.get_params():
@@ -53,7 +59,8 @@ def child(path, task, x):
     f.predict(X)
     _, peak, ws = memory()
     # if the imports peaked higher than now, the difference is only an upper bound
-    print(json.dumps({"load_and_predict_mb": round((peak - before) / MB, 2), "upper_bound_only": peak == peak_before, "process_peak_mb": round(ws / MB, 1)}))
+    print(json.dumps({"load_and_predict_mb": round((peak - before) / MB, 2), "upper_bound_only": peak == peak_before, "process_peak_mb": round(ws / MB, 1),
+                      "library_buffers_mb": round((before - start) / MB, 1)}))
 
 
 def main():
@@ -78,7 +85,8 @@ def main():
                 runs = [json.loads(subprocess.run([sys.executable, "-m", "models.compare.footprint", "--child", w["path"], t, x], cwd=REPO_ROOT, check=True, capture_output=True,
                                                   text=True, env={**os.environ, "PYTHONPATH": str(REPO_ROOT)}).stdout) for _ in range(3)]
                 r["memory"] = {"load_and_predict_mb": float(np.median([q["load_and_predict_mb"] for q in runs])), "of_three": [q["load_and_predict_mb"] for q in runs],
-                               "upper_bound_only": any(q["upper_bound_only"] for q in runs), "process_peak_mb": float(np.median([q["process_peak_mb"] for q in runs]))}
+                               "upper_bound_only": any(q["upper_bound_only"] for q in runs), "process_peak_mb": float(np.median([q["process_peak_mb"] for q in runs])),
+                               "library_buffers_mb": float(np.median([q["library_buffers_mb"] for q in runs]))}
                 print(f"{m:13s} {t:10s} {r['bytes']:8d} B  {r.get('parameters', r.get('nodes')):6d} {'par' if 'parameters' in r else 'nodes'}  "
                       f"{r.get('macs_per_input', r.get('nodes_visited_per_input')):8.0f} {'MAC' if 'parameters' in r else 'visits'}  {r['memory']}", flush=True)
     m3.write_json(OUT, rec)
