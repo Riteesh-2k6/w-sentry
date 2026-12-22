@@ -14,7 +14,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from policy.engine import PolicyEngine  # noqa: E402
+from policy.engine import PolicyEngine, __version__  # noqa: E402
 from enforcement.nft_dryrun import apply  # noqa: E402
 
 
@@ -22,6 +22,8 @@ def replay(path, render=False, out=sys.stdout):
     with open(path, encoding="utf-8") as fh:
         header = json.loads(fh.readline())
         assert header.get("header"), "first line must be the engine header"
+        if header["engine_version"] != __version__:
+            raise SystemExit(f"{path} was written by engine {header['engine_version']}, this is {__version__}: check out that version to replay it")
         eng = PolicyEngine.from_config(header["config"])
         mismatches, counts = 0, Counter()
         for n, line in enumerate(fh, 1):
@@ -34,7 +36,7 @@ def replay(path, render=False, out=sys.stdout):
                 diff = {k: (logged.get(k), new.get(k)) for k in set(logged) | set(new) if logged.get(k) != new.get(k)}
                 print(f"MISMATCH line {n}: {diff}", file=out)
             if render:
-                for c in apply(new)["commands"]:
+                for c in apply(new, eng.allowlist)["commands"]:
                     print(c, file=out)
     return {"decisions": n if "n" in locals() else 0, "mismatches": mismatches, "by_action": dict(counts)}
 
