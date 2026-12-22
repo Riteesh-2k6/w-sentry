@@ -33,6 +33,12 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
   - Testbed: env knobs for benign service ports (`BROKER_PORT`, `MQTT_ALT_PORT`, `MODBUS_PORT`, `COAP_PORT`, defaults unchanged); manifests now carry `services` (exit codes); logs are collected after stop so tcpdump's statistics are kept.
   - Port variation: 15 flood_tcp captures (3 seeds x 5 attack ports, 7 with benign services on alternate ports), all 1:1 attacker log vs attack flows. Verdict (E-PORT-1..3, `docs/dataset-documentation/port-shortcut.md`): no measurable port shortcut for flood_tcp (familiar = unseen recall 1.000, port feature removal no change, port category alone macro-F1 <= 0.52), but at ceiling, so no generalisation claim.
   - Next: port variation for mqtt_auth_abuse, flood_udp, scan_port with hard benign controls (benign connection failures, health checks); captures into the identity splits (decision 6, identity track).
+- Phase 3 identity-clean captures (2026-12-22, branch `v2-ws1-identity-clean`, hand-over `docs/handover/ws1-identity-clean.md`):
+  - 13 captures, none failed (E-WS1-08..17, E-BV-5..7): heavy attacker benign phase (552-587 short sessions per capture), the plug floods the broker it publishes to, the PLC poller scans the PLC while polling, benign ARP/ICMP discovery, one ICMP echo id per flood. Three seeds each for the SYN flood, the plug flood and the benign run.
+  - The ICMP flood is one flow on schema 0.2.0 (518 + 518 packets, E-WS1-16).
+  - Finding: a device that attacks a peer it also has sessions with breaks the pair-and-time label rule. Label windows can now carry `attacker_port_range`; `label_join`, the models loader and the quality checks honour it.
+  - Finding: poller-to-broker and attacker-to-PLC/CoAP-device traffic shares a subnet and never crosses the gateway, so those pairs cannot be captured in this topology.
+  - Next: rerun flood_udp, scan_host and the MQTT abuses with the v3 background; more seeds for the single-seed scenarios.
 
 ## Member 2: feature engineering and dataset research
 
@@ -64,6 +70,8 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 - Blockers (for Member 1): benign volume from each attacking identity comparable to its attack volume (what-if: about 3x today's benign phase for the held-out splits, about 11x for the capture split); benign traffic on the attack IP pairs (plug to 10.10.2.22, or flood a host the plug already talks to); attacks from more benign devices; benign host discovery so sweep pairs are not attack-only.
 - Next: rerun E-AUDIT-1/2 unchanged on Member 1's attacker-identity captures (`v2-ws1-attacks`) and remove the xfail when it passes; rerun on the time-bin representation (ADR-008); per-device thresholds; multi-class run once two families are in training; hand a TCN checkpoint to Member 4 for the edge benchmark.
 - Port-variation pilot (2026-12-21, with Member 1, `v2-ws1-port-variation`): `models/audit/port_variation.py` (capture-level splits `experiments/splits/port_{fixed,multi}_s{7,11,13}.json`, RF/LightGBM/logreg per-flow, feature sets all / no_port / port_only, deterministic on rerun), `data.exclude_features` in `models/common/data.py`, tests `models/tests/test_port_variation.py` (3 pass). E-PORT-1..3: every full-feature model detects floods to unseen ports (9999, 50000) at recall 1.000 with benign FPR 0.000-0.0018 and FPR 0.000 on alternate-port benign services; the port category alone scores macro-F1 0.25-0.52. At ceiling, flood flow shape is unique in the testbed, so this does not show behaviour learning. TCN not run (no port effect in the baselines). Results report `schema_version` 0.1.0 (loader column list), which decision 3's regression test should pin down.
+- Phase 3 identity audit (2026-12-22, with Member 1, `v2-ws1-identity-clean`): the identity test passes on `identity_phase3_{capture,device_held_out,family_held_out}` with the unchanged threshold and method (E-AUDIT-5: max binary macro-F1 0.449 / 0.446 / 0.446, pooled 0.450, limit 0.7). `[phase3]` has no xfail; `[phase1]` and `[phase2]` are unchanged. Identity-only ROC-AUC is still 0.62-0.74, so identity is weakly informative. E-QC-3 passes; validation has 276 / 132 / 155 windows (0 in phase 2). This clears the capture blockers listed above.
+- DAE audit rerun on the identity-clean capture split (E-AUDIT-6, criteria unchanged): the proto/port criterion is met, the device criterion is not (mean held-out minus seen FPR 0.168 flow, 0.133 window, limit 0.10; the held-out temperature sensor is flagged on 94% of its benign flows). The DAE stays NOT VALIDATED.
 
 ## Member 4: edge firewall, integration and paper
 
@@ -85,7 +93,14 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 | Identity splits | `v2-ws3-identity-splits` | phase-2 splits, E-AUDIT-3 (still fails), loader CIDR labelling fix | merged (PR 11) |
 | Broker + ports | `v2-ws1-port-variation` | E-BV-1..4 broker validation, E-PORT-1..3 port pilot (at ceiling) | merged (PR 13) |
 
-Phase 3 (next): make the identity test pass through capture design (attacker benign volume >= 3x, plug floods the broker it talks to, attacks from a second benign device, benign host discovery), ICMP flood with one echo id, then rerun E-AUDIT-3/4 and the time-bin TCN on identity-clean splits.
+## Phase 3: identity-clean data
+
+| Track | Branch | Scope | Status |
+|---|---|---|---|
+| Identity-clean captures | `v2-ws1-identity-clean` | 13 captures with the ADR-009 phase-3 controls (E-WS1-08..17, E-BV-5..7) | done, not merged |
+| Identity splits and audit | `v2-ws1-identity-clean` | `identity_phase3_*` splits, E-AUDIT-5 (passes, max 0.450 against 0.7), E-QC-3 | done, not merged |
+| DAE audit | `v2-ws1-identity-clean` | E-AUDIT-6, criteria unchanged | done; DAE NOT VALIDATED (1 of 2 criteria met) |
+| Time-bin TCN on the phase-3 splits | - | rerun E-TB-2 | not started |
 
 ## Blockers (shared)
 

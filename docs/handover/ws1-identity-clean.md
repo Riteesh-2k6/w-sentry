@@ -68,7 +68,15 @@ from the plug's sessions in the other captures of a split. A split with only plu
 
 ## DAE
 
-@@DAE@@
+E-AUDIT-6 (criteria unchanged from E-AUDIT-2, on `identity_phase3_capture`): one of the two criteria is met, so
+the DAE stays **NOT VALIDATED**. Removing proto and dst_port_category costs no attack ROC-AUC (largest drop 0.0003
+flow, 0.001 window; limit 0.05): met. A device held out of training is flagged more often than when seen, by 0.168
+on average (flow) and 0.133 (window; limit 0.10): not met. Details: `docs/model-cards/dae_shortcut_audit.md`.
+
+The audit script gained `--jobs`; on the same flows the old and new scripts write a byte-identical `summary.json`.
+The committed E-AUDIT-2 numbers came from schema 0.1.0 flows. Rerun on flows from the current extractor (which no
+longer emits the final-ACK flows) they shift: mean gap 0.133 flow and 0.283 window, instead of 0.148 and 0.222. The
+verdict is the same. E-AUDIT-2 was left as committed.
 
 ## Reproduce
 

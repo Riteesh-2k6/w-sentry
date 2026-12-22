@@ -1,8 +1,44 @@
 # DAE shortcut audit: verdict (ADR-009 item 4, Decision 2)
 
-**Status: NOT VALIDATED.** Unchanged after phase 2: the identity control it depends on still fails on every
-phase-2 split (E-AUDIT-3a-d), so the audit was not rerun (E-AUDIT-4 blocked). No DAE number is a validated
-anomaly-detection result.
+**Status: NOT VALIDATED** (2026-12-22, E-AUDIT-6). The audit was rerun on a split that passes the identity
+test, and the device criterion still fails. No DAE number is a validated anomaly-detection result.
+
+## Phase 3 rerun on an identity-clean split (E-AUDIT-6)
+
+Split: `identity_phase3_capture` (identity-only macro-F1 0.449, E-AUDIT-5a). Model, training, threshold rule,
+ablations, seeds and criteria are those of E-AUDIT-2; folds are in
+`experiments/splits/audit_dae_shortcut_phase3.json`. Every fold trains on benign flows of that split's training
+captures. Numbers: `experiments/results/E-AUDIT-6/summary.json` and `fpr_by_device.csv`, means over seeds 0, 1, 2.
+
+| Criterion (unchanged) | Flow | 8-flow window | Met |
+|---|---|---|---|
+| attack ROC-AUC drop <= 0.05 without proto and dst_port_category, every attack fold | largest drop 0.0003 | largest drop 0.0012 | yes |
+| held-out minus seen device FPR <= 0.10 on average | 0.168 | 0.133 | **no** |
+| identity-only macro-F1 <= 0.7 on the training split (E-AUDIT-5a) | 0.449 | same split | yes |
+
+| Device (flow) | FPR held out | FPR seen | Gap |
+|---|---|---|---|
+| temp-sensor-01 | 0.938 | 0.414 | 0.524 |
+| smart-plug-01 | 0.706 | 0.351 | 0.355 |
+| plc-01 | 0.347 | 0.152 | 0.195 |
+| coap-sensor-01 | 0.042 | 0.277 | -0.235 |
+| gateway | 0.667 | 0.667 | 0.000 |
+
+- The DAE still learns the device profiles it saw. A sensor it has not seen is flagged on 94% of its benign flows.
+- The seen-device FPRs above are raised by the two phase-2 test captures (flood_udp, mqtt_topic_abuse), where each
+  benign device has 3 or fewer flows and long sessions unlike the phase-3 training data: FPR 0.44-0.78 there,
+  against 0.004-0.25 for the same four devices in the phase-3 test captures. So the failure is not an artefact of
+  a low seen-device baseline.
+- Detection on unseen captures is high for families that look unlike the benign sessions: ROC-AUC 0.998 (SYN flood,
+  attacker), 0.994 (SYN flood, plug), 0.997 (port scan). It is lower for flood_udp (0.919) and mqtt_topic_abuse
+  (0.807 per flow, 0.200 per window, attack recall 0.000 per window). These describe the audit folds and are not
+  reportable detection results.
+- syn_cnt and rst_cnt no longer carry detection alone: the largest single-ablation drop per flow is 0.030
+  (rst_cnt, mqtt_topic_abuse), against 0.073 for syn_cnt in E-AUDIT-2.
+- The gateway has one benign flow per capture, so its FPR moves in steps of one flow.
+
+What is still missing: a second device of each type, so that "unseen device" can be separated from "unseen device
+class", and an audit on time bins (ADR-008). The sections below are the phase-1 audit (E-AUDIT-1, E-AUDIT-2), kept as written.
 
 Date: 2026-12-21. Registry: E-AUDIT-1 (identity explains labels), E-AUDIT-2 (DAE audit).
 Model under audit: the E-SMOKE-2 denoising autoencoder (`models/autoencoder`, MLP 32-8, noise 0.1,
