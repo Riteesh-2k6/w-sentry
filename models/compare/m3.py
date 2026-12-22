@@ -151,7 +151,7 @@ def ckpt_path(cfg, model, task, seed):
 
 def run_cfg(cfg, model, task, seed):
     m = cfg["models"][model]
-    return {"exp_id": cfg["exp_id"], "status": cfg["status"], "note": cfg["note"], "_config_path": "experiments/configs/m3_compare.json", "seed": seed,
+    return {"exp_id": cfg["exp_id"], "status": cfg["status"], "note": cfg["note"], "_config_path": Path(cfg.get("_config_path", "experiments/configs/m3_compare.json")).as_posix(), "seed": seed,
             "data": {**m["data"], "split": cfg["split"], "parts": ["train", "val"]}, "model": {**m["model"], "task": task},
             "params": m.get("params"), "train": cfg["train"]}
 

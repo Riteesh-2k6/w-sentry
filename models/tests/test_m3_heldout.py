@@ -2,11 +2,13 @@
 import copy
 import json
 
+import numpy as np
 import pytest
 
 from models.common import data as D
-from models.common.config import REPO_ROOT
+from models.common.config import REPO_ROOT, load_config
 from models.compare import heldout as H, m3
+from models.tests.test_m3_compare import fake_models
 
 FILES = {p.stem[len("heldout_"):]: json.loads(p.read_text()) for p in sorted((REPO_ROOT / "experiments/splits").glob("heldout_*.json"))}
 have = all((REPO_ROOT / "dataset/processed" / e / "flows.csv").exists() and (REPO_ROOT / D.load_manifest(e)["pcap"]["path"]).exists() for e in H.base()["train"])
@@ -60,3 +62,19 @@ def test_loaded_rows_hold_nothing_that_is_held_out(model):
 
 def test_reading_rule():
     assert [H.reading(*x) for x in ((1, 0, 9), (.8, .05, 10), (.9, .06, 10), (.5, 0, 10), (.2, .9, 10))] == ["too few units", "found", "flagged with everything else", "partly", "missed"]
+
+
+@pytest.mark.skipif(not have, reason="phase-3 captures not in dataset/")
+def test_predicted_classes_are_mapped_to_the_full_label_list():
+    """A model without the held-out family has shorter labels; its class 1 must not become the full list's class 1."""
+    icmp = "exp_20261222T043017Z_attack_flood_icmp_v3"
+    cfg = load_config(m3.CONFIG)
+    frozen, full = fake_models(cfg, icmp, "scan_port"), ["benign", "flood_icmp", "scan_port"]
+    u, raw, _ = m3.evaluate_set(cfg, frozen, [icmp])
+    _, got = H.predictions(cfg, frozen, [icmp], full)
+    for (m, t, s), p in raw.items():
+        want = np.where(p == 1, 2, p) if t == "multiclass" else p
+        assert np.array_equal(got[m, t, s], want)
+    fam = u.family.map(full.index).values
+    r = H.measure([np.zeros(len(u), int), np.ones(len(u), int)], fam, np.ones(len(u), bool), fam > 0, full, "binary")
+    assert r["recall"]["values"] == [0, 1] and r["fpr"]["values"] == [0, 1]
