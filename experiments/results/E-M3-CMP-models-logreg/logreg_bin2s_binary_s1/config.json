@@ -1,0 +1,33 @@
+{
+  "exp_id": "E-M3-CMP-models-logreg",
+  "status": "m3",
+  "note": "Logistic regression beside the matched comparison. Text: experiments/configs/m3_independent_addendum_logreg.md",
+  "seed": 1,
+  "data": {
+    "representation": "timebins",
+    "bin_s": 2,
+    "window_n": 8,
+    "window_stride": 1,
+    "label_mode": "last",
+    "split": "experiments/splits/identity_phase3b_h1a.json",
+    "parts": [
+      "train",
+      "val"
+    ]
+  },
+  "model": {
+    "family": "logreg",
+    "task": "binary"
+  },
+  "params": {
+    "C": 1.0
+  },
+  "train": {
+    "epochs": 100,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 25,
+    "early_stopping": "val_macro_f1"
+  }
+}

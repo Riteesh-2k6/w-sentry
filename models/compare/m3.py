@@ -194,7 +194,7 @@ def fit(job):
     return name
 
 
-def train_all(cfg, workers):
+def train_all(cfg, workers, frozen=FROZEN):
     jobs = [(cfg, m, t, s) for m, v in cfg["models"].items() if "checkpoints" not in v for t in cfg["tasks"] for s in cfg["seeds"]]
     with ProcessPoolExecutor(workers) as ex:
         for r in ex.map(fit, jobs):
@@ -208,11 +208,11 @@ def train_all(cfg, workers):
                 if m == cfg["reference"]:  # the E-M3-TCN-8 files themselves, not a retraining
                     want = json.loads((RESULTS / "E-M3-TCN-8" / f"h1a_{t}_s{s}/metrics.json").read_text())["checkpoint"]["sha256"]
                     assert out[f"{m}/{t}/s{s}"]["sha256"] == want, f"{p} is not the E-M3-TCN-8 checkpoint"
-    write_json(FROZEN, out)
+    write_json(frozen, out)
 
 
-def load_frozen(cfg):
-    want, out = json.loads(FROZEN.read_text()), {}
+def load_frozen(cfg, frozen=FROZEN):
+    want, out = json.loads(Path(frozen).read_text()), {}
     for m in cfg["models"]:
         for t in cfg["tasks"]:
             for s in cfg["seeds"]:
@@ -262,14 +262,15 @@ def evaluate_set(cfg, frozen, exp_ids, rule="max"):
     return u, pred, per_unit
 
 
-def score_set(cfg, frozen, exp_ids, rule="max"):
-    """Metrics per view, model, head and seed for one capture set, plus coverage and the raw decisions."""
+def score_set(cfg, frozen, exp_ids, rule="max", common_of=None):
+    """Metrics per view, model, head and seed for one capture set, plus coverage and the raw decisions.
+    common_of: the models that define the common set (default all of cfg's)."""
     u, pred, per_unit = evaluate_set(cfg, frozen, exp_ids, rule)
     labels = next(iter(frozen.values())).labels
     fam = u.family.map(labels.index).values  # KeyError/ValueError on a family no model knows
     truth = {"binary": (fam > 0).astype(int), "multiclass": fam}
     has = {m: pred[m, cfg["tasks"][0], cfg["seeds"][0]] >= 0 for m in cfg["models"]}
-    common = np.logical_and.reduce(list(has.values()))
+    common = np.logical_and.reduce([has[m] for m in common_of or has])
     count = lambda mask: {k: int(v) for k, v in u.family[mask].value_counts().sort_index().items()}
     out = {"units": len(u), "by_family": count(np.ones(len(u), bool)), "common": {"n": int(common.sum()), "by_family": count(common)},
            "coverage": {m: {"n": int(h.sum()), "share": float(h.mean()), "by_family": count(h), "lost_by_family": count(~h), **per_unit[m]} for m, h in has.items()},
