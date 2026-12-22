@@ -109,3 +109,17 @@ Known label noise: 27 attack packets per scan_host capture fall in bins outside 
 
 `experiments/results/E-M3-TCN-<n>/<variant>_<task>_s<seed>/{metrics,config,split}.json` and `summary.json`, written by
 `python -m models.tcn.m3 --config experiments/configs/m3_tcn_<n>_*.json` and the same command with `--summary`.
+
+## Addendum 1 (post hoc, 2026-12-22, written after the results of E-M3-TCN-1..6 were seen)
+
+Nothing above was changed and no verdict above is affected.
+
+What happened: the capture-split binary runs on time bins are the only ones with early stopping. Their validation loss rose from the
+first or second epoch, because the only attack in validation (flood_icmp) is absent from train, so the restored weights are those of
+epoch 0 or 1. H1a, H2, H5 (bins), H6 and the capture part of H4 were therefore decided on nearly untrained models.
+
+**E-M3-TCN-7** (`m3_tcn_7_posthoc_fixed_epochs.json`) repeats those runs (2 s, 1 s, and 2 s without the protocol group) with exactly 100
+epochs, the rule every other run already used. It is exploratory. Its numbers may be quoted only with that label. There is no bound and
+no verdict, and the choice was made after seeing test results of the multi-class runs on the same split, which used 100 epochs.
+
+`python -m models.tcn.m3_posthoc` adds a feature-substitution check of the E-M3-TCN-2 checkpoints (why the unseen plug is flagged).

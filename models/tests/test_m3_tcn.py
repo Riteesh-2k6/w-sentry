@@ -25,6 +25,7 @@ def test_early_stopping_needs_a_known_attack_in_validation():
     assert not use_early_stopping(rule, tr, benign, "binary")
     assert use_early_stopping(rule, tr, unknown, "binary") and not use_early_stopping(rule, tr, unknown, "multiclass")
     assert use_early_stopping(rule, tr, known, "multiclass")
+    assert not use_early_stopping({"early_stopping": "never"}, tr, known, "binary")
     assert use_early_stopping({}, tr, benign, "binary"), "older configs keep their behaviour"
 
 

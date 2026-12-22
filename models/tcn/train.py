@@ -34,7 +34,9 @@ def class_weights(y, n_out):
 
 def use_early_stopping(train_cfg, tr, va, task):
     """"if_val_has_attacks": stop on validation loss only if validation holds attacks the loss can judge
-    (multi-class: of a class seen in train); otherwise fixed epochs. Without the key: any validation data."""
+    (multi-class: of a class seen in train); otherwise fixed epochs. "never": fixed epochs. Without the key: any validation data."""
+    if train_cfg.get("early_stopping") == "never":
+        return False
     if train_cfg.get("early_stopping") != "if_val_has_attacks":
         return True
     return bool(va["bin"].any()) if task == "binary" else bool(set(va["y"][va["y"] > 0]) & set(tr["y"]))
