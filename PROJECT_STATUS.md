@@ -87,6 +87,9 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
   - H5 (bins) and H6 were decided on those same nearly untrained models, so they say little; the post hoc runs agree with them.
   - The unseen ICMP flood is missed completely, so H3 is similarity to the port scan, not unknown-attack detection.
   - Next: per-device adaptation or thresholds for unseen devices; a validation capture whose attacks are in train; more held-out devices and families.
+- H1a' confirmatory test (2026-12-22, `v2-ws3-h1a`, hand-over `docs/handover/ws3-h1a.md`): registered before the seed-17 captures (protocol `experiments/configs/m3_tcn_h1a_protocol.md`, commit 9784181, 11:26:06Z). Split, placeholder guard and runner are ready.
+  - Pilot, not confirmatory (E-M3-TCN-8-pilot): early stopping on validation macro-F1 keeps epochs 43 to 84 instead of 0 or 1.
+  - Confirmatory run done 2026-12-22 (E-M3-TCN-8): H1a' supported, binary macro-F1 0.975 ± 0.002 on the seed-17 captures (bound 0.90), FPR 0.001; H1b' supported, 0.934 ± 0.010. The M3 H1a miss was the stopping rule. 64 attack bins in the test; std over seeds only.
 - Classical baselines on phase 3b (2026-12-22, `v2-ws3-m3-baselines`, E-M3-BASE-1..4, pre-registered): held-out captures binary macro-F1 RF 0.986, LightGBM 0.985, multi-class 0.93 (H1 holds; the errors are scan_host against benign ARP discovery per flow, which 32-flow windows resolve). Device held out: on the plug's matched flows 1.000 -> 0.667 (H2 holds), but the false positives are its benign ARP discovery, not a general device effect. Unseen flood_tcp: binary recall 1.000 (H3 holds, at ceiling: same flow shape as scan_port). Removing proto, port category and ICMP type changes tree macro-F1 by under 0.001 on the capture split (H4 holds; logreg differs). Three seeds; tree and logreg results are deterministic except RF. Handover `docs/handover/ws3-m3-baselines.md`.
 
 ## Member 4: edge firewall, integration and paper

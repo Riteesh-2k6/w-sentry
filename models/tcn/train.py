@@ -33,7 +33,7 @@ def class_weights(y, n_out):
 
 
 def use_early_stopping(train_cfg, tr, va, task):
-    """"if_val_has_attacks": stop on validation loss only if validation holds attacks the loss can judge
+    """"val_macro_f1": always, on macro-F1 instead of loss (E-M3-TCN-8). "if_val_has_attacks": stop on validation loss only if validation holds attacks the loss can judge
     (multi-class: of a class seen in train); otherwise fixed epochs. "never": fixed epochs. Without the key: any validation data."""
     if train_cfg.get("early_stopping") == "never":
         return False
@@ -101,7 +101,7 @@ def main(cfg, data=None, name="tcn"):
         y = torch.from_numpy(tr["y"]).long()
         loss_fn = nn.CrossEntropyLoss(weight=class_weights(tr["y"], n_out) if mc.get("class_weight", True) else None)
     opt = torch.optim.Adam(model.parameters(), lr=cfg["train"]["lr"], weight_decay=cfg["train"].get("weight_decay", 0.0))
-    bs, best, best_state, bad = cfg["train"]["batch_size"], float("inf"), None, 0
+    bs, best, best_state, best_epoch, bad = cfg["train"]["batch_size"], float("inf"), None, None, 0
     g = torch.Generator().manual_seed(cfg["seed"])
     history, early = [], use_early_stopping(cfg["train"], tr, va, task)
     for epoch in range(cfg["train"]["epochs"]):
@@ -120,8 +120,14 @@ def main(cfg, data=None, name="tcn"):
                 vo = model(torch.from_numpy(va["X"]), torch.from_numpy(va["dev"]))
                 vy = torch.from_numpy(va["bin"]).float() if task == "binary" else torch.from_numpy(va["y"]).long()
                 rec["val_loss"] = (loss_fn(vo[:, 0], vy) if task == "binary" else loss_fn(vo, vy)).item()
-            if rec["val_loss"] < best - 1e-6:
-                best, best_state, bad = rec["val_loss"], {k: v.clone() for k, v in model.state_dict().items()}, 0
+            score = rec["val_loss"]
+            if cfg["train"].get("early_stopping") == "val_macro_f1":
+                vt = va["bin"] if task == "binary" else va["y"]
+                rec["val_macro_f1"] = float(f1_score(vt, predict(model, va["X"], va["dev"], task)[1], labels=sorted(set(vt.tolist())),
+                                                     average="macro", zero_division=0))  # as macro_f1_present
+                score = -rec["val_macro_f1"]
+            if score < best - 1e-6:
+                best, best_state, best_epoch, bad = score, {k: v.clone() for k, v in model.state_dict().items()}, epoch, 0
             else:
                 bad += 1
         history.append(rec)
@@ -139,7 +145,7 @@ def main(cfg, data=None, name="tcn"):
     metrics = {name: evaluate(model, data["splits"][name], task, data["labels"]) for name in ("val", "test")}
     metrics["train"] = evaluate(model, tr, task, data["labels"])  # training performance is never generalisation
     path = write_results(cfg, data, name, metrics, ckpt, {"receptive_field": rf, "history": history,
-                                                           "early_stopping_used": bool(early and len(va["X"])), "epochs_run": len(history),
+                                                           "early_stopping_used": bool(early and len(va["X"])), "epochs_run": len(history), "best_epoch": best_epoch,
                                                            "params": sum(p.numel() for p in model.parameters())})
     t = metrics["test"]
     print(f"test: macro_f1={t.get('macro_f1')} per_class_f1={t.get('per_class_f1')} pr_auc={t.get('pr_auc')} ece={t.get('ece')}")

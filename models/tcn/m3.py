@@ -89,8 +89,12 @@ def summarise(cfg):
             g = {"schema_version": recs[0]["schema_version"], "n_features": len(recs[0]["data"]["features"]),
                  "git_commit": sorted({r["git_commit"] for r in recs}), "checkpoint_sha256": [r["checkpoint"]["sha256"] for r in recs],
                  "early_stopping_used": recs[0]["early_stopping_used"], "epochs_run": [r["epochs_run"] for r in recs]}
+            if recs[0].get("best_epoch") is not None:
+                g["best_epoch"] = [r["best_epoch"] for r in recs]
             for part in ("test", "val", "train"):
                 ms = [r["metrics"][part] for r in recs]
+                if not ms[0]["n"]:  # a pilot has no test part
+                    continue
                 p = {k: agg([m.get(k) for m in ms]) for k in SCALARS}
                 p["support"] = ms[0]["support"]
                 present = ms[0]["classes_present"]
@@ -114,8 +118,8 @@ def main():
     cfg = load_config(a.config)
     if a.summary:
         for k, g in summarise(cfg)["groups"].items():
-            t = g["test"]
-            print(k, {m: re.sub(r"0\.", ".", f"{t[m]['mean']:.3f}±{t[m]['std']:.3f}") for m in SCALARS if t[m]})
+            t = g.get("test") or g["val"]
+            print(k, "" if "test" in g else "(validation, no test part)", {m: re.sub(r"0\.", ".", f"{t[m]['mean']:.3f}±{t[m]['std']:.3f}") for m in SCALARS if t[m]})
         return
     cache, key = None, None
     for variant, name, c in runs(cfg):
