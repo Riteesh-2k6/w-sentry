@@ -35,7 +35,7 @@ def sh(*args, env=None, check=True, capture=False):
 
 FILES = [COMPOSE]  # plus OVERRIDE for scenarios with "compose_override" (docs/handover/ws1-independent.md)
 OVERRIDE = COMPOSE.with_name("docker-compose.independent.yml")
-COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat")  # scenario -> manifest
+COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat", "pair")  # scenario -> manifest
 
 
 def compose(*args, env, **kw):
@@ -79,7 +79,7 @@ def resolve_label_windows(scenario, logs_dir, capture_start):
                     continue
                 ev = json.loads(line[line.index("{"):])
                 name = ev.get("event", "")
-                if name.startswith("reconnect_"):  # a benign device's own cycle, not the attack window
+                if name.startswith(("reconnect_", "idle_")):  # a benign device's own cycle, not the attack window
                     continue
                 if name.endswith("_begin") and begin is None:
                     begin = ev["ts"]
@@ -141,8 +141,8 @@ def main():
     proc_dir.mkdir(parents=True)
 
     env = {**os.environ, "EXP_ID": exp_id, **scenario.get("env", {})}
-    if scenario.get("compose_override"):
-        FILES.append(OVERRIDE)
+    if o := scenario.get("compose_override"):  # true: conditions B and C; a name: docker-compose.<name>.yml
+        FILES.append(OVERRIDE if o is True else COMPOSE.with_name(f"docker-compose.{o}.yml"))
     if os.environ.get("IOTV2_COMPOSE_EXTRA"):  # one-off control runs only (flood_repeats.py)
         FILES.append(Path(os.environ["IOTV2_COMPOSE_EXTRA"]))
     # compose service -> device_id (the log's file name); they differ only for a renamed attacker identity
@@ -189,7 +189,7 @@ def main():
         "requested_duration_s": a.duration,
         "generator_config": scenario.get("env", {}),
         "compose_file": str(COMPOSE.relative_to(ROOT)), "compose_sha256": sha256(COMPOSE),
-        **({"compose_override_sha256": sha256(OVERRIDE)} if OVERRIDE in FILES else {}),
+        **({"compose_override_sha256": sha256(FILES[1])} if len(FILES) > 1 else {}),
         "git": git_commit(),
         "pcap": {"path": str(pcap.relative_to(ROOT)), "sha256": digest, "bytes": pcap.stat().st_size},
         "logs": sorted(p.name for p in (raw_dir / "logs").iterdir()),
