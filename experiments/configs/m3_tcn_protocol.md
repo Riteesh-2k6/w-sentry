@@ -123,3 +123,10 @@ epochs, the rule every other run already used. It is exploratory. Its numbers ma
 no verdict, and the choice was made after seeing test results of the multi-class runs on the same split, which used 100 epochs.
 
 `python -m models.tcn.m3_posthoc` adds a feature-substitution check of the E-M3-TCN-2 checkpoints (why the unseen plug is flagged).
+
+## Addendum 2 (correction, 2026-12-22)
+
+"Known label noise" above names the wrong source. In the 2 s bins of the capture split, each UDP-flood capture has 25 attack
+packets in 10 or 11 benign-labelled bins of the broker (its ICMP replies; the bin label goes to the attacker's device only), and each
+scan_host capture has 2, in one early bin of attacker-01. Of the 82 broker bins in the test UDP-flood capture, the E-M3-TCN-1 models
+flag one in one seed and none otherwise, so this noise does not move the results.

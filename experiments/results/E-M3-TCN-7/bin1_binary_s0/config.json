@@ -1,0 +1,35 @@
+{
+  "exp_id": "E-M3-TCN-7",
+  "status": "m3-posthoc",
+  "note": "POST HOC, defined after E-M3-TCN-1..6 results were seen; changes no pre-registered verdict. The capture-split binary runs on time bins repeated with exactly 100 epochs, because early stopping on the unseen flood_icmp stopped them after one or two epochs. Protocol: experiments/configs/m3_tcn_protocol.md, Addendum 1",
+  "seed": 0,
+  "data": {
+    "representation": "timebins",
+    "split": "experiments/splits/identity_phase3b_capture.json",
+    "bin_s": 1,
+    "window_n": 8,
+    "window_stride": 1,
+    "label_mode": "last"
+  },
+  "model": {
+    "family": "tcn",
+    "channels": [
+      16,
+      16,
+      16
+    ],
+    "kernel_size": 3,
+    "dropout": 0.1,
+    "device_dim": 0,
+    "class_weight": true,
+    "task": "binary"
+  },
+  "train": {
+    "epochs": 100,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 15,
+    "early_stopping": "never"
+  }
+}

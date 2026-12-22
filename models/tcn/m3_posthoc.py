@@ -11,6 +11,7 @@ import torch
 from models.common.config import REPO_ROOT, load_config
 from models.common.results import sha256
 from models.tcn import m3
+from models.tcn.m3_verdicts import binary_scores, load, ms, pooled
 from models.tcn.model import TCN
 from models.tcn.train import predict
 
@@ -26,7 +27,21 @@ def substitute(X, i, value):
     return Z
 
 
+def matched_plug():
+    """H2's matched rows again, with the fixed-epoch capture model (E-M3-TCN-7 bin2) as the familiar model."""
+    cap, dev = load(7, "bin2", "binary"), load(2, "device_held_out", "binary")
+    exps = {k.split("|")[0] for k in cap[0]["test"]["by_exp_device"]}
+    rows = lambda m: binary_scores(pooled(m["test"]["by_exp_device"], lambda e, d: e in exps and d in ("smart-plug-01", "unseen")))
+    a, b = [rows(m) for m in cap], [rows(m) for m in dev]
+    assert len({sum(x["counts"].values()) for x in a + b}) == 1
+    out = {"familiar_model": a, "held_out_model": b, "macro_f1_drop": ms([x["macro_f1"] - y["macro_f1"] for x, y in zip(a, b)]),
+           "familiar_fpr": ms([x["fpr"] for x in a]), "held_out_fpr": ms([x["fpr"] for x in b])}
+    (REPO_ROOT / "experiments/results/E-M3-TCN-7/matched_plug.json").write_text(json.dumps(out, indent=1))
+    print({k: out[k] for k in ("macro_f1_drop", "familiar_fpr", "held_out_fpr")})
+
+
 def main():
+    matched_plug()
     cfg = load_config("experiments/configs/m3_tcn_2_device_held_out.json")
     _, _, c = next(m3.runs(cfg))
     data = m3.prepare(c)
