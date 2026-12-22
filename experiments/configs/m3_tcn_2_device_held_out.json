@@ -1,0 +1,49 @@
+{
+  "exp_id": "E-M3-TCN-2",
+  "status": "m3",
+  "note": "Primary configuration (2 s bins, 8 per window) on identity_phase3b_device_held_out. Protocol: experiments/configs/m3_tcn_protocol.md",
+  "seed": 0,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "tasks": [
+    "binary",
+    "multiclass"
+  ],
+  "data": {
+    "representation": "timebins",
+    "split": "experiments/splits/identity_phase3b_device_held_out.json",
+    "bin_s": 2,
+    "window_n": 8,
+    "window_stride": 1,
+    "label_mode": "last"
+  },
+  "model": {
+    "family": "tcn",
+    "channels": [
+      16,
+      16,
+      16
+    ],
+    "kernel_size": 3,
+    "dropout": 0.1,
+    "device_dim": 0,
+    "class_weight": true
+  },
+  "train": {
+    "epochs": 100,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 15,
+    "early_stopping": "if_val_has_attacks"
+  },
+  "variants": [
+    {
+      "name": "device_held_out",
+      "data": {}
+    }
+  ]
+}

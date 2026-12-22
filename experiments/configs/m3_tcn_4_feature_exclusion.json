@@ -1,0 +1,132 @@
+{
+  "exp_id": "E-M3-TCN-4",
+  "status": "m3",
+  "note": "Identity-risk feature exclusion. bins_*: the time-bin schema has no proto, dst_port_category or icmp_type, so its protocol group is removed instead; flows_*: the literal exclusion on eight-flow windows. Protocol: experiments/configs/m3_tcn_protocol.md",
+  "seed": 0,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "tasks": [
+    "binary",
+    "multiclass"
+  ],
+  "data": {
+    "representation": "timebins",
+    "split": "experiments/splits/identity_phase3b_capture.json",
+    "bin_s": 2,
+    "window_n": 8,
+    "window_stride": 1,
+    "label_mode": "last"
+  },
+  "model": {
+    "family": "tcn",
+    "channels": [
+      16,
+      16,
+      16
+    ],
+    "kernel_size": 3,
+    "dropout": 0.1,
+    "device_dim": 0,
+    "class_weight": true
+  },
+  "train": {
+    "epochs": 100,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 15,
+    "early_stopping": "if_val_has_attacks"
+  },
+  "variants": [
+    {
+      "name": "bins_capture",
+      "data": {
+        "split": "experiments/splits/identity_phase3b_capture.json",
+        "exclude_features": [
+          "tcp_pkts",
+          "udp_pkts",
+          "icmp_pkts",
+          "arp_pkts"
+        ]
+      }
+    },
+    {
+      "name": "bins_device_held_out",
+      "data": {
+        "split": "experiments/splits/identity_phase3b_device_held_out.json",
+        "exclude_features": [
+          "tcp_pkts",
+          "udp_pkts",
+          "icmp_pkts",
+          "arp_pkts"
+        ]
+      }
+    },
+    {
+      "name": "bins_family_held_out",
+      "data": {
+        "split": "experiments/splits/identity_phase3b_family_held_out.json",
+        "exclude_features": [
+          "tcp_pkts",
+          "udp_pkts",
+          "icmp_pkts",
+          "arp_pkts"
+        ]
+      }
+    },
+    {
+      "name": "flows_capture",
+      "data": {
+        "representation": "flows",
+        "flow_schema": "0.2.0",
+        "split": "experiments/splits/identity_phase3b_capture.json",
+        "window_n": 8,
+        "window_stride": 4,
+        "label_mode": "last",
+        "exclude_features": [
+          "proto",
+          "dst_port_category",
+          "icmp_type",
+          "icmp_code"
+        ]
+      }
+    },
+    {
+      "name": "flows_device_held_out",
+      "data": {
+        "representation": "flows",
+        "flow_schema": "0.2.0",
+        "split": "experiments/splits/identity_phase3b_device_held_out.json",
+        "window_n": 8,
+        "window_stride": 4,
+        "label_mode": "last",
+        "exclude_features": [
+          "proto",
+          "dst_port_category",
+          "icmp_type",
+          "icmp_code"
+        ]
+      }
+    },
+    {
+      "name": "flows_family_held_out",
+      "data": {
+        "representation": "flows",
+        "flow_schema": "0.2.0",
+        "split": "experiments/splits/identity_phase3b_family_held_out.json",
+        "window_n": 8,
+        "window_stride": 4,
+        "label_mode": "last",
+        "exclude_features": [
+          "proto",
+          "dst_port_category",
+          "icmp_type",
+          "icmp_code"
+        ]
+      }
+    }
+  ]
+}
