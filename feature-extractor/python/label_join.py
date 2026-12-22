@@ -9,7 +9,7 @@ or starts inside and ends after it, is attack, because it carried attack packets
 other flow gets label_default. label is binary (benign | attack); attack_family is the
 window label (flood_tcp, scan_port, ...) or none. A window may also carry attacker_port_range
 [lo, hi] (the source ports the attack tool was confined to); then a flow whose attacker-side port is
-outside it stays default, so a device that floods a host it also has a benign session with does not
+outside it stays default (TCP and UDP only: ICMP and ARP have no ports, so the pair rule decides), so a device that floods a host it also has a benign session with does not
 get that session labelled attack. device_id is the inventory device whose
 ip equals ip_a (the forward source, i.e. the initiator); unknown IPs get `unknown`.
 
@@ -93,8 +93,9 @@ def pair_matches(ends, w):
 
 
 def port_matches(row, w):
-    """Attacker-side port inside the window's attacker_port_range; True when the window has none."""
-    if not w.get("attacker_port_range"):
+    """Attacker-side port inside the window's attacker_port_range; True when the window has none or the
+    flow has no ports (ICMP unreachables answering a UDP flood belong to the flood)."""
+    if not w.get("attacker_port_range") or int(row["proto"]) not in (6, 17):
         return True
     lo, hi = w["attacker_port_range"]
     return lo <= int(row["port_a"] if row["ip_a"] == w["attacker_ip"] else row["port_b"]) <= hi

@@ -94,7 +94,7 @@ def load_flows(exp_id, root=REPO_ROOT, lan_prefix="10.10.1.", slack_s=3.0):
         # label_join's rule: pair match (target_ip may be comma-separated CIDRs, scan_host) and the flow overlaps the window
         pair = np.array([pair_matches({a, b}, w) for a, b in zip(df.ip_a, df.ip_b)], bool)
         if w["attacker_port_range"]:
-            pair &= np.array([port_matches(r, w) for r in df[["ip_a", "port_a", "port_b"]].to_dict("records")], bool)
+            pair &= np.array([port_matches(r, w) for r in df[["ip_a", "port_a", "port_b", "proto"]].to_dict("records")], bool)
         hit = (df.start_ts <= w["t_end"]) & (df.end_ts >= w["t_begin"]) & pair
         df.loc[hit, "label"] = w["label"]
     return df.sort_values(["device_id", "start_ts", "flow_id"]).reset_index(drop=True)
