@@ -1,0 +1,14 @@
+{
+  "name": "identity_phase2_capture",
+  "description": "Capture-level split (ADR-004) over the phase-2 captures (E-WS1-*), built for the identity control (ADR-009 item 3, approved decision 6). Train holds every capture in which an identity carries both labels: the attacker container's benign phase (MQTT 1883 and one authenticated 1884 session before and after each window) in E-WS1-01 flood_tcp, E-WS1-02 flood_udp, E-WS1-04 scan_host and E-WS1-05 mqtt_auth_abuse, and the smart plug launching a SYN flood next to its normal MQTT workload in E-WS1-07, plus E001 (benign, all devices). So attacker-01 and smart-plug-01 each occur with both labels in training. Val: E000 (benign, earlier session) and E-WS1-03 flood_icmp (one attack flow, see quality notes). Test: E-WS1-06 mqtt_topic_abuse and E003 scan_port (families unseen in training) and E002 flood_tcp (phase-1 session, attacker without a benign phase). Every split is a separate capture session; E-WS1-04-fail (truncated sweep) is excluded.",
+  "schema_version": "0.1.1",
+  "window": {"n": 32, "stride": 8},
+  "splits": {
+    "train": {"exp_ids": ["exp_20261221T111528Z_benign_all_devices", "exp_20261221T143210Z_attack_syn_flood",
+                          "exp_20261221T143914Z_attack_flood_udp", "exp_20261221T145833Z_attack_scan_host",
+                          "exp_20261221T145001Z_attack_mqtt_auth_abuse", "exp_20261221T145533Z_attack_from_plug_syn_flood"], "device_ids": null},
+    "val": {"exp_ids": ["exp_20261221T103433Z_benign_temp_sensor", "exp_20261221T144333Z_attack_flood_icmp"], "device_ids": null},
+    "test": {"exp_ids": ["exp_20261221T145255Z_attack_mqtt_topic_abuse", "exp_20261221T112217Z_attack_port_scan",
+                         "exp_20261221T111852Z_attack_syn_flood"], "device_ids": null}
+  }
+}

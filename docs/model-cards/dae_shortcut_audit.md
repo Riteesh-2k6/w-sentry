@@ -1,5 +1,9 @@
 # DAE shortcut audit: verdict (ADR-009 item 4, Decision 2)
 
+**Status: NOT VALIDATED.** Unchanged after phase 2: the identity control it depends on still fails on every
+phase-2 split (E-AUDIT-3a-d), so the audit was not rerun (E-AUDIT-4 blocked). No DAE number is a validated
+anomaly-detection result.
+
 Date: 2026-12-21. Registry: E-AUDIT-1 (identity explains labels), E-AUDIT-2 (DAE audit).
 Model under audit: the E-SMOKE-2 denoising autoencoder (`models/autoencoder`, MLP 32-8, noise 0.1,
 mask 0.1, 200 epochs), unchanged. Data: E000-E003 flows, schema 0.1.0 (the loader's schema).

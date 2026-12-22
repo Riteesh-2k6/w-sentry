@@ -26,6 +26,15 @@ def test_labels_match_registry_counts():
     assert set(f2[f2.label == "benign"].device_id) <= {"temp-sensor-01", "smart-plug-01", "plc-01", "coap-sensor-01", "gateway", "attacker-01"}
 
 
+SCAN_HOST = "exp_20261221T145833Z_attack_scan_host"  # E-WS1-04: target_ip is "10.10.1.0/24,10.10.2.10/32"
+
+
+@pytest.mark.skipif(not (D.REPO_ROOT / "dataset/processed" / SCAN_HOST / "flows.csv").exists(), reason="E-WS1-04 flows not extracted")
+def test_cidr_target_windows_are_labelled():
+    f = D.load_flows(SCAN_HOST)
+    assert (f.label == "scan_host").sum() == 254  # E-WS1-04: 253 ARP + 1 ICMP, as label_join.py
+
+
 def test_windows_are_chronological_per_device_and_never_straddle_splits():
     n = 40
     df = pd.DataFrame({"exp_id": ["a"] * n, "device_id": ["d1"] * 25 + ["d2"] * 15, "flow_id": range(n),
