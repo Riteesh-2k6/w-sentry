@@ -38,7 +38,12 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
   - The ICMP flood is one flow on schema 0.2.0 (518 + 518 packets, E-WS1-16).
   - Finding: a device that attacks a peer it also has sessions with breaks the pair-and-time label rule. Label windows can now carry `attacker_port_range`; `label_join`, the models loader and the quality checks honour it.
   - Finding: poller-to-broker and attacker-to-PLC/CoAP-device traffic shares a subnet and never crosses the gateway, so those pairs cannot be captured in this topology.
-  - Next: rerun flood_udp, scan_host and the MQTT abuses with the v3 background; more seeds for the single-seed scenarios.
+  - Next: more seeds for the single-seed scenarios (the four remaining families are done, next item).
+- Phase 3, last four families (2026-12-22, branch `v2-ws1-phase3-families`, hand-over `docs/handover/ws1-phase3-families.md`):
+  - 12 captures, none failed (E-WS1-18..29): flood_udp, scan_host, mqtt_auth_abuse and mqtt_topic_abuse, seeds 7, 11 and 13, with the phase-2 attack settings and the phase-3 controls. Attacker log and attack traffic agree in every run.
+  - Port 1884 now has more benign than attack flows in the auth-abuse runs (278-288 against 187-189).
+  - Label rule fix: `attacker_port_range` applies to TCP and UDP flows only, so the ICMP replies to a UDP flood stay attack. The 50 earlier captures relabel identically.
+  - Next: two or more extra benign runs with attacker-01's discovery, so the sweep pairs become benign-majority; more seeds for the port scan, poller scan and ICMP flood; more topic-abuse volume (14-15 attack flows per capture).
 
 ## Member 2: feature engineering and dataset research
 
@@ -73,6 +78,8 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 - Port-variation pilot (2026-12-21, with Member 1, `v2-ws1-port-variation`): `models/audit/port_variation.py` (capture-level splits `experiments/splits/port_{fixed,multi}_s{7,11,13}.json`, RF/LightGBM/logreg per-flow, feature sets all / no_port / port_only, deterministic on rerun), `data.exclude_features` in `models/common/data.py`, tests `models/tests/test_port_variation.py` (3 pass). E-PORT-1..3: every full-feature model detects floods to unseen ports (9999, 50000) at recall 1.000 with benign FPR 0.000-0.0018 and FPR 0.000 on alternate-port benign services; the port category alone scores macro-F1 0.25-0.52. At ceiling, flood flow shape is unique in the testbed, so this does not show behaviour learning. TCN not run (no port effect in the baselines). Results report `schema_version` 0.1.0 (loader column list), which decision 3's regression test should pin down.
 - Phase 3 identity audit (2026-12-22, with Member 1, `v2-ws1-identity-clean`): the identity test passes on `identity_phase3_{capture,device_held_out,family_held_out}` with the unchanged threshold and method (E-AUDIT-5: max binary macro-F1 0.449 / 0.446 / 0.446, pooled 0.450, limit 0.7). `[phase3]` has no xfail; `[phase1]` and `[phase2]` are unchanged. Identity-only ROC-AUC is still 0.62-0.74, so identity is weakly informative. E-QC-3 passes; validation has 276 / 132 / 155 windows (0 in phase 2). This clears the capture blockers listed above.
 - DAE audit rerun on the identity-clean capture split (E-AUDIT-6, criteria unchanged): the proto/port criterion is met, the device criterion is not (mean held-out minus seen FPR 0.168 flow, 0.133 window, limit 0.10; the held-out temperature sensor is flagged on 94% of its benign flows). The DAE stays NOT VALIDATED.
+- Phase 3b identity audit (2026-12-22, with Member 1, `v2-ws1-phase3-families`): the identity test passes on `identity_phase3b_{capture,device_held_out,family_held_out}` at the unchanged threshold and method (E-AUDIT-7: max binary macro-F1 0.457 / 0.602 / 0.631, pooled 0.460, limit 0.7); `[phase3b]` has no xfail. The margin is narrower than in E-AUDIT-5: 252 scan_host sweep pairs are attack-majority in the two held-out splits and tied in the capture split. E-QC-4 passes.
+- Sweep against benign discovery (E-TB-3, data only): in 2 s bins distinct_peers does not overlap (sweep at least 19, discovery at most 12), new_flows does. Judge scan_host on bins and keep distinct_peers. The DAE was not rerun and stays NOT VALIDATED.
 
 ## Member 4: edge firewall, integration and paper
 
@@ -96,13 +103,14 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Phase 3: identity-clean data
 
-Milestone check B003 (2026-12-22): PRs 14 and 15 merged; both extractors byte-identical on all 50 captures; phase-3 identity splits pass. Remaining for the milestone: phase-3 versions of flood_udp, scan_host, mqtt_auth_abuse, mqtt_topic_abuse.
+Milestone check B003 (2026-12-22): PRs 14 and 15 merged; both extractors byte-identical on all 50 captures; phase-3 identity splits pass. The phase-3 versions of flood_udp, scan_host, mqtt_auth_abuse and mqtt_topic_abuse, missing then, were captured the same day (E-WS1-18..29); both extractors are byte-identical on them too. **The capture part of the dataset milestone is complete** once `v2-ws1-phase3-families` is reviewed and merged. Known weak spot: identity still points to scan_host through the sweep pairs (E-AUDIT-7).
 
 | Track | Branch | Scope | Status |
 |---|---|---|---|
 | Identity-clean captures | `v2-ws1-identity-clean` | 13 captures with the ADR-009 phase-3 controls (E-WS1-08..17, E-BV-5..7) | done, not merged |
 | Identity splits and audit | `v2-ws1-identity-clean` | `identity_phase3_*` splits, E-AUDIT-5 (passes, max 0.450 against 0.7), E-QC-3 | done, not merged |
 | DAE audit | `v2-ws1-identity-clean` | E-AUDIT-6, criteria unchanged | done; DAE NOT VALIDATED (1 of 2 criteria met) |
+| Last four families | `v2-ws1-phase3-families` | 12 captures (E-WS1-18..29), `identity_phase3b_*` splits, E-AUDIT-7 (passes, max 0.631 against 0.7), E-QC-4, E-TB-3 | done, not merged |
 | Time-bin TCN on the phase-3 splits | - | rerun E-TB-2 | not started |
 
 ## Blockers (shared)

@@ -88,6 +88,11 @@ split types on the captures E-WS1-08..17 and E-BV-5..7 plus four phase-2 capture
 MQTT abuses). Identity-only macro-F1 is 0.449 / 0.446 / 0.446 (threshold 0.7), so these are the
 identity-controlled splits to use. `audit_dae_shortcut_phase3.json` holds the E-AUDIT-6 folds built from the capture split.
 
+Phase 3b (`identity_phase3b_*.json`, `experiments/configs/audit_identity_phase3b.json`, E-AUDIT-7): the same three split
+types on phase-3 captures only. The four phase-2 captures are replaced by the 12 `_v3` runs E-WS1-18..29; the capture split
+trains on seeds 7 and 11 and tests on seed 13. Identity-only macro-F1 is 0.457 / 0.602 / 0.631 (threshold 0.7). Use these for
+new work. For scan_host the IP pair is still informative (252 sweep pairs tied or attack-majority in training).
+
 Phase-2 status (E-AUDIT-3, `experiments/configs/audit_identity_phase2.json`): identity still explains the
 training labels on all three (max identity-only binary macro-F1 0.849, 0.790, 0.777 > 0.7), because
 attack flows outnumber the attacking identities' benign flows about 19:1 and the plug's target pair

@@ -67,6 +67,52 @@ Effect (E-AUDIT-5): identity-only binary macro-F1 is at most 0.449, 0.446 and 0.
 `identity_phase3_*` training parts (threshold 0.7, unchanged), and no IP pair in them (direction ignored) has more attack than
 benign flows.
 
+## Phase 3 controls for the last four families (2026-12-22, registry E-WS1-18..29)
+
+`attack_flood_udp_v3`, `attack_scan_host_v3`, `attack_mqtt_auth_abuse_v3` and `attack_mqtt_topic_abuse_v3` (seeds 7, 11, 13)
+keep the phase-2 rate, duration and target and add controls 1, 4 and 7 above.
+
+- **Source ports.** Only the UDP flood confines its source ports (1024-32767), so only its window has `attacker_port_range`.
+  The sweep sends ARP and ICMP, which have no ports. The MQTT abuses use kernel ports. The attacker runs one phase at a
+  time, so none of its benign sessions overlap those windows.
+- **Port range and ICMP.** The range now applies to TCP and UDP flows only. Otherwise the broker's port-unreachable replies
+  to the UDP flood would have been labelled benign. The 50 earlier captures relabel identically.
+- **Port 1884.** In the auth-abuse runs every second benign session is a valid login on 1884
+  (`ATTACK_BENIGN_AUTH_EVERY=2`): 278-288 benign against 187-189 attack flows per capture (phase 2: 2 against 185).
+- **Topic abuse.** The attacker's benign sessions publish to its allowed topic on the same broker and port 1883.
+- **Sweep pairs.** attacker-01 runs no discovery of its own in the scan captures: an ARP pair stays one flow for up to
+  120 s of silence, so its discovery would merge with the sweep. The benign flows on the sweep pairs come only from E-BV-5..7.
+
+Effect (E-AUDIT-7): identity-only binary macro-F1 is at most 0.457 (capture), 0.602 (device held out) and 0.631 (family
+held out) on the `identity_phase3b_*` splits, limit 0.7. The margin is smaller than in E-AUDIT-5 because three sweeps
+against two benign discovery runs in training leave 252 sweep pairs attack-majority; in the capture split they are tied.
+
+### Sweep against benign discovery in 2 s bins (E-TB-3)
+
+Data only, no model. Median (min-max) per bin, counting bins that lie entirely inside the phase.
+
+| Seed | Capture, device, phase | Bins | New flows per bin | Distinct peers per bin | ARP packets per bin |
+|---|---|---|---|---|---|
+| 7 | scan_host_v3, attacker-01, attack window | 14 | 29 (0-31) | 30 (28-31) | 30 (28-32) |
+| 7 | benign_v3, attacker-01, discovery phase | 35 | 17 (13-20) | 9 (7-11) | 7 (6-8) |
+| 7 | benign_v3, smart-plug-01, discovery phase | 8 | 9 (8-10) | 8 (7-10) | 7 (6-9) |
+| 7 | scan_host_v3, smart-plug-01, discovery phase | 8 | 9 (7-11) | 8 (7-11) | 7 (6-10) |
+| 7 | scan_host_v3, attacker-01, outside the window | 76 | 9 (0-12) | 2 (0-4) | 0 (0-4) |
+| 11 | scan_host_v3, attacker-01, attack window | 14 | 28 (0-31) | 30 (27-31) | 30 (27-31) |
+| 11 | benign_v3, attacker-01, discovery phase | 38 | 15.5 (13-20) | 9 (6-11) | 7 (5-9) |
+| 11 | benign_v3, smart-plug-01, discovery phase | 7 | 9 (8-11) | 8 (7-9) | 7 (6-8) |
+| 11 | scan_host_v3, smart-plug-01, discovery phase | 7 | 10 (8-11) | 8 (7-10) | 7 (6-9) |
+| 11 | scan_host_v3, attacker-01, outside the window | 76 | 9 (0-11) | 2 (0-4) | 0 (0-4) |
+| 13 | scan_host_v3, attacker-01, attack window | 14 | 29 (0-31) | 30 (19-31) | 30 (19-32) |
+| 13 | benign_v3, attacker-01, discovery phase | 36 | 17 (14-20) | 9 (7-12) | 7 (6-9) |
+| 13 | benign_v3, smart-plug-01, discovery phase | 8 | 9 (8-11) | 8.5 (7-9) | 7.5 (6-8) |
+| 13 | scan_host_v3, smart-plug-01, discovery phase | 7 | 9 (8-11) | 9 (6-9) | 8 (5-8) |
+| 13 | scan_host_v3, attacker-01, outside the window | 77 | 9 (0-12) | 2 (0-5) | 0 (0-4) |
+
+`distinct_peers` does not overlap between the sweep (at least 19) and discovery (at most 12). `new_flows` does: the sweep's
+second round reuses the first round's ARP flows, so 5-6 of its 14 bins open no new flow. Both rates are our settings (25 and
+4 probes per second), so this shows that a rate feature can separate these captures, not that it would catch a slow sweep.
+
 ## What this does NOT control
 
 - **Identity still carries some information.** The identity lookup now predicts benign for almost every
@@ -74,12 +120,11 @@ benign flows.
   sensor, about a quarter for attacker-01), so ranking flows by identity gives ROC-AUC 0.62-0.70 (device) and
   0.71-0.74 (IP pair). The test says identity cannot reproduce the labels, not that it is uninformative.
 - **Benign discovery and scan_host look the same per flow**: one ARP request per host. Only rate over time
-  separates them, so scan_host has to be judged on time bins (ADR-008), not on single flows.
+  separates them, so scan_host has to be judged on time bins (ADR-008), not on single flows (numbers in E-TB-3 above).
 - The benign phase's session rate (about 5 per second) is chosen for label balance, not for realism.
 
-- Protocol/port still correlate with the family by design (1884 and UDP/9999 appear mostly in
-  attacks). The attacker's benign sessions include one 1884 session each, which weakens but does
-  not remove this; the shortcut audit must ablate port/protocol categories (ADR-009 item 4).
+- Protocol/port still correlate with the family by design: UDP/9999 occurs only in attacks, and 1884 is
+  benign-majority only in the phase-3 auth-abuse runs; the shortcut audit must ablate port/protocol categories (ADR-009 item 4).
 - Attack payload sizes are fixed per family (64-byte UDP, 56-byte ICMP payload); flagged for
   randomisation in later versions.
 - Containers share one kernel TCP/IP stack (risk R2).
