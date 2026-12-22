@@ -59,7 +59,8 @@ class TcnAdapter:
         w, mc = reg["data"]["window"], ck["config"]["model"]
         d = ck["config"]["data"]
         _require(d.get("representation") == "timebins" and (d["window_n"], d["bin_s"]) == (w["n"], w["bin_s"]), "window differs from the registered one")
-        _require(not mc.get("device_dim") and ck["labels"][0] == "benign", "device-conditioned model or unexpected label order")
+        _require(not mc.get("device_dim"), "device-conditioned model")
+        _require(ck["labels"] == reg["data"]["labels"] and ck["labels"][0] == "benign", "labels or their order differ from the registered ones")
         self.task, self.labels, self.n, self.bin_s = mc["task"], ck["labels"], w["n"], float(w["bin_s"])
         self.known_devices = set(ck["devices"])          # devices in the training data
         self.scaler = SimpleNamespace(transform=lambda F: (F - mean) / scale)
@@ -79,7 +80,7 @@ class TcnAdapter:
             t0 = float(row["bin_start_ts"])
             if not math.isfinite(t0):
                 raise ValueError("bin_start_ts is not finite")
-        except (KeyError, TypeError, ValueError) as e:   # without a time there is no event the engine could place
+        except (KeyError, TypeError, ValueError, OverflowError) as e:   # without a time there is no event the engine could place
             self.history.pop(dev, None)
             return self._event(row, None, [], abstain=("malformed_input", f"bin_start_ts: {e}"))
         if dev not in self.known_devices:

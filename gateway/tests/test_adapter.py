@@ -34,7 +34,7 @@ def make(tmp_path, task="multiclass", ck_over=None, reg_over=None):
     pt = tmp_path / "m.pt"
     torch.save(ck, pt)
     reg = {"exp_id": "E-X", "model": "m_s0", "schema_version": SCHEMA_VERSION, "checkpoint": {"sha256": sha256(pt)},
-           "data": {"features": FEATS + ["active"], "window": {"n": 8, "stride": 1, "bin_s": 2}}, **(reg_over or {})}
+           "data": {"features": FEATS + ["active"], "labels": LABELS, "window": {"n": 8, "stride": 1, "bin_s": 2}, **(reg_over or {}).pop("data", {})}, **(reg_over or {})}
     (tmp_path / "metrics.json").write_text(json.dumps(reg))
     return tmp_path / "metrics.json", pt
 
@@ -80,7 +80,9 @@ def test_scaler_is_the_sklearn_one_from_training(tmp_path):
     ({"scaler_mean": [0.0]}, {}), ({"scaler_scale": [0.0] * len(FEATS)}, {}), ({"scaler_mean": [float("nan")] * len(FEATS)}, {}),
     ({"labels": ["flood_tcp", "benign", "scan_port"]}, {}),
     ({}, {"checkpoint": {"sha256": "0" * 64}}), ({}, {"schema_version": "timebin 0.0.9"}),
-    ({}, {"data": {"features": FEATS + ["active"], "window": {"n": 8, "stride": 1, "bin_s": 1}}})])
+    ({}, {"data": {"window": {"n": 8, "stride": 1, "bin_s": 1}}}),
+    ({}, {"data": {"features": [FEATS[1], FEATS[0], *FEATS[2:], "active"]}}),        # the checkpoint fits the schema, the registration does not
+    ({}, {"data": {"labels": ["benign", "scan_port", "flood_tcp"]}}), ({"labels": ["benign", "scan_port", "flood_tcp"]}, {})])
 def test_refuses_a_checkpoint_that_does_not_match(tmp_path, ck, reg):
     with pytest.raises(CheckpointMismatch):
         TcnAdapter(*make(tmp_path, ck_over=ck, reg_over=reg))

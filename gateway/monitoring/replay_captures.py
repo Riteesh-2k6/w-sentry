@@ -109,7 +109,7 @@ def adapter_features():
 
 
 def run_policy(exp_id, events, attack, log=None, every_bin=False, **cfg):
-    """One capture through a fresh engine. every_bin drops the window times, so evidence_span_s alone sets what counts as disjoint."""
+    """One capture through a fresh engine. every_bin shrinks each window to its end, so evidence_span_s alone sets what counts as disjoint."""
     man = manifest_path(exp_id)
     eng = PolicyEngine(protected_from_manifest(man) | {GATEWAY_UPSTREAM}, ENGINEERING, inventory=inventory_from_manifest(man), log_path=log, **cfg)
     acts, rules, abst, commands = Counter(), Counter(), Counter(), 0
@@ -117,7 +117,7 @@ def run_policy(exp_id, events, attack, log=None, every_bin=False, **cfg):
     false_restrictions = []
     for label, ev in events:
         if every_bin:
-            ev = {**ev, "window": {**ev["window"], "start_ts": None}}
+            ev = {**ev, "window": {**ev["window"], "start_ts": ev["ts"]}}
         d = eng.handle(ev)
         dev = d["device_id"]
         acts[d["action"]] += 1

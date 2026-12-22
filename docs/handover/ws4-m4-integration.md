@@ -2,6 +2,8 @@
 
 Date: 2026-12-22. Owner: Member 4. Registry: E-M4-1..4. Decision: ADR-011. Record formats: `gateway/INTERFACES.md`.
 
+**Safety review.** An independent review of `dd06ffa` (engine 0.2.0) reproduced eight defects. Engine 0.3.0 fixes them; see "What the review found".
+
 **State.** Recorded captures run through bins, TCN, policy and nftables text in dry run. Nothing here can change a real firewall.
 Only attacking devices were restricted in 32 captures, and only during their attack. The policy is slow: model evidence needs about 17 s to rate limit, so attacks of 10 s only raise an alert.
 
@@ -87,16 +89,37 @@ They are easy: known devices, known network.
 
 A policy test also called `nft` through WSL on its own. It now does so only with `IOTV2_NFT_WSL=1`.
 
+## What the review found
+
+Tests are in `gateway/tests/test_controlled.py`; each fails on `dd06ffa`.
+
+| Defect in 0.2.0 | Now | Test |
+|---|---|---|
+| 1. `src_ip` of an event was trusted, so evidence for one device could restrict another; `10.10.02.10` passed the allowlist | address from the inventory only, canonical text only, a contradiction is refused; unknown devices alert only | `test_address_that_contradicts_the_inventory_is_refused`, `test_only_canonical_addresses`, `test_unknown_device_with_constant_positives` |
+| 2. A late record erased all evidence and moved engine time forward | logged and ignored | `test_late_record_changes_nothing`, `test_late_records_cannot_hide_an_attack` |
+| 3. Huge numbers and deep nesting crashed the engine without an audit line | one `R-MALFORMED` line, the engine carries on | `test_hostile_line_gives_one_rejection_and_the_engine_carries_on`, `test_hostile_python_objects_and_internal_faults` |
+| 4. A far future `ts` ended all restrictions and the cap | a step over 3600 s is refused | `test_forward_step_is_bounded` |
+| 5. A rollback could claim a release that did not happen | `R-ROLLBACK-FAILED`; one device has one address, so a release covers all its restrictions | `test_rollback_that_releases_nothing_says_so` |
+| 6. Events without window times counted as separate evidence | alert only | `test_event_without_window_times_can_only_alert` |
+| 7. State changed before the audit line was written; a damaged last line was dropped | written first; a damaged complete line stops the start | `test_no_restriction_without_an_audit_line`, `test_state_changes_only_after_the_line_is_on_disk`, `test_rollback_after_restart` |
+| 8. `--resume` took settings and allowlist from the log | flag removed, a mismatch is refused; no duration above 3600 s | `test_settings_come_from_the_caller_never_from_the_log`, `test_hard_limit_on_durations` |
+
+Also: the command line needs `--manifest` or `--allow`; `nft_dryrun.py` prints one decision that is still in force, never a whole log; the adapter compares all labels
+with `metrics.json`; an allowlist entry that matches nothing is an error.
+
 ## Failure modes
 
 | Failure | Behaviour |
 |---|---|
 | Wrong checkpoint, feature order, scaler, window or schema version | the adapter does not start (`CheckpointMismatch`) |
 | Unknown device, empty last bin, malformed or missing bin | abstention, logged; neither adds nor removes evidence |
-| Log cannot be written | exception, no decision, no enforcement; the network stays open |
-| Restart | restrictions and holds come back; after more than 60 s without records evidence is dropped |
+| Log cannot be written | `R-LOG-FAILED` and a message on stderr; no new restriction, no rollback, state unchanged; the next write removes a half-written line |
+| Restart with the same settings | restrictions and holds come back; after more than 60 s without records evidence is dropped |
+| Restart with other settings, or a damaged log | refused; check the live restrictions by hand, then start a new log |
 | Firewall table lost (reboot) while a restriction is live | the engine thinks it is active and does not issue it again until it expires |
-| Forward clock jump | restrictions and holds end early in the engine; the kernel keeps its own timeout |
+| Forward clock jump up to 3600 s | taken as an outage: restrictions and holds end early in the engine; the kernel keeps its own timeout |
+| Larger forward jump | every record is refused (`R-CLOCK`) until the clock is right or a new log is started |
+| Clock set back by more than 5 s | every record is late (`R-LATE`) until the clock has caught up: no detection meanwhile, and visible only in the log |
 | More than 2 devices look hostile | alert with severity high (`R-CAP`), an operator has to decide |
 
 ## Where a benign device can still be restricted
@@ -104,7 +127,8 @@ A policy test also called `nft` through WSL on its own. It now does so only with
 1. **A known device that changes** (firmware, role, another network). The adapter knows devices by name only. Lasting false positives give a rate limit after 16 s, isolation after
    48 s, and the same again after each expiry until an operator rolls back. E-M4-2 with the rule removed is this case.
 2. **After its own attack.** A compromised device stays limited for the rest of the 60 s, about 50 s of normal traffic per attack here.
-3. **Forged source address.** Decisions act on the IP. An attacker using a victim's address can get the victim restricted, and can use up the cap.
+3. **Forged source address on the wire.** The capture maps packets to a device by IP. An attacker sending with a victim's address can get the victim restricted, and can use up the cap.
+   The engine only stops a record whose device and address disagree.
 4. **Deterministic rules with a wrong list**, for example an engineering host missing from `--engineering`.
 5. **Shared rate limit.** `limit rate over 10/second` is one bucket for the whole `limited` set, so a benign device in it competes with the attacker. A limit per address is
    needed before live use. Not changed, because it could not be tested without nft.
@@ -113,18 +137,31 @@ The `forward` hook sees only routed traffic: devices on the same LAN still reach
 
 ## Operator procedure
 
-1. See what is restricted: `PolicyEngine.resume(LOG).restricted()`, or the last lines of the log with `"enforce": true`. Rules `R-CAP` and `R-ABSTAIN` with `unknown_device` need a person.
+1. See what is restricted: the last lines of the log with `"enforce": true`. Rules `R-CAP` and `R-ABSTAIN` with `unknown_device` need a person.
 2. Roll back. With a running engine, send the OperatorCommand on its input. With a stopped one:
-   `echo '{"ts": <now>, "device_id": "plc-01", "operator": {"command": "rollback", "by": "<name>", "reason": "<why>"}}' | python gateway/policy/engine.py - --log LOG --resume`.
+   `echo '{"ts": <now>, "device_id": "plc-01", "operator": {"command": "rollback", "by": "<name>", "reason": "<why>"}}' | python gateway/policy/engine.py - --log LOG --manifest MANIFEST`,
+   with the same flags the engine was started with. The answer must have `"release": true`; `R-ROLLBACK-FAILED` or `R-LOG-FAILED` means nothing was released.
    Never let two engines write one log.
-3. `python gateway/enforcement/nft_dryrun.py LOG` prints the commands for the whole log; the rollback is the last eight lines. In dry run nobody applies them.
+3. `python gateway/enforcement/nft_dryrun.py LOG --decision ID` prints the commands of that decision, if it is still in force at the end of the log. In dry run nobody applies them.
+   `gateway/monitoring/replay.py LOG --render` lists the whole history as comments.
 4. The hold ends after one hour. If the alerts are still false, put the device on the allowlist and start a new log: a changed configuration is refused on an old one.
+
+## Conditions for live use
+
+None of these is built. Each is needed before a decision may reach a real firewall, together with the ADR and approval that ADR-011 asks for.
+
+- An authenticated operator channel. Anyone who can write to the engine's input can send a rollback; `by` is only text.
+- A monotonic clock, so that a changed system clock neither ends restrictions early nor stops detection.
+- Reconciliation with the kernel: read the live sets at start and after each change, and report what was really applied.
+- A rate limit per address instead of one shared bucket.
+- The log on storage that survives a power cut (no `fsync` now), with rotation, and an alarm on `R-LOG-FAILED`, `R-CLOCK` and runs of `R-LATE`.
+- `check_nft.sh` passed on the target kernel.
 
 ## Open
 
 - `sh gateway/enforcement/check_nft.sh` on Linux, for the coordinator. Generated text is checked only by pattern so far; repeated add and delete in one transaction and the flushed chain are unproven on a kernel.
 - Producers for protocol facts (MQTT CONNECT rate, Modbus writes, ARP). Without them the fast deterministic rules never fire on recorded traffic.
 - Live capture to time bins. `timebins.py` reads a finished capture; the adapter already takes one bin at a time.
-- B001 measured engine 0.1.0. Engine 0.2.0 flushes every line; measure again with the latency benchmarks.
+- B001 measured engine 0.1.0. Engine 0.3.0 flushes every line and works on copies; measure again with the latency benchmarks.
 - The adapter imports pandas and scikit-learn through `models/common/data.py`. Too heavy for the board; split `bin_windows` out before deployment.
 - The policy on the independent captures, after their registered test is scored.

@@ -24,7 +24,7 @@ NFT_CMD = re.compile(r"^(add element inet iotv2 (logged|limited|blocked|isolated
 
 
 def ev(dev, ts, p, fam="flood_tcp", **extra):
-    e = {"iface_version": "0.1", "ts": ts, "device_id": dev, "flow_ids": [1], "window": {"n": 32, "stride": 8},
+    e = {"iface_version": "0.1", "ts": ts, "device_id": dev, "flow_ids": [1], "window": {"n": 32, "stride": 8, "start_ts": ts - 16},
          "model": {"name": "tcn", "version": "0.1.0", "checkpoint_sha256": "0" * 64},
          "binary": {"p_attack": p}, "multiclass": {fam: p, "benign": 1 - p},
          "uncertainty": {"ece_bucket": 0.9, "calibrated": True}, "latency_ms": {"features": 1.0, "inference": 4.0}}

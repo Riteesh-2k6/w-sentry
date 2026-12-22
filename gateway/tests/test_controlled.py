@@ -1,6 +1,7 @@
 """Controlled predictions: synthetic event streams through the policy engine and the dry-run renderer, no model.
 Run: python -m pytest gateway/tests/test_controlled.py. Events arrive every 2 s with 16 s windows, as the time-bin TCN emits them."""
 import ast
+import io
 import json
 import re
 import sys
@@ -12,7 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from enforcement import nft_dryrun  # noqa: E402
 from monitoring.replay import replay  # noqa: E402
-from policy.engine import DEFAULTS, PolicyEngine, protected_from_manifest  # noqa: E402
+from policy import engine as engine_module  # noqa: E402
+from policy.engine import DEFAULTS, MAX_DURATION_S, PolicyEngine, protected_from_manifest  # noqa: E402
 
 INV = {"temp-sensor-01": "10.10.1.11", "smart-plug-01": "10.10.1.12", "plc-01": "10.10.1.21", "coap-sensor-01": "10.10.1.31",
        "attacker-01": "10.10.1.66", "plc-poller-01": "10.10.2.22", "broker": "10.10.2.10", "gateway": "10.10.1.254"}
@@ -124,7 +126,7 @@ def test_rollback_after_restart(tmp_path):
     e.log.close()                                                    # the process dies; no clean shutdown
     with open(log, "a") as fh:
         fh.write('{"decision": {"decision_id": "d000')               # torn last line
-    e2 = PolicyEngine.resume(log)
+    e2 = engine(log_path=log)
     assert e2.restricted() == left and e2.n == e.n
     again = e2.handle(ev("plc-01", 18))
     assert again["decision_id"] == "d00000010" and not again["enforce"]   # no duplicate id, no second restriction
@@ -133,10 +135,16 @@ def test_rollback_after_restart(tmp_path):
     assert replay(str(log), out=sys.stderr)["mismatches"] == 0
     with pytest.raises(ValueError, match="new log"):                 # another configuration must not reinterpret the state
         engine(log_path=log, max_restricted=5)
-    lines = log.read_text().splitlines()
-    log.write_text("\n".join(lines[:3] + ["garbage"] + lines[3:]) + "\n")
-    with pytest.raises(ValueError, match="damaged"):
-        PolicyEngine.resume(log)
+    good = log.read_text().splitlines(True)
+    for name, lines in {"middle": good[:3] + ["garbage\n"] + good[3:], "last": good[:-1] + ["#" + good[-1][1:]], "number": good + ["5\n"], "empty object": good + ["{}\n"],
+                        "second header": good + good[:1], "header": ["{\n"] + good[1:]}.items():
+        log.write_text("".join(lines))
+        with pytest.raises(ValueError, match="complete but damaged"):    # a whole line was a returned decision: never dropped
+            engine(log_path=log)
+        assert log.read_text() == "".join(lines), name                   # and the evidence of it stays
+    log.write_text("".join(good).replace('"action": "rate_limit"', '"action": "log_only"'))
+    with pytest.raises(ValueError, match="does not replay"):
+        engine(log_path=log)
 
 
 def test_protected_assets_are_never_restricted(tmp_path):
@@ -149,8 +157,8 @@ def test_protected_assets_are_never_restricted(tmp_path):
     for dev in ("gateway", "broker", "admin"):
         ds = feed(e, [ev(dev, 2 * i) for i in range(40)] + [proto(dev, 80, modbus_write={"function": 6}), proto(dev, 81, mqtt_connect_rate=99.0)])
         assert not RESTRICT & {d["action"] for d in ds} and any(d["rule"] == "R-ALLOWLIST" for d in ds)
-    # an alias of a protected address is protected too, and the gateway without any configuration
-    assert e.handle({**proto("new-name", 90, modbus_write={"function": 6}), "src_ip": "10.10.2.10"})["action"] == "allow"
+    # another device cannot act under a protected address, and the gateway is protected without any configuration
+    assert e.handle({**proto("new-name", 90, modbus_write={"function": 6}), "src_ip": "10.10.2.10"})["rule"] == "R-ADDRESS"
     assert not RESTRICT & {d["action"] for d in feed(engine(), [ev("gateway", 2 * i) for i in range(40)])}
     # enforcement refuses on its own if the policy layer failed
     for dev, ip in (("gateway", "10.10.1.254"), ("x", "10.10.2.10")):
@@ -191,25 +199,334 @@ def test_unknown_device_with_constant_positives():
     ds = feed(e, [abstain("camera-07", 2 * i) for i in range(60)])   # what the adapter sends
     assert {(d["action"], d["rule"]) for d in ds} == {("allow", "R-ABSTAIN")}
     ds = feed(e, [{**ev("camera-07", 200 + 2 * i), "src_ip": "10.10.1.77"} for i in range(60)])   # a producer without that rule
-    assert {d["action"] for d in ds} == {"log_only"} and ds[-1]["rule"] == "R-UNKNOWN-DEVICE"
+    assert {d["action"] for d in ds} == {"log_only"} and ds[-1]["rule"] == "R-UNKNOWN-DEVICE" and not any(d["enforce"] for d in ds)
+    d = e.handle({**proto("camera-07", 330, modbus_write={"function": 6}), "src_ip": "10.10.1.77"})   # nor on a hard fact
+    assert d["action"] == "log_only" and d["rule"] == "R-UNKNOWN-DEVICE" and not e.restricted()
 
 
-@pytest.mark.parametrize("jump", [-3600, 3600, -30])
-def test_clock_jumps(jump):
+@pytest.mark.parametrize("late", [5.5, 900, 3600 * 24, T0])
+def test_late_record_changes_nothing(late):
+    e = engine()
+    feed(e, [ev("attacker-01", 2 * i) for i in range(25)])
+    feed(e, [ev("plc-01", 48 + 2 * i) for i in range(9)] + [rollback("plc-01", 65), ev("smart-plug-01", 66)])
+    def state():
+        return e.now, e.wall, e.restricted(), {k: (s.units, s.hits, s.hold_until) for k, s in e.devices.items()}
+    before = state()
+    for r in (abstain("temp-sensor-01", 66 - late), ev("smart-plug-01", 66 - late, 0.0), ev("attacker-01", 66 - late), proto("coap-sensor-01", 66 - late, modbus_write={"function": 6})):
+        d = e.handle(r)
+        assert d["rule"] == "R-LATE" and d["action"] == "allow" and not d["enforce"] and state() == before
+    e.handle(ev("temp-sensor-01", 67, 0.0))
+    assert e.now == before[0] + 1                                    # one second passed, not the lateness
+    left = e.restricted()["attacker-01"][1]
+    assert e.handle(ev("attacker-01", 67))["duration_s"] == left == 600 - 19
+
+
+def test_late_records_cannot_hide_an_attack():
+    e = engine()
+    acts = set()
+    for i in range(60):
+        acts.add(e.handle(ev("attacker-01", 2 * i))["action"])
+        e.handle(abstain("temp-sensor-01", 2 * i - 6))
+    assert "isolate_device" in acts
+    # a little disorder between devices is normal and is not late; within one device the older event is ignored
+    e = engine()
+    e.handle(ev("temp-sensor-01", 4, 0.0))
+    assert e.handle(ev("attacker-01", 2))["rule"] == "R-EVID-1" and e.now == 0
+    e.handle(ev("attacker-01", 4))
+    d = e.handle(ev("attacker-01", 3, 0.0))
+    assert d["rule"] == "R-LATE" and e.devices["attacker-01"].hits == 2
+
+
+def test_forward_step_is_bounded():
     e = engine()
     restrict(e, "attacker-01")
-    d = e.handle(ev("attacker-01", 18 + jump))
-    if abs(jump) > DEFAULTS["clock_jump_s"] or jump < 0:
-        assert "clock jump" in d["reason"] and e.devices["attacker-01"].units == 1
-    ds = feed(e, [ev("attacker-01", 20 + jump + 2 * i, 0.01) for i in range(40)])
-    assert not e.restricted(), "a clock set back must not hold a device longer than its duration"
-    assert not any(d["enforce"] for d in ds)
-    before = e.now
-    e.handle(ev("temp-sensor-01", 20 + jump + 77, 0.01))             # 1 s late: neither a jump nor time gained
-    assert e.now == before
-    if jump > 0:
-        feed(e, [ev("attacker-01", 100 + 2 * i) for i in range(5)])  # and back: evidence starts again
-        assert e.devices["attacker-01"].units == 1 and not e.restricted()
+    before = e.now, e.wall, e.restricted()
+    for ts in (16 + 3601, 86400, 1e8):
+        d = e.handle(abstain("temp-sensor-01", ts))
+        assert d["rule"] == "R-CLOCK" and (e.now, e.wall, e.restricted()) == before
+    for ts in (1e308, -1.0, float("inf"), 4.2e9):
+        assert e.handle({"ts": ts, "device_id": "plc-01", "abstain": {"reason": "x"}})["rule"] == "R-MALFORMED" and e.now == before[0]
+    assert engine().handle({"ts": 1e308, "device_id": "plc-01", "abstain": {"reason": "x"}})["rule"] == "R-MALFORMED"   # nor as the first record
+    d = e.handle(ev("attacker-01", 18))
+    assert d["action"] == "rate_limit" and d["duration_s"] == 58     # the engine carries on where it was
+    d = e.handle(ev("attacker-01", 18 + 61))                         # an accepted outage: time passes, evidence is dropped
+    assert "outage" in d["reason"] and "expired" in d["reason"] and e.devices["attacker-01"].units == 1 and not e.restricted()
+
+
+def test_cap_holds_in_the_kernel_despite_wrong_timestamps():
+    e, live, most = engine(), {}, 0
+    devs = ["temp-sensor-01", "smart-plug-01", "plc-01", "coap-sensor-01"]
+    for i in range(150):
+        recs = [ev(d, 2 * i + 0.01 * k) for k, d in enumerate(devs)]
+        for r in recs + [abstain("plc-poller-01", 2 * i - 700), abstain("plc-poller-01", 2 * i + 86400), {"ts": 1e308, "device_id": "broker", "abstain": {"reason": "x"}}]:
+            d = e.handle(r)
+            if d["enforce"] and d["action"] in RESTRICT:
+                live[d["src_ip"]] = 2 * i + d["duration_s"]
+        most = max(most, sum(end > 2 * i for end in live.values()))
+    assert most == DEFAULTS["max_restricted"]                        # reached, never passed
+
+
+@pytest.mark.parametrize("ip", ["10.10.1.21", "10.10.2.10", "10.10.1.254", "10.10.1.99"])
+def test_address_that_contradicts_the_inventory_is_refused(ip):
+    e = engine(allowlist=["broker"])
+    ds = feed(e, [ev("attacker-01", 2 * i, src_ip=ip) for i in range(30)] + [{**proto("attacker-01", 60, modbus_write={"function": 6}), "src_ip": ip}])
+    assert {(d["rule"], d["action"], d["src_ip"]) for d in ds} == {("R-ADDRESS", "allow", None)} and not e.devices and ip in ds[0]["reason"]
+    assert {d["rule"] for d in feed(e, [{**proto("new", 61, modbus_write={"function": 6}), "src_ip": ip}])} == {"R-UNKNOWN-DEVICE" if ip.endswith(".99") else "R-ADDRESS"}
+    assert feed(e, [ev("attacker-01", 62 + 2 * i, src_ip="10.10.1.66") for i in range(9)])[-1]["src_ip"] == "10.10.1.66"   # the true one is fine
+
+
+BAD_IP = ["10.10.02.10", "10.10.01.254", "010.10.2.10", "10.10.2.10\n", " 10.10.2.10", "10.10.2.10/32", "0x0a.10.2.10", "10.10.2", "168428042", "10.10.2.256", "0.0.0.0", "127.0.0.1",
+          "224.0.0.1", "255.255.255.255", "::1", "\u0661\u0660.10.2.10", "10.10.2.10 }; flush ruleset; #", "", 5, ["10.10.2.10"]]
+
+
+@pytest.mark.parametrize("ip", BAD_IP, ids=range(len(BAD_IP)))
+def test_only_canonical_addresses(ip):
+    e = engine()
+    assert e.handle(ev("attacker-01", 0, src_ip=ip))["rule"] == "R-MALFORMED" and not e.devices
+    r = nft_dryrun.apply({"action": "isolate_device", "device_id": "x", "src_ip": ip, "duration_s": 60})
+    assert r["error"] and r["commands"] == []
+    for bad in ({"inventory": {**INV, "x": ip}}, {"gateway_ip": ip}, {"engineering_hosts": [ip]}) + (() if isinstance(ip, list) else ({"allowlist": [ip]},)):
+        with pytest.raises(ValueError):
+            engine(**bad)
+
+
+def test_configuration_errors_stop_the_engine():
+    with pytest.raises(ValueError, match="share an address"):
+        engine(inventory={**INV, "twin": "10.10.1.21"})
+    with pytest.raises(ValueError, match="no such device"):
+        engine(allowlist=["brokr"])                                  # a typo would protect nothing
+
+
+def test_rollback_that_releases_nothing_says_so():
+    e = engine()
+    e.handle({**proto("camera-07", 0, modbus_write={"function": 6}), "src_ip": "10.10.1.77"})
+    d = e.handle(rollback("camera-07", 5))
+    assert d["rule"] == "R-ROLLBACK-FAILED" and "FAILED" in d["reason"] and d["severity"] == "high" and "release" not in d and not d["enforce"]
+    # for every restriction there is, the release names the address that was restricted, whatever the operator's clock says
+    for t in (17, 17 - 7200, 17 + 10 ** 6):
+        e = engine()
+        limit, block = restrict(e, "plc-01"), e.handle(proto("plc-01", 16.5, modbus_write={"function": 6}))
+        now, d = e.now, e.handle(rollback("plc-01", t))
+        cmds = nft_dryrun.apply(d)["commands"]
+        for x in (limit, block):
+            assert x["enforce"] and nft_dryrun.render(x)[0].split(" timeout")[0].replace("add", "delete", 1) + " }" in cmds
+        assert not e.restricted() and e.now == now
+        assert not RESTRICT & {x["action"] for x in feed(e, [ev("plc-01", 18 + 2 * i) for i in range(60)])}
+
+
+def test_outage_does_not_use_up_the_rollback_hold():
+    e = engine()
+    restrict(e, "plc-01")
+    e.handle(rollback("plc-01", 17))
+    feed(e, [ev("plc-01", 3000 + 2 * i) for i in range(9)])
+    assert not e.restricted() and e.devices["plc-01"].hold_until == e.now - 16 + 3600
+
+
+def test_event_without_window_times_can_only_alert():
+    e = engine()
+    flows = [{"iface_version": "0.1", "ts": T0 + 16 * i, "device_id": "plc-01", "flow_ids": list(range(8 * i, 8 * i + 32)), "window": {"n": 32, "stride": 8},
+              "binary": {"p_attack": .99}} for i in range(20)]
+    ds = feed(e, flows[:2] + [{**f, "ts": T0 + 16 + 5 * i} for i, f in enumerate(flows)])
+    assert {d["action"] for d in ds} == {"log_only"} and ds[-1]["rule"] == "R-EVID-ALERT" and "without window times" in ds[-1]["reason"]
+
+
+def test_window_times_shorter_than_16_s_do_not_count_faster():
+    e = engine()
+    ds = feed(e, [ev("plc-01", 2 * i, window={"start_ts": T0 + 2 * i, "end_ts": T0 + 2 * i}) for i in range(9)])
+    assert [d["ts"] - T0 for d in ds if d["action"] == "rate_limit"] == [16]
+
+
+def test_threshold():
+    assert DEFAULTS["p_threshold"] == 0.85
+    assert {d["rule"] for d in feed(engine(), [ev("plc-01", 2 * i, 0.849) for i in range(30)])} == {"R-NONE"}
+    assert engine().handle(ev("plc-01", 0, 0.85))["rule"] == "R-EVID-1"
+
+
+HOSTILE = {"huge ts": '{"ts": 1%s, "device_id": "plc-01", "binary": {"p_attack": 0.9}}' % ("0" * 400), "huge p": '{"ts": 1, "device_id": "plc-01", "binary": {"p_attack": 1%s}}' % ("0" * 400),
+           "too many digits": '{"ts": 1%s}' % ("0" * 5000), "huge rate": '{"ts": 1, "device_id": "plc-01", "protocol": {"mqtt_connect_rate": 1%s}}' % ("0" * 400),
+           "huge start": '{"ts": 1, "device_id": "plc-01", "binary": {"p_attack": 0.9}, "window": {"start_ts": 1%s}}' % ("0" * 400),
+           "deep list": "[" * 100000, "deep object": '{"a":' * 100000, "deep but valid": '{"ts": 1, "abstain": {"x": ' + "[" * 900 + "]" * 900 + "}}", "long": '{"ts": 1, "device_id": "%s"}' % ("x" * 10 ** 6),
+           "bad bytes": b'\xff\xfe{"ts": 1}'.decode(errors="replace"), "event id": '{"ts": 1, "device_id": "plc-01", "event_id": {"a": 1}, "binary": {"p_attack": 0.9}}'}
+
+
+@pytest.mark.parametrize("name", HOSTILE)
+def test_hostile_line_gives_one_rejection_and_the_engine_carries_on(name, tmp_path):
+    log = tmp_path / "d.jsonl"
+    e = engine(log_path=log)
+    ds = list(e.run([json.dumps(ev("plc-01", 0)), HOSTILE[name], json.dumps(ev("plc-01", 2))]))
+    e.close()
+    assert [d["rule"] for d in ds] == ["R-EVID-1", "R-MALFORMED", "R-EVID-1"] and e.devices["plc-01"].hits == 2
+    assert len(log.read_text().splitlines()) == 4 and log.stat().st_size < 10000 and engine(log_path=log).n == 3
+
+
+def test_hostile_python_objects_and_internal_faults(tmp_path, monkeypatch):
+    log = tmp_path / "d.jsonl"
+    e = engine(log_path=log)
+    loop = []
+    loop.append(loop)
+    for bad in (loop, {"ts": T0, "x": loop}, {"ts": T0, "x": {1, 2}}, {"ts": T0, "x": b"1"}, 10 ** 5000, None):
+        assert e.handle(bad)["rule"] == "R-MALFORMED"
+    restrict(e, "plc-01")
+    before = e.n, e.now, e.restricted()
+    monkeypatch.setattr(PolicyEngine, "_evidence", lambda *a: 1 / 0)
+    d = e.handle(ev("plc-01", 20))
+    assert d["rule"] == "R-MALFORMED" and "ZeroDivisionError" in d["reason"] and (e.n - 1, e.now, e.restricted()) == before
+
+
+class Disk:
+    """A log file on a disk that fills up after `room` more bytes."""
+    def __init__(self, f, room):
+        self.f, self.room = f, room
+
+    def write(self, b):
+        n = min(len(b), self.room)
+        self.room -= n
+        if not n:
+            raise OSError(28, "No space left on device")
+        return self.f.write(b[:n])
+
+    def flush(self):
+        self.f.flush()
+
+    def close(self):
+        self.f.close()
+
+
+@pytest.mark.parametrize("room", [0, 50])
+def test_no_restriction_without_an_audit_line(room, tmp_path, capsys):
+    log = tmp_path / "d.jsonl"
+    e = engine(log_path=log)
+    feed(e, [ev("plc-01", 2 * i) for i in range(8)])
+    before, real = (e.n, e.now, e.wall, e.restricted(), e.devices["plc-01"].units), e.log
+    e.log = Disk(real, room)
+    d = e.handle(ev("plc-01", 16))
+    assert d["rule"] == "R-LOG-FAILED" and d["action"] == "allow" and not d["enforce"] and "rate_limit by R-EVID-LIMIT was not taken" in d["reason"] and d["severity"] == "high"
+    assert "AUDIT LOG NOT WRITTEN" in capsys.readouterr().err and nft_dryrun.apply(d)["commands"] == []
+    assert (e.n, e.now, e.wall, e.restricted(), e.devices["plc-01"].units) == before
+    e.log = real                                                     # space again: half a line is removed, ids stay in order
+    d = e.handle(ev("plc-01", 16))
+    assert d["action"] == "rate_limit" and d["enforce"] and d["decision_id"] == "d00000009"
+    e.log = Disk(real, room)
+    d = e.handle(rollback("plc-01", 17))
+    assert d["rule"] == "R-LOG-FAILED" and "release" not in d and "plc-01" in e.restricted()   # not released, and it says so
+    e.log = real
+    e.handle(rollback("plc-01", 18))
+    e.close()
+    e2 = engine(log_path=log)
+    assert e2.n == 10 and not e2.restricted()
+
+
+def test_state_changes_only_after_the_line_is_on_disk(tmp_path):
+    e = engine(log_path=tmp_path / "d.jsonl")
+    feed(e, [ev("plc-01", 2 * i) for i in range(8)])
+    old, flushed = e.devices["plc-01"], []
+    real = e.log
+    class Watch(Disk):
+        def flush(self):
+            super().flush()
+            flushed.append((old.sanction, old.units, len((tmp_path / "d.jsonl").read_text().splitlines())))
+    e.log = Watch(real, 10 ** 9)
+    assert e.handle(ev("plc-01", 16))["action"] == "rate_limit" and flushed == [(None, 1, 10)] and old.sanction is None
+    real.close()
+
+
+def test_settings_come_from_the_caller_never_from_the_log(tmp_path):
+    log = tmp_path / "d.jsonl"
+    e = engine(log_path=log, allowlist=["broker"])
+    restrict(e, "plc-01")
+    e.close()
+    head, rest = log.read_text().split("\n", 1)
+    for change in ({"allowlist": ["10.10.1.254"]}, {"max_restricted": 99}, {"rollback_hold_s": 0}, {"duration_s": {**DEFAULTS["duration_s"], "isolate_device": 3000}}, {"extra": 1}):
+        h = json.loads(head)
+        h["config"].update(change)
+        log.write_text(json.dumps(h) + "\n" + rest)
+        with pytest.raises(ValueError, match=f"different settings: .*{next(iter(change))}"):
+            engine(log_path=log, allowlist=["broker"])
+    assert not hasattr(PolicyEngine, "resume")
+    log.write_text(head.replace(f'"engine_version": "{engine_module.__version__}"', '"engine_version": "0.2.0"') + "\n" + rest)
+    with pytest.raises(ValueError, match="engine 0.2.0"):
+        engine(log_path=log, allowlist=["broker"])
+
+
+def test_hard_limit_on_durations():
+    for v in (MAX_DURATION_S + 1, 10 ** 9, float("inf"), float("nan"), -1, 0.5):
+        with pytest.raises(ValueError):
+            engine(duration_s={**DEFAULTS["duration_s"], "isolate_device": v})
+    e = engine(duration_s={**DEFAULTS["duration_s"], "block_temp": MAX_DURATION_S})
+    restrict(e, "plc-01")
+    d = e.handle(proto("plc-01", 17, modbus_write={"function": 6}))
+    assert d["action"] == "block_temp" and d["duration_s"] == MAX_DURATION_S          # doubled by model evidence, still capped
+    for v in (MAX_DURATION_S + 1, 0, 0.5, True, "60; flush ruleset", float("inf"), None):
+        assert nft_dryrun.apply({"action": "rate_limit", "src_ip": "10.10.1.21", "duration_s": v})["error"]
+
+
+def test_arp_rule_needs_the_gateway_mac_to_isolate():
+    arp = {"claimed_ip": "10.10.1.254", "src_mac": "02:42:0a:0a:01:fe"}
+    assert engine(gateway_mac=None).handle(proto("plc-01", 0, arp_reply=arp))["action"] == "log_only"
+    assert engine(gateway_mac="02:42:0a:0a:01:ff").handle(proto("plc-01", 0, arp_reply=arp))["action"] == "isolate_device"
+
+
+def test_renderer_checks_on_its_own():
+    d = {"action": "isolate_device", "device_id": "broker", "src_ip": "10.10.1.99", "duration_s": 60}
+    assert "refused" in nft_dryrun.apply(d, {"broker"})["error"] and "refused" in nft_dryrun.apply(d, {"10.10.1.99"})["error"]
+    assert nft_dryrun.apply(d, {"gateway"})["commands"]
+    for bad in ({"release": True}, {"enforce": None}, {"enforce": 1}, {"action": ["isolate_device"]}):
+        assert nft_dryrun.apply({**d, **bad})["error"]
+    b = nft_dryrun.bootstrap()
+    first_rule = next(i for i, x in enumerate(b) if x.startswith("add rule"))
+    assert b[first_rule - 1] == "flush chain inet iotv2 forward" and b[first_rule - 2].startswith("add chain")
+    assert "add rule inet iotv2 forward ip saddr @isolated drop" in b and "add rule inet iotv2 forward ip daddr @isolated drop" in b
+
+
+def test_renderer_command_line_shows_only_what_is_in_force(tmp_path, capsys):
+    def run(*a):
+        try:
+            nft_dryrun.main([str(x) for x in a])
+        except SystemExit as x:
+            assert x.code == 2
+            return None, capsys.readouterr().err
+        return capsys.readouterr().out.splitlines(), ""
+    log = tmp_path / "d.jsonl"
+    e = engine(log_path=log)
+    ds = feed(e, [ev("attacker-01", 2 * i) for i in range(25)])
+    limit, isolate = (next(d["decision_id"] for d in ds if d["enforce"] and d["action"] == a) for a in ("rate_limit", "isolate_device"))
+    assert "history" in run(log)[1]                                  # a whole log is never a script
+    assert "history" in run(log, "--decision", limit)[1] and run(log, "--decision", isolate)[0][-1].endswith("timeout 600s }")
+    assert "no decision" in run(log, "--decision", "d9")[1]
+    back = e.handle(rollback("attacker-01", 50))["decision_id"]
+    assert "history" in run(log, "--decision", isolate)[1] and len(run(log, "--decision", back)[0]) == 8
+    late = restrict(e, "plc-01", 60)["decision_id"]
+    assert run(log, "--decision", late)[0]
+    e.handle(ev("temp-sensor-01", 76 + 60, 0.0))
+    assert "ended before" in run(log, "--decision", late)[1]
+    e.close()
+    plain = tmp_path / "plain.jsonl"
+    plain.write_text(json.dumps({"decision": isolate and ds[-1]}) + "\n")
+    assert "protected devices are unknown" in run(plain, "--decision", isolate)[1]
+    lines = log.read_text().splitlines()                             # the protected list of the log is applied
+    h = json.loads(lines[0])
+    h["config"]["allowlist"].append("plc-01")
+    log.write_text("\n".join([json.dumps(h)] + lines[1:-1]) + "\n")
+    assert "protected" in run(log, "--decision", late)[1]
+    out = io.StringIO()
+    log.write_text("\n".join(lines) + "\n")
+    replay(str(log), render=True, out=out)
+    assert out.getvalue() and all(x.startswith("# d") for x in out.getvalue().splitlines())
+
+
+def test_command_line_needs_a_protected_list(tmp_path, capsys):
+    events, log, man = tmp_path / "e.jsonl", tmp_path / "d.jsonl", tmp_path / "m.json"
+    events.write_bytes(b"".join(json.dumps(ev("broker", 2 * i)).encode() + b"\n" for i in range(9)) + b"\xff\xfe\n")
+    man.write_text(json.dumps({"devices": [{"device_id": "broker", "role": "mqtt_broker", "ip": "10.10.2.10"}]}))
+    with pytest.raises(SystemExit):
+        engine_module.main([str(events), "--log", str(log)])
+    assert "is required" in capsys.readouterr().err and not log.exists()
+    engine_module.main([str(events), "--log", str(log), "--manifest", str(man)])
+    rules = [json.loads(x)["rule"] for x in capsys.readouterr().out.splitlines()]
+    assert rules[-2:] == ["R-ALLOWLIST", "R-MALFORMED"]
+    with pytest.raises(SystemExit):                                  # other settings on the same log
+        engine_module.main([str(events), "--log", str(log), "--manifest", str(man), "--allow", "10.10.2.5"])
+    assert "different settings: ['allowlist']" in capsys.readouterr().err
 
 
 def test_conflicting_rules():
@@ -256,9 +573,11 @@ def test_audit_log_is_complete(tmp_path):
     recs = [json.dumps(r) for i in range(30) for r in (ev("attacker-01", 2 * i), abstain("camera-07", 2 * i + .1), ev("broker", 2 * i + .2), ev("plc-01", 2 * i + .3, 0.01))]
     recs += ["{broken", json.dumps(proto("attacker-01", 61, modbus_write={"function": 6})), json.dumps(rollback("attacker-01", 62))]
     ds = []
-    for d in e.run(recs):
-        ds.append(d)
-        assert json.loads(log.read_text().splitlines()[-1])["decision"] == d   # on disk before it can be enforced
+    with open(log, encoding="utf-8") as disk:
+        disk.readline()
+        for d in e.run(recs):
+            ds.append(d)
+            assert json.loads(disk.readline())["decision"] == d and not disk.readline()   # on disk before it can be enforced
     entries = [json.loads(x) for x in log.read_text().splitlines()][1:]
     assert len(entries) == len(recs) and [x["decision"]["decision_id"] for x in entries] == [f"d{i:08d}" for i in range(1, len(recs) + 1)]
     assert {"R-ABSTAIN", "R-ALLOWLIST", "R-MALFORMED", "R-NONE", "R-EVID-1", "R-EVID-ALERT", "R-EVID-LIMIT", "R-EVID-ISOLATE", "R-OPERATOR-ROLLBACK"} <= {d["rule"] for d in ds}

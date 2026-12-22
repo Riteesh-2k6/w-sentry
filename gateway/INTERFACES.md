@@ -33,7 +33,20 @@ The model emits evidence only. No field names an action.
 ```
 `ts` is the end of the last bin. When the model abstains, `binary` and `multiclass` are absent and `"abstain": {"reason", "detail"}` is there. Reasons:
 `unknown_device`, `no_active_bin_at_end`, `malformed_input`, `bin_gap`, `non_finite_output`. A 0.1 consumer reads such an event as no evidence.
-An event without `window.start_ts` is taken to cover 16 s.
+An event without `window.start_ts` can raise an alert but never a restriction, since nothing shows that it is separate evidence.
+
+`device_id` decides which address a decision acts on, through the inventory. `src_ip` is optional and only compared: if it is not in canonical form, or belongs
+to another device, or to no device while `device_id` is known, the record is refused.
+
+Records are expected in time order. The engine still answers every one:
+
+| Record | Rule of the decision | Effect |
+|---|---|---|
+| malformed, not JSON, too deep, too long, a number out of range | `R-MALFORMED` | none |
+| `src_ip` contradicts the inventory | `R-ADDRESS` | none |
+| more than 5 s older than the newest record, or older than the last model event of its device | `R-LATE` | none; engine time does not move |
+| more than 3600 s ahead of the newest record | `R-CLOCK` | none; after a real outage of that length start a new log |
+| the decision cannot be written to the log | `R-LOG-FAILED`, `decision_id` null | none; says which action was not taken |
 
 ## L4 -> L5: PolicyDecision
 ```json
@@ -52,8 +65,9 @@ first line is a header with the engine configuration; every later line is
 `{"decision": PolicyDecision, "record": <the input record>}`. One decision is emitted per
 input record, `allow` (rule `R-NONE`) when nothing fired, so the log is a complete trace.
 `enforce` (0.2) is true when the firewall state changes; a repeat of a live restriction has `enforce: false` and the seconds left in `duration_s`.
-`release` (0.2) is present only on an operator rollback. A record is written and flushed before its decision is returned.
-Opening an existing log rebuilds the state from it; another engine version or configuration is refused.
+`release` (0.2) is present only on an operator rollback that releases an address. A record is written and flushed before the engine changes its state or returns the decision.
+Opening an existing log rebuilds the state from it. The configuration always comes from the caller; if the log was written by another engine version or with another
+configuration, or has a damaged complete line, it is refused. Only a last line without a line end, left by a crash, is dropped.
 Implementation: `gateway/policy/engine.py`; replay: `gateway/monitoring/replay.py`.
 
 ## L2/L3 -> L4: ProtocolObservation (deterministic rules input)
@@ -64,6 +78,7 @@ the usual `ts`, `device_id`, `src_ip` carries one of: `{"mqtt_connect_rate": 25.
 
 ## Operator -> L4: OperatorCommand (0.2)
 `{"ts": ..., "device_id": "plc-01", "operator": {"command": "rollback", "by": "<name>", "reason": "..."}}`. Rollback is the only command.
+It works at engine time whatever its `ts` says. A device without an inventory address gives `R-ROLLBACK-FAILED`, without `release`: nothing was released.
 
 ## L5: Enforcement
 nftables table `inet iotv2` with one set per action (`logged`, `limited`, `blocked`,
@@ -81,4 +96,4 @@ MAC) act without model evidence. Model evidence can double their duration;
 a single event never produces `rate_limit`, `block_temp` or `isolate_device`. The evidence ladder is in ADR-011.
 
 Order when rules conflict: allowlist, then the stronger of the live restriction and the new action, then the cap on restricted devices.
-The operator hold and the inventory check apply to model evidence only.
+The operator hold applies to model evidence only, the inventory check to every rule. The ARP rule isolates only if the gateway's MAC is configured, otherwise it alerts.

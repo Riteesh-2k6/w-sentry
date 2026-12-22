@@ -14,12 +14,16 @@ more. Restrictions have a fixed length and are never extended while they run.
 Usage:
     python gateway/policy/engine.py EVENTS.jsonl [--log decisions.jsonl]
         [--manifest dataset/manifests/<exp>.json] [--allow dev1,dev2]
-        [--engineering 10.10.2.22] [--gateway-ip 10.10.1.254] [--gateway-mac aa:bb:..] [--resume]
+        [--engineering 10.10.2.22] [--gateway-ip 10.10.1.254] [--gateway-mac aa:bb:..]
 
-An existing log is resumed: its records rebuild the state, so a restriction can be rolled back
-after a restart. --resume takes the configuration from the log header instead of the flags.
+--manifest or --allow is required. An existing log is resumed: its records rebuild the state, so a
+restriction can be rolled back after a restart. The settings always come from the caller; a log
+written with other settings is refused.
 
-Input records (any order, chronological `ts`):
+Addresses come from the inventory only. A record whose src_ip contradicts it is refused, and a
+device outside the inventory can only raise an alert.
+
+Input records, in time order. More than clock_jitter_s late: logged and ignored.
   DetectionEvent          has "binary" (and optionally "multiclass", "anomaly"), or "abstain"
   ProtocolObservation     has "protocol": one of
         {"mqtt_connect_rate": <connects per second from one source>}
@@ -28,13 +32,15 @@ Input records (any order, chronological `ts`):
   OperatorCommand         has "operator": {"command": "rollback", "by": "<name>", "reason": "..."}
 """
 import argparse
+import ipaddress
 import json
 import math
+import os
 import sys
 from collections import Counter, deque
 from pathlib import Path
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 IFACE_VERSION = "0.2"
 ACCEPTED_IFACE = ("0.1", "0.2")
 ACTIONS = ("allow", "log_only", "rate_limit", "block_temp", "isolate_device")
@@ -42,39 +48,51 @@ RANK = {a: i for i, a in enumerate(ACTIONS)}
 SEVERITY = {"allow": "low", "log_only": "low", "rate_limit": "medium",
             "block_temp": "high", "isolate_device": "high"}
 PROTECTED_ROLES = ("gateway", "mqtt_broker", "management")
+MAX_DURATION_S = 3600           # no restriction lasts longer, whatever the settings say; the renderer refuses more too
+MAX_TS = 4102444800             # 2100-01-01
+MAX_DEPTH, MAX_RECORD = 6, 65536   # nesting and characters of one record
 
 DEFAULTS = {
     "p_threshold": 0.85,        # p_attack at or above this is a confident hit
     "window_s": 10.0,           # each such stretch without a hit removes one unit of evidence
-    "evidence_span_s": 16.0,    # least time one hit is taken to cover (8 bins of 2 s); also used when an event has no window times
+    "evidence_span_s": 16.0,    # least time one hit is taken to cover (8 bins of 2 s)
     "alert_hits": 3,            # consecutive hits, overlapping or not -> alert
     "limit_units": 2,           # disjoint windows -> rate_limit
     "isolate_units": 4,         # disjoint windows -> isolate_device
     "alert_only_families": ["mqtt_topic_abuse"],  # precision 0.33 to 0.55 on seed 17 (E-M3-TCN-8): never enough to restrict
     "max_restricted": 2,        # devices under restriction at the same time
     "rollback_hold_s": 3600.0,  # after a rollback, model evidence alone cannot restrict the device again
-    "clock_jitter_s": 5.0,      # a record this much older than the newest one is late, not a clock change
+    "clock_jitter_s": 5.0,      # a record older than the newest one by more than this is late: logged, ignored
     "clock_jump_s": 60.0,       # a larger forward step is a jump or an outage: evidence is dropped
+    "clock_forward_max_s": 3600.0,  # a still larger one is refused; by then every restriction and hold has ended
     "duration_s": {"log_only": 30, "rate_limit": 60, "block_temp": 300, "isolate_device": 600},
     "mqtt_connect_rate_max": 10.0,
 }
 
 
 class DeviceState:
-    __slots__ = ("run", "hits", "units", "unit_end", "ref_ts", "sanction", "logged_until", "hold_until")
+    __slots__ = ("run", "hits", "units", "unit_end", "ref_ts", "seen_ts", "sanction", "logged_until", "hold_until")
 
     def __init__(self):
         self.sanction = None          # (action, engine time of expiry) while a restriction is live
         self.logged_until = 0.0
-        self.hold_until = 0.0         # operator rollback: no restriction on model evidence before this
+        self.hold_until = 0.0         # operator rollback: no restriction on model evidence before this; inf until the next record sets it
         self.clear()
 
     def clear(self):
-        self.run = deque(maxlen=10)   # records of the current consecutive-hit run
+        self.run = deque(maxlen=10)   # event ids of the current consecutive-hit run
         self.hits = 0                 # consecutive hits, overlapping windows included
         self.units = 0                # hits with disjoint windows
         self.unit_end = None          # end of the last counted window
         self.ref_ts = None            # last hit, moved forward as evidence decays
+        self.seen_ts = None           # newest model event of this device
+
+    def copy(self):
+        new = object.__new__(DeviceState)
+        for k in self.__slots__:
+            setattr(new, k, getattr(self, k))
+        new.run = self.run.copy()
+        return new
 
     def drop(self, n):
         self.units = max(0, self.units - n)
@@ -94,27 +112,69 @@ def top_family(rec):
 
 
 def _num(v, what, lo=-math.inf, hi=math.inf):
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not lo <= v <= hi:
-        raise ValueError(f"{what} is {v!r}")
+    try:
+        ok = not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v) and lo <= v <= hi
+    except OverflowError:                                # an integer too large for a float
+        ok = False
+    if not ok:
+        raise ValueError(f"{what} is {repr(v)[:60]}")
     return float(v)
+
+
+def host_address(text, what="address"):
+    """The text itself if it is the one canonical spelling of an IPv4 host address, else ValueError."""
+    try:
+        ip = ipaddress.IPv4Address(text) if isinstance(text, str) else None
+    except ValueError:
+        ip = None
+    if ip is None or str(ip) != text or ip.is_unspecified or ip.is_multicast or ip.is_loopback or ip.is_reserved:
+        raise ValueError(f"{what} {repr(text)[:60]} is not a canonical IPv4 host address")
+    return text
+
+
+def _too_deep(v, left=MAX_DEPTH):
+    if not isinstance(v, (dict, list, tuple)):
+        return False
+    return left == 0 or any(_too_deep(x, left - 1) for x in (v.values() if isinstance(v, dict) else v))
+
+
+def clean_record(rec):
+    """(record exactly as it is logged and replayed, reason to refuse it or None). Never raises."""
+    try:
+        if not isinstance(rec, dict):
+            rec = {"raw": str(rec)[:500], "refused": "not a JSON object"}
+        elif _too_deep(rec):
+            rec = {"raw": "", "refused": f"nested deeper than {MAX_DEPTH} levels"}
+        else:
+            text = json.dumps(rec)
+            rec = json.loads(text) if len(text) <= MAX_RECORD else {"raw": text[:500], "refused": f"longer than {MAX_RECORD} characters"}
+    except Exception as e:
+        rec = {"raw": "", "refused": f"cannot be logged: {type(e).__name__}"}
+    try:
+        check_record(rec)
+    except Exception as e:
+        return rec, f"{e}"[:300] if isinstance(e, ValueError) else type(e).__name__
+    return rec, None
 
 
 def check_record(rec):
     """Refuse a record before it can touch any state. Raises ValueError."""
     if "raw" in rec:
-        raise ValueError("not a JSON object")
+        raise ValueError(rec.get("refused") or "not a JSON object")
     if rec.get("iface_version", "0.1") not in ACCEPTED_IFACE:
-        raise ValueError(f"iface_version {rec['iface_version']!r} not in {ACCEPTED_IFACE}")
-    _num(rec.get("ts"), "ts")
-    for k in ("device_id", "src_ip"):
-        if not isinstance(rec.get(k, ""), (str, type(None))):
-            raise ValueError(f"{k} is {rec[k]!r}")
+        raise ValueError(f"iface_version {repr(rec['iface_version'])[:60]} not in {ACCEPTED_IFACE}")
+    _num(rec.get("ts"), "ts", 0, MAX_TS)
+    for k in ("device_id", "event_id"):
+        if not isinstance(rec.get(k), (str, type(None))):
+            raise ValueError(f"{k} is {repr(rec[k])[:60]}")
+    if rec.get("src_ip") is not None:
+        host_address(rec["src_ip"], "src_ip")
     for k in ("operator", "abstain", "protocol", "binary", "multiclass", "anomaly", "window"):
         if not isinstance(rec.get(k), (dict, type(None))):
             raise ValueError(f"{k} is not an object")
     if rec.get("operator"):
         op = rec["operator"]
-        if op.get("command") != "rollback" or not op.get("by") or not rec.get("device_id"):
+        if op.get("command") != "rollback" or not op.get("by") or not isinstance(op["by"], str) or not rec.get("device_id"):
             raise ValueError("operator record needs command 'rollback', by and device_id")
     elif rec.get("protocol"):
         p = rec["protocol"]
@@ -147,17 +207,21 @@ class PolicyEngine:
         self.cfg = {**DEFAULTS, **overrides}
         if not 2 <= self.cfg["limit_units"] < self.cfg["isolate_units"] or self.cfg["evidence_span_s"] <= 0:
             raise ValueError("one prediction must never restrict a device: need 2 <= limit_units < isolate_units and evidence_span_s > 0")
-        if set(self.cfg["duration_s"]) != set(SEVERITY) - {"allow"} or min(self.cfg["duration_s"].values()) <= 0:
-            raise ValueError("every restriction needs a duration above 0")
-        self.allowlist = set(allowlist) | {gateway_ip}   # the gateway must never cut itself off
-        self.engineering_hosts = set(engineering_hosts)
-        self.gateway_ip = gateway_ip
+        if set(self.cfg["duration_s"]) != set(SEVERITY) - {"allow"} or not all(1 <= v <= MAX_DURATION_S for v in self.cfg["duration_s"].values()):
+            raise ValueError(f"every restriction needs a duration of 1 to {MAX_DURATION_S} s")
         self.gateway_mac = gateway_mac.lower() if gateway_mac else None
-        self.inventory = dict(inventory or {})      # device_id -> ip
+        self.inventory = {d: host_address(ip, f"inventory address of {d}") for d, ip in (inventory or {}).items()}
+        self.owner = {ip: d for d, ip in self.inventory.items()}
+        if len(self.owner) != len(self.inventory):
+            raise ValueError("two devices of the inventory share an address: restricting one would restrict the other")
+        self.gateway_ip = host_address(gateway_ip, "gateway address")
+        self.engineering_hosts = {host_address(x, "engineering host") for x in engineering_hosts}
+        # an entry that matches nothing protects nothing, so it is an error; the gateway must never cut itself off
+        self.allowlist = {x if x in self.inventory else host_address(x, "allowlist entry (no such device)") for x in allowlist} | {gateway_ip}
         self.devices = {}
         self.n = 0
         self.now = 0.0          # engine time: moves with record time, never backwards
-        self.wall = None        # newest record time since the last clock change
+        self.wall = None        # newest accepted record time
         self.log = None
         if log_path:
             self._open_log(Path(log_path))
@@ -166,36 +230,45 @@ class PolicyEngine:
         """Start a log, or rebuild the state from an existing one (restart).
 
         ponytail: replays the whole log; rotate logs or add a snapshot if start-up gets slow."""
-        good = 0
-        if path.exists() and path.stat().st_size:
+        self.path, self.good, self.dirty = path, 0, True
+        if path.exists():
             with open(path, "rb") as fh:
-                header = json.loads(fh.readline())
-                if header.get("engine_version") != __version__ or header.get("config") != json.loads(json.dumps(self.config())):
-                    raise ValueError(f"{path} was written by another engine version or configuration; start a new log")
-                good = fh.tell()
-                for line in fh:
+                for no, line in enumerate(fh, 1):
+                    if not line.endswith(b"\n"):
+                        break                            # crash while writing the last line: that decision was never returned
                     try:
-                        entry = json.loads(line) if line.endswith(b"\n") else None
-                    except ValueError:
-                        entry = None
-                    if entry is None:
-                        if fh.read(1):
-                            raise ValueError(f"{path} is damaged before its last line; start a new log")
-                        break                            # crash while writing: that decision was never returned
-                    if self.handle(entry["record"]) != entry["decision"]:
-                        raise ValueError(f"{path}: {entry['decision'].get('decision_id')} does not replay; start a new log")
-                    good = fh.tell()
-            with open(path, "r+b") as fh:
-                fh.truncate(good)
-        self.log = open(path, "a", encoding="utf-8", newline="\n")
-        if not good:
+                        entry = json.loads(line)
+                        if no == 1:
+                            version, cfg = entry["engine_version"], entry["config"]
+                        else:
+                            logged, rec = entry["decision"], entry["record"]
+                    except (ValueError, KeyError, TypeError, RecursionError):
+                        raise ValueError(f"{path}: line {no} is complete but damaged, so the state is unknown; "
+                                         "check the live restrictions by hand and start a new log") from None
+                    if no == 1:
+                        mine = json.loads(json.dumps(self.config()))
+                        diff = sorted(k for k in {*mine, *cfg} if mine.get(k) != cfg.get(k))
+                        if version != __version__ or diff:
+                            raise ValueError(f"{path} was written by engine {version} (this is {__version__}), different settings: {diff}; start a new log")
+                    elif self.handle(rec) != logged:
+                        raise ValueError(f"{path}: line {no} does not replay; start a new log")
+                    self.good += len(line)
+        self.log = open(path, "ab", buffering=0)
+        if not self.good:
             self._write({"header": True, "engine_version": __version__, "config": self.config()})
 
     def _write(self, obj):
-        # flushed before the decision is returned: nothing is enforced that is not in the log
-        # ponytail: flush, not fsync; a power cut can lose the last lines
-        self.log.write(json.dumps(obj) + "\n")
+        """One whole line or OSError. handle() keeps a decision only after this returns.
+        ponytail: no fsync; a power cut can lose the last lines"""
+        if self.dirty:                                   # what an interrupted write left behind
+            os.truncate(self.path, self.good)
+        line = (json.dumps(obj) + "\n").encode()
+        self.dirty = True
+        done = self.log.write(line)
+        if done is not None and done != len(line):
+            raise OSError(f"only {done} of {len(line)} bytes written")
         self.log.flush()
+        self.good, self.dirty = self.good + len(line), False
 
     def config(self):
         return {"allowlist": sorted(self.allowlist), "engineering_hosts": sorted(self.engineering_hosts),
@@ -204,15 +277,10 @@ class PolicyEngine:
 
     @classmethod
     def from_config(cls, cfg, log_path=None):
+        """For replay.py, which checks a log against its own header. An engine that decides gets its settings from the caller."""
         cfg = dict(cfg)
         return cls(cfg.pop("allowlist"), cfg.pop("engineering_hosts"), cfg.pop("gateway_ip"),
                    cfg.pop("gateway_mac"), cfg.pop("inventory"), log_path, **cfg)
-
-    @classmethod
-    def resume(cls, log_path):
-        """Engine with the configuration and state of an existing log."""
-        with open(log_path, encoding="utf-8") as fh:
-            return cls.from_config(json.loads(fh.readline())["config"], log_path)
 
     def restricted(self):
         """{device_id: (action, seconds left)} for every live restriction."""
@@ -220,20 +288,28 @@ class PolicyEngine:
                 if s.sanction and s.sanction[1] > self.now}
 
     def _tick(self, ts):
-        """Advance engine time. True after a clock jump or an outage, which drops all evidence.
+        """Advance engine time to an accepted record. Returns "late" or "ahead" (refused, nothing changed),
+        "jump" (accepted, all evidence dropped) or None.
 
-        A restriction ends after its duration in engine time, so a clock set back cannot hold a
-        device longer; one set forward can only release it early here (the kernel timeout still runs)."""
+        Only a record newer than all accepted ones moves the time, so restrictions, holds and the cap
+        cannot end early because of a late one. If the clock is set back, records stay late until it has caught up."""
         step = 0.0 if self.wall is None else ts - self.wall
-        if -self.cfg["clock_jitter_s"] <= step < 0:
-            return False                                 # a late record, not a clock change
-        self.wall = ts
-        self.now += max(step, 0.0)
-        if step < 0 or step > self.cfg["clock_jump_s"]:
-            for st in self.devices.values():
-                st.clear()
-            return True
-        return False
+        if step < -self.cfg["clock_jitter_s"]:
+            return "late"
+        if step > self.cfg["clock_forward_max_s"]:
+            return "ahead"
+        if step > 0 or self.wall is None:
+            self.wall = ts
+            self.now += step
+        jump = step > self.cfg["clock_jump_s"]
+        for dev, st in list(self.devices.items()):
+            if jump or st.hold_until == math.inf:
+                st = self.devices[dev] = st.copy()
+                if jump:
+                    st.clear()
+                if st.hold_until == math.inf:
+                    st.hold_until = self.now + self.cfg["rollback_hold_s"]
+        return "jump" if jump else None
 
     # ---- rules -------------------------------------------------------------------
     def _deterministic(self, rec, src_ip):
@@ -250,7 +326,8 @@ class PolicyEngine:
         arp = p.get("arp_reply")
         if arp and arp.get("claimed_ip") == self.gateway_ip and \
                 (arp.get("src_mac") or "").lower() != self.gateway_mac:
-            return ("isolate_device", "R-ARP-GW-CLAIM",
+            # without the gateway's MAC a genuine reply looks the same: alert only
+            return ("isolate_device" if self.gateway_mac else "log_only", "R-ARP-GW-CLAIM",
                     f"ARP reply claims gateway IP {self.gateway_ip} from MAC {arp.get('src_mac')}")
         return None
 
@@ -261,6 +338,9 @@ class PolicyEngine:
         an = rec.get("anomaly") or {}
         confident = p >= c["p_threshold"]
         anomalous = bool(an) and float(an["score"]) > float(an["threshold"])
+        if st.seen_ts is not None and ts < st.seen_ts:
+            return "allow", "R-LATE", f"older than the last model event of this device by {st.seen_ts - ts:.3f} s, ignored", "low"
+        st.seen_ts = ts
         if st.ref_ts is not None and ts - st.ref_ts > c["window_s"]:
             k = int((ts - st.ref_ts) // c["window_s"])
             st.drop(k)
@@ -269,15 +349,17 @@ class PolicyEngine:
             st.drop(1)                                   # each benign window takes back one unit
             return "allow", "R-NONE", f"p_attack={p:.2f} below {c['p_threshold']}", "low"
         fam = top_family(rec)
-        start = min((rec.get("window") or {}).get("start_ts") or ts, ts - c["evidence_span_s"])
-        # the anomaly model is not validated (E-AUDIT-6), so alone it can alert and no more
-        counts = confident and fam not in c["alert_only_families"]
-        if counts and (st.unit_end is None or start >= st.unit_end - 1e-6):
+        start = (rec.get("window") or {}).get("start_ts")
+        # Alert only: families of low precision (a binary head names none, so this does not cover it), the anomaly
+        # model, which is not validated (E-AUDIT-6), and events that do not say which time they cover.
+        weak = (f"{fam} alone" if fam in c["alert_only_families"] else "an event without window times" if start is None else None) if confident else "the anomaly score alone"
+        counts = weak is None
+        if counts and (st.unit_end is None or min(start, ts - c["evidence_span_s"]) >= st.unit_end - 1e-6):
             st.units += 1
             st.unit_end = ts
         st.hits += 1
         st.ref_ts = ts
-        st.run.append(rec)
+        st.run.append(event_id(rec))
         why = f"{st.hits} consecutive {fam} event(s) with p_attack>={c['p_threshold']}"
         if anomalous:
             why += f" or anomaly score {float(an['score']):g}>{float(an['threshold']):g}"
@@ -287,28 +369,52 @@ class PolicyEngine:
         if counts and st.units >= c["limit_units"]:
             return "rate_limit", "R-EVID-LIMIT", why, "medium"
         if not counts:
-            why += f"; {fam if confident else 'anomaly score'} alone can only alert"
+            why += f"; {weak} can only alert"
         if st.hits >= c["alert_hits"]:
             return "log_only", "R-EVID-ALERT", why, "medium"
         return "log_only", "R-EVID-1", why, "low"
 
     # ---- main entry ----------------------------------------------------------------
     def handle(self, rec):
-        """Return the PolicyDecision for one input record and append it to the log."""
-        if not isinstance(rec, dict):
-            rec = {"raw": str(rec)[:500]}
+        """Return the PolicyDecision for one input record, after it is in the log.
+
+        A decision is worked out on copies. The engine keeps the new state only when the line is written and
+        flushed, so memory, log and returned decisions always agree."""
+        rec, refused = clean_record(rec)
+        saved = self.n, self.now, self.wall, self.devices
         try:
-            check_record(rec)
-        except ValueError as e:
-            dev = rec.get("device_id")
-            d = self._decision(self.wall, dev if isinstance(dev, str) else "unknown", None, "allow", 0, "low",
-                               f"record refused: {e}", [], "R-MALFORMED", False, False)
-        else:
-            d = self._decide(rec)
-        if self.log:
-            # ponytail: only the triggering record is stored; the other evidence ids point at
-            # earlier lines of the same log, which is all replay needs
-            self._write({"decision": d, "record": rec})
+            if refused is None:
+                self.devices = dict(self.devices)        # states in it are replaced, never changed in place
+                try:
+                    d = self._decide(rec)
+                except Exception as e:                   # a fault here must not stop the engine or leave half a change
+                    self.n, self.now, self.wall, self.devices = saved
+                    refused = f"internal error {type(e).__name__}: {e}"[:300]
+            if refused is not None:
+                d = self._refuse(rec, "R-MALFORMED", f"record refused: {refused}")
+            if self.log:
+                # ponytail: only the triggering record is stored; the other evidence ids point at
+                # earlier lines of the same log, which is all replay needs
+                self._write({"decision": d, "record": rec})
+        except OSError as e:
+            self.n, self.now, self.wall, self.devices = saved
+            why = f"AUDIT LOG NOT WRITTEN ({e}): {d['action']} by {d['rule']} was not taken, nothing has changed"
+            print(f"{self.path}: {why}", file=sys.stderr)
+            return {**self._refuse(rec, "R-LOG-FAILED", why, "high", count=False), "decision_id": None}
+        except BaseException:
+            self.n, self.now, self.wall, self.devices = saved
+            raise
+        return d
+
+    def _refuse(self, rec, rule, why, severity="low", count=True):
+        """A decision that changes nothing."""
+        dev, ts = rec.get("device_id"), rec.get("ts")
+        try:
+            ts = _num(ts, "ts", 0, MAX_TS)
+        except ValueError:
+            ts = self.wall
+        d = self._decision(ts, dev if isinstance(dev, str) else "unknown", None, "allow", 0, severity, why, [], rule, False, False)
+        self.n -= not count
         return d
 
     def _decision(self, ts, dev, src_ip, action, duration, severity, why, evidence, rule, det, enforce, **extra):
@@ -321,23 +427,35 @@ class PolicyEngine:
     def _decide(self, rec):
         c, ts = self.cfg, float(rec["ts"])
         dev = rec.get("device_id") or "unknown"
-        src_ip = rec.get("src_ip") or self.inventory.get(dev)
-        jumped = self._tick(ts)
-        st = self.devices.setdefault(dev, DeviceState())
-        note = "; clock jump or outage, all evidence dropped" if jumped else ""
+        src_ip, given = self.inventory.get(dev), rec.get("src_ip")
+        if given is not None and given != src_ip and (src_ip or given in self.owner or given in self.allowlist):
+            return self._refuse(rec, "R-ADDRESS", f"record refused: src_ip {given} does not belong to {dev} "
+                                f"(inventory: {src_ip or 'device unknown'}; {given} is {self.owner.get(given, 'nobody')})", "medium")
+
+        if rec.get("operator"):                          # at engine time: an operator's clock moves nothing and blocks nothing
+            op, old = rec["operator"], self.devices.get(dev)
+            who = f"by {op['by']}: {op.get('reason') or 'no reason given'}"
+            if src_ip is None:
+                return self._refuse(rec, "R-ROLLBACK-FAILED", f"rollback FAILED {who}; {dev} is not in the inventory, so it has no address and nothing was released", "high")
+            was = old.sanction[0] if old and dev in self.restricted() else "no restriction"
+            st = self.devices[dev] = DeviceState()
+            st.hold_until = math.inf                     # the hold starts with the next record, so an outage does not use it up
+            return self._decision(ts, dev, src_ip, "allow", 0, "low", f"rollback {who}; {was} was active; "
+                                  f"model evidence cannot restrict it for {c['rollback_hold_s']:g} s", [event_id(rec)],
+                                  "R-OPERATOR-ROLLBACK", False, True, release=True)
+
+        moved = self._tick(ts)
+        if moved == "late":
+            return self._refuse(rec, "R-LATE", f"{self.wall - ts:.3f} s older than the newest record, ignored")
+        if moved == "ahead":
+            return self._refuse(rec, "R-CLOCK", f"record refused: {ts - self.wall:.0f} s ahead of the last accepted one, more than "
+                                f"{c['clock_forward_max_s']:g} s; after a real outage start a new log", "medium")
+        st = self.devices[dev] = self.devices[dev].copy() if dev in self.devices else DeviceState()
+        note = "; clock jump or outage, all evidence dropped" if moved else ""
         if st.sanction and self.now >= st.sanction[1]:
             note += f"; {st.sanction[0]} expired"
             st.sanction = None                           # restriction expired: recover
             st.clear()
-
-        if rec.get("operator"):
-            op, was = rec["operator"], st.sanction
-            st.sanction, st.logged_until, st.hold_until = None, 0.0, self.now + c["rollback_hold_s"]
-            st.clear()
-            why = (f"rollback by {op['by']}: {op.get('reason') or 'no reason given'}; "
-                   f"{was[0] if was else 'no restriction'} was active; model evidence cannot restrict it for {c['rollback_hold_s']:g} s")
-            return self._decision(ts, dev, src_ip, "allow", 0, "low", why + note, [event_id(rec)],
-                                  "R-OPERATOR-ROLLBACK", False, True, release=True)
 
         allowlisted = dev in self.allowlist or src_ip in self.allowlist
         det = self._deterministic(rec, src_ip)
@@ -354,15 +472,15 @@ class PolicyEngine:
             action, rule, why = "allow", "R-NONE", "protocol observation within limits"
         else:
             action, rule, why, severity = self._evidence(rec, st)
-            evidence = [event_id(e) for e in st.run] or evidence
-            if RANK[action] > RANK["log_only"] and dev not in self.inventory:
-                why = f"device not in the inventory; {action} suppressed ({why})"
-                action, rule, severity = "log_only", "R-UNKNOWN-DEVICE", "medium"
-            elif RANK[action] > RANK["log_only"] and self.now < st.hold_until:
+            evidence = list(st.run) or evidence
+            if RANK[action] > RANK["log_only"] and self.now < st.hold_until:
                 why = f"operator rollback holds for {st.hold_until - self.now:.0f} s; {action} suppressed ({why})"
                 action, rule, severity = "log_only", "R-OPERATOR-HOLD", "medium"
+        if RANK[action] > RANK["log_only"] and src_ip is None:
+            why = f"device not in the inventory; {action} suppressed ({why})"
+            action, rule, severity = "log_only", "R-UNKNOWN-DEVICE", "medium"
 
-        duration = c["duration_s"].get(action, 0) * duration_x
+        duration = min(c["duration_s"].get(action, 0) * duration_x, MAX_DURATION_S)
         enforce = False
         if allowlisted and RANK[action] > RANK["log_only"]:
             why = f"device on allowlist; {action} suppressed ({why})"
@@ -380,10 +498,10 @@ class PolicyEngine:
                 enforce = True
         elif st.sanction:
             why += f"; {st.sanction[0]} active for {st.sanction[1] - self.now:.3f} s more"
-        if action == "log_only" and self.now >= st.logged_until:
+        if action == "log_only" and self.now >= st.logged_until and src_ip and not allowlisted:   # else there is no element to add
             st.logged_until = self.now + duration
             enforce = True
-        if rule not in ("R-NONE", "R-ABSTAIN", "R-ALLOWLIST"):
+        if rule not in ("R-NONE", "R-ABSTAIN", "R-ALLOWLIST", "R-LATE"):
             why += "; device on allowlist" if allowlisted else "; device not on allowlist"
         return self._decision(ts, dev, src_ip, action, duration, severity if severity and action != "allow" else SEVERITY[action],
                               why + note, evidence, rule, bool(det), enforce)
@@ -394,7 +512,7 @@ class PolicyEngine:
             if line:
                 try:
                     rec = json.loads(line)
-                except ValueError:
+                except (ValueError, RecursionError):
                     rec = line                           # refused and logged by handle()
                 yield self.handle(rec)
 
@@ -423,15 +541,16 @@ def main(argv=None):
     ap.add_argument("--engineering", default="", help="comma-separated hosts allowed to write Modbus")
     ap.add_argument("--gateway-ip", default="10.10.1.254")
     ap.add_argument("--gateway-mac", default=None)
-    ap.add_argument("--resume", action="store_true", help="configuration and state from the existing --log")
     a = ap.parse_args(argv)
-    if a.resume:
-        eng = PolicyEngine.resume(a.log)
-    else:
-        inv = inventory_from_manifest(a.manifest) if a.manifest else {}
-        allow = {s for s in a.allow.split(",") if s} | (protected_from_manifest(a.manifest) if a.manifest else set())
-        eng = PolicyEngine(allow, [s for s in a.engineering.split(",") if s], a.gateway_ip, a.gateway_mac, inv, a.log)
-    src = sys.stdin if a.events == "-" else open(a.events, encoding="utf-8")
+    allow = {s for s in a.allow.split(",") if s} | (protected_from_manifest(a.manifest) if a.manifest else set())
+    if not allow:
+        ap.error("--manifest (with the gateway, broker and management roles) or --allow is required: otherwise only the gateway is protected")
+    try:
+        eng = PolicyEngine(allow, [s for s in a.engineering.split(",") if s], a.gateway_ip, a.gateway_mac,
+                           inventory_from_manifest(a.manifest) if a.manifest else {}, a.log)
+    except ValueError as e:
+        ap.error(str(e))
+    src = open(0 if a.events == "-" else a.events, encoding="utf-8", errors="replace")   # bad bytes end as one refused record
     counts = Counter()
     for d in eng.run(src):
         counts[d["action"]] += 1

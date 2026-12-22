@@ -5,8 +5,8 @@ then one line per decision with the record that produced it. Replay rebuilds the
 from the header, feeds every line's record in order, and compares each new decision with the logged one, field by field.
 
 Usage: python gateway/monitoring/replay.py decisions.jsonl [--render]
-Exit 0 when every decision matches, 1 otherwise. --render also prints the dry-run nft
-commands, so a log can be turned into an enforcement script offline.
+Exit 0 when every decision matches, 1 otherwise. --render also lists the dry-run nft
+commands as comments: they belong to the time of each decision and must not be loaded later.
 """
 import json
 import sys
@@ -37,7 +37,7 @@ def replay(path, render=False, out=sys.stdout):
                 print(f"MISMATCH line {n}: {diff}", file=out)
             if render:
                 for c in apply(new, eng.allowlist)["commands"]:
-                    print(c, file=out)
+                    print(f"# {new['decision_id']} ts {new['ts']}: {c}", file=out)
     return {"decisions": n if "n" in locals() else 0, "mismatches": mismatches, "by_action": dict(counts)}
 
 

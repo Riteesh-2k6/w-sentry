@@ -1,6 +1,6 @@
 # ADR-011: Model evidence counts once per disjoint window; enforcement stays dry run
 
-Date: 2026-12-22. Status: accepted. Refines ADR-005. Implementation: policy engine 0.2.0, interface 0.2.
+Date: 2026-12-22. Status: accepted. Refines ADR-005. Implementation: policy engine 0.3.0 (0.2.0 until the safety review of the same day), interface 0.2.
 
 ## Context
 
@@ -13,11 +13,16 @@ called attacks (E-M3-TCN-2). mqtt_topic_abuse has precision 0.33 to 0.55 (E-M3-T
 1. A hit is new evidence only if its window starts after the last counted window ended. Overlapping hits can raise an alert, no more.
    Ladder: observe (first hit), alert (3 hits in a row), rate limit 60 s (2 disjoint windows), isolation 600 s (4). A benign window or
    10 s without a hit takes one unit back. The engine refuses settings under which one window could restrict a device.
+   An event that does not say which time it covers can alert and no more.
 2. The adapter abstains on devices absent from training, on windows whose last bin is empty, and on malformed input.
-   The engine never restricts a device outside the inventory on model evidence.
-3. mqtt_topic_abuse and the unvalidated anomaly model (E-AUDIT-6) can alert and no more.
+   The engine never restricts a device outside the inventory, not on a deterministic rule either. The address to restrict comes from the inventory only.
+3. The unvalidated anomaly model (E-AUDIT-6) can alert and no more. So can mqtt_topic_abuse, but only when the multi-class head names it.
+   The binary head names no family, so topic abuse seen by it counts like any other attack and does lead to a rate limit: on seed 17 in 2 of 3
+   training seeds (E-M4-1). This is left open on purpose. Closing it means that evidence without a family never restricts, which takes the binary head out
+   of enforcement; that needs its own test. The low precision was measured for the multi-class label, not for the binary head.
 4. A restriction has a fixed length and is not extended while it runs. At most 2 devices are restricted at once. Gateway, broker and management
    hosts never are. An operator rollback lifts everything and blocks new restrictions on model evidence for one hour.
+   No restriction lasts longer than one hour, whatever the settings say.
 5. No code path applies rules to a real firewall. Live enforcement needs a new ADR, explicit operator approval and the evidence below.
 
 The numbers were set before the replay and not tuned on it, except item 3, which follows from errors seen on seeds 13 and 17.
