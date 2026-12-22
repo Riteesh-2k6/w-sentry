@@ -33,8 +33,13 @@ def sh(*args, env=None, check=True, capture=False):
                           capture_output=capture, encoding="utf-8", errors="replace")
 
 
+FILES = [COMPOSE]  # plus OVERRIDE for scenarios with "compose_override" (docs/handover/ws1-independent.md)
+OVERRIDE = COMPOSE.with_name("docker-compose.independent.yml")
+COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat")  # scenario -> manifest
+
+
 def compose(*args, env, **kw):
-    return sh("docker", "compose", "-f", str(COMPOSE), *args, env=env, **kw)
+    return sh("docker", "compose", *(x for f in FILES for x in ("-f", str(f))), *args, env=env, **kw)
 
 
 def sha256(path):
@@ -107,6 +112,9 @@ def service_states(env):
 
 
 def git_commit():
+    if os.environ.get("IOTV2_GIT_COMMIT"):  # "<hash>[+dirty]", for a Windows worktree that git inside WSL cannot read
+        h, _, d = os.environ["IOTV2_GIT_COMMIT"].partition("+")
+        return {"commit": h, "dirty": bool(d)}
     r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True)
     dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True).stdout.strip()
     return {"commit": r.stdout.strip() or "none", "dirty": bool(dirty)}
@@ -133,9 +141,17 @@ def main():
     proc_dir.mkdir(parents=True)
 
     env = {**os.environ, "EXP_ID": exp_id, **scenario.get("env", {})}
-    services = ["gateway", "broker"] + [d["device_id"] for d in scenario["devices"] if d["role"] not in ("gateway", "mqtt_broker")]
+    if scenario.get("compose_override"):
+        FILES.append(OVERRIDE)
+    if os.environ.get("IOTV2_COMPOSE_EXTRA"):  # one-off control runs only (flood_repeats.py)
+        FILES.append(Path(os.environ["IOTV2_COMPOSE_EXTRA"]))
+    # compose service -> device_id (the log's file name); they differ only for a renamed attacker identity
+    names = {"gateway": "gateway", "broker": "broker", **{d.get("service", d["device_id"]): d["device_id"]
+             for d in scenario["devices"] if d["role"] not in ("gateway", "mqtt_broker")}}
+    services = list(names)
     try:
-        compose("up", "-d", "--build", *services, env=env)
+        build = [] if os.environ.get("IOTV2_NO_BUILD") else ["--build"]  # campaigns: one prebuilt image set, no registry calls
+        compose("up", "-d", *build, *services, env=env)
         print(f"recording {a.duration}s ...", flush=True)
         time.sleep(a.duration)
     finally:
@@ -144,7 +160,7 @@ def main():
         states = service_states(env)
         for svc in services:
             r = compose("logs", "--no-color", "--timestamps", svc, env=env, check=False, capture=True)
-            (raw_dir / "logs" / f"{svc}.log").write_text(r.stdout + r.stderr)
+            (raw_dir / "logs" / f"{names[svc]}.log").write_text(r.stdout + r.stderr)
     end = dt.datetime.now(dt.timezone.utc)
 
     pcap = raw_dir / f"{exp_id}.pcap"
@@ -163,6 +179,7 @@ def main():
         "attack_family": scenario["attack_family"],
         "label_default": scenario["label_default"],
         "label_windows": resolve_label_windows(scenario, raw_dir / "logs", first_ts),
+        **{k: scenario[k] for k in COPIED_KEYS if k in scenario},
         "devices": scenario["devices"],
         "capture_location": scenario["capture_location"],
         "start_utc": start.isoformat(), "end_utc": end.isoformat(),
@@ -172,6 +189,7 @@ def main():
         "requested_duration_s": a.duration,
         "generator_config": scenario.get("env", {}),
         "compose_file": str(COMPOSE.relative_to(ROOT)), "compose_sha256": sha256(COMPOSE),
+        **({"compose_override_sha256": sha256(OVERRIDE)} if OVERRIDE in FILES else {}),
         "git": git_commit(),
         "pcap": {"path": str(pcap.relative_to(ROOT)), "sha256": digest, "bytes": pcap.stat().st_size},
         "logs": sorted(p.name for p in (raw_dir / "logs").iterdir()),

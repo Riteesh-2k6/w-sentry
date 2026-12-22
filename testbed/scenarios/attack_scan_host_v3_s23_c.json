@@ -1,0 +1,148 @@
+{
+  "scenario_id": "attack_scan_host_v3_s23_c",
+  "description": "Independent evaluation condition C. Phase-3 identity control (ADR-009), seed 23. Host sweep (broadcast ARP for 10.20.31.0/24, ICMP echo for the broker, two rounds) from attacker-01 between two heavy benign phases; the smart plug runs the benign discovery. Rate, bound and targets as in attack_scan_host. No attacker_port_range: ARP and ICMP have no ports. attacker-01 runs no benign discovery here: an ARP pair is one flow for up to 120 s of silence, so it would merge with the sweep. Run with --duration 160.",
+  "attack_family": "scan_host",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.20.31.253)",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.20.31.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.20.31.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.20.31.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.20.47.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.20.31.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.20.47.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "attacker-01",
+      "role": "attacker",
+      "ip": "10.20.31.66",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.20.47.20",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.20.31.253",
+      "protocols": []
+    }
+  ],
+  "env": {
+    "SENSOR_SEED": "231",
+    "PLUG_SEED": "232",
+    "PLC_SEED": "233",
+    "POLLER_SEED": "234",
+    "COAP_SEED": "235",
+    "COAP_CLIENT_SEED": "236",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.20.31.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "ATTACK_BENIGN_PHASE": "1",
+    "ATTACK_BENIGN_MIX": "1",
+    "ATTACK_BENIGN_PERIOD_S": "0.2",
+    "ATTACK_START_OFFSET_S": "60",
+    "ATTACK_DURATION_S": "30",
+    "ATTACK_BENIGN_AFTER_S": "60",
+    "ATTACK_RATE_PPS": "25",
+    "ATTACK_MAX_PPS": "200",
+    "ATTACK_TARGET_IP": "10.20.47.20",
+    "ATTACK_SEED": "23",
+    "ATTACK_FAMILY": "scan_host",
+    "ATTACK_SWEEP_CIDRS": "10.20.31.0/24,10.20.47.20/32",
+    "ATTACK_SWEEP_ROUNDS": "2",
+    "LAN_PREFIX": "10.20.31",
+    "UP_PREFIX": "10.20.47",
+    "GW_HOST_ID": "253",
+    "BROKER_HOST_ID": "20",
+    "NETEM_DELAY_MS": "10",
+    "NETEM_JITTER_MS": "2"
+  },
+  "label_windows": [
+    {
+      "start_offset_s": 60,
+      "end_offset_s": 90,
+      "attacker_ip": "10.20.31.66",
+      "target_ip": "10.20.31.0/24,10.20.47.20/32",
+      "label": "scan_host"
+    }
+  ],
+  "condition": "C",
+  "capture_set": "C23",
+  "attacker_identity": {
+    "device_id": "attacker-01",
+    "mqtt_client_id": "attacker-01",
+    "ip": "10.20.31.66",
+    "mac": "docker-assigned"
+  },
+  "network_config": {
+    "iot_lan": "10.20.31.0/24",
+    "upstream": "10.20.47.0/24",
+    "gateway": [
+      "10.20.31.253",
+      "10.20.47.253"
+    ],
+    "broker": "10.20.47.20",
+    "netem_delay_ms": 10,
+    "netem_jitter_ms": 2
+  },
+  "compose_override": true
+}
