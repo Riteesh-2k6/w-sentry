@@ -31,20 +31,20 @@ PAIRS = [
 ]
 
 
-def same_device(role, family, host, target, duration, rate, port, extra, seed):
+def same_device(role, family, host, target, duration, rate, port, extra, seed, pre=PRE, tag=""):
     prefix, ip = HOSTS[host]
     # the benign phase-3 scenario of this seed without attacker-01: same workload, same device seeds
     _, sc = scenario("benign_all_devices_v3", seed)
     env = {k: v for k, v in sc["env"].items() if not k.startswith("ATTACK_")}
-    attack = {"FAMILY": family, "TARGET_IP": PLC if target == PLC else BROKER, "START_OFFSET_S": str(PRE),
+    attack = {"FAMILY": family, "TARGET_IP": PLC if target == PLC else BROKER, "START_OFFSET_S": str(pre),
               "DURATION_S": str(duration), "RATE_PPS": rate, "SPORTS": SP, **({"TARGET_PORT": port} if port else {}), **extra}
     # compose names: <PREFIX>_ATTACK_<NAME>, except ATTACK_DURATION_S and ATTACK_SPORTS / SWEEP which keep one ATTACK_
     names = {"DURATION_S": "ATTACK_DURATION_S", "SPORTS": "ATTACK_SPORTS"}
     env.update({f"{prefix}_{names.get(k, 'ATTACK_' + k)}": v for k, v in attack.items()})
     short = host.rsplit("-", 1)[0]
     env["ATTACK_SEED"] = str(seed)  # manifest generator_config, read by the scorer
-    sid = f"d_{'ctl_' if role == 'control' else ''}{family}_{short}_s{seed}_d"
-    window = {"start_offset_s": PRE, "end_offset_s": PRE + duration, "attacker_ip": ip, "target_ip": target,
+    sid = f"d_{'ctl_' if role == 'control' else ''}{family}_{short}{tag}_s{seed}_d"
+    window = {"start_offset_s": pre, "end_offset_s": pre + duration, "attacker_ip": ip, "target_ip": target,
               "label": family, "attacker_port_range": SPORTS}
     sc.update(scenario_id=sid, attack_family=family, env=env, label_windows=[window],
               devices=[d for d in sc["devices"] if d["device_id"] != "attacker-01"],
@@ -55,7 +55,7 @@ def same_device(role, family, host, target, duration, rate, port, extra, seed):
                               "broker": "10.10.2.10", "netem_delay_ms": 0, "netem_jitter_ms": 0},
               compose_override="same-device",
               description=f"Condition D {role} pair: {host} runs {family} while its workload goes on, seed {seed}. "
-                          f"Run with --duration {PRE + duration + 60 + 10}.")
+                          f"Run with --duration {pre + duration + 60 + 10}.")
     return sid, sc
 
 
@@ -68,6 +68,9 @@ if __name__ == "__main__":
     for seed in SEEDS:
         for pair in PAIRS:
             write(*same_device(*pair, seed))
+    # m3_same_device_addendum_timing.md (c9ab528): in D19 only, the two temp-sensor attacks that held no session start begin at 80 s
+    for i in (2, 5):
+        write(*same_device(*PAIRS[i], 19, pre=80, tag="_late"))
     for i in (6, 4):  # smoke: topic abuse (client id, ports) and the sensor's sweep (event names, labels)
         sid, sc = same_device(*PAIRS[i], 19)
         write(f"smoke_{sid}", {**sc, "scenario_id": f"smoke_{sid}", "smoke": True})
