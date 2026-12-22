@@ -1,6 +1,6 @@
 # Hand-over: confirmatory test of H1a' (`v2-ws3-h1a`)
 
-Date: 2026-12-22. Owner: Member 3. Registry: E-M3-TCN-8 (planned), E-M3-TCN-8-pilot (done). Protocol:
+Date: 2026-12-22. Owner: Member 3. Registry: E-M3-TCN-8 (done 2026-12-22: H1a' and H1b' supported, see the row), E-M3-TCN-8-pilot (done). Protocol:
 `experiments/configs/m3_tcn_h1a_protocol.md`, commit `9784181`, 2026-12-22T11:26:06Z.
 
 ## State
