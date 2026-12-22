@@ -14,7 +14,7 @@ Naming notes: the Gotham *dataset* is Belarbi et al. 2025; Saez-de-Camara et al.
 | UNSW-IoTraffic | yes | none | no | not named | partial |
 | CICIoT2023 | yes | category (granularity unverified) | yes | none stated | partial |
 | Gotham Dataset 2025 | yes | per packet (time window) | yes | CC BY 4.0 | yes |
-| IoT-23 | yes (full archive) | per flow (Zeek) | yes (malware) | CC BY 4.0 (Zenodo) | yes |
+| IoT-23 | yes (per scenario on host; not in light package) | per flow (Zeek) | yes (malware) | CC BY 4.0 (Zenodo); READMEs ask for authorisation | yes (audited 2026-12-21) |
 | MU-IoT | yes | per flow row | yes | none stated | partial |
 | Deakin IoT Traffic Dataset | yes (snippets) | none | no | unverified | partial |
 | BoT-IoT | yes | flow-level | yes | CC BY 4.0 (DataPort); UNSW unverified | partial |
@@ -105,17 +105,17 @@ Naming notes: the Gotham *dataset* is Belarbi et al. 2025; Saez-de-Camara et al.
 - **2 Publication year:** 2020 release (captures 2018 to 2019)
 - **3 Capture environment:** Physical: real benign IoT hardware plus malware executed on a Raspberry Pi in a controlled lab network with Internet access (CTU, Czech Republic).
 - **4 Devices:** Benign: Philips HUE lamp, Amazon Echo, Somfy door lock. Malicious: a Raspberry Pi. 23 scenarios (20 malicious, 3 benign).
-- **5 Protocols:** unverified (page lists none; Zeek conn.log, so TCP/UDP/ICMP flows)
+- **5 Protocols:** Measured (2026-12-21, see `iot23-audit.md`): tcp 324.6 M, udp 0.64 M, icmp 54.8 k conn.log rows over the 20 malware scenarios; Zeek service almost always "-", named: dns, http, dhcp, ssh, irc, ssl. No MQTT, CoAP or Modbus. IPv6 in the benign captures.
 - **6 Attack families:** Malware families: Mirai, Torii, Trojan, Gagfyt, Kenjiro, Okiru, Hakai, IRCBot, Hajime, Muhstik, Hide and Seek. Labels: C&C, DDoS, PartOfAHorizontalPortScan, FileDownload, HeartBeat, Attack, Okiru, Torii, Mirai, Benign.
-- **7 Original PCAPs:** yes in the full archive (21.5 GB per Zenodo); the 'small' 8.7-8.8 GB archive has labelled flows only. Malicious PCAPs rotated every 24 h (some shorter). Per-scenario sizes: unverified (image table).
-- **8 Ground-truth labels and granularity:** Per Zeek connection (flow), via a rules spreadsheet plus the Flaber script over conn.log; two label columns added to conn.log.labeled.
-- **9 Size:** Full 21.5 GB (Zenodo); total flows: unverified
+- **7 Original PCAPs:** Yes, one per scenario on the official host (1-1 139 MB ... 60-1 21 GB; Somfy six sub-captures; Hue .pcap.xz), per-scenario sizes in `iot23-audit.md` section 2. The 8.7 GB "small" archive (9,373,916,249 B, downloaded and read) has only 22 conn.log.labeled files: no PCAPs, no READMEs, no Hue, Somfy 01 only. Contents of the full 21.5 GB archive: unverified.
+- **8 Ground-truth labels and granularity:** Per Zeek connection (flow): `label` (Benign/Malicious) plus `detailed-label` (16 values measured, e.g. PartOfAHorizontalPortScan, Okiru, DDoS, C&C-HeartBeat). No packet-level or time-window ground truth. File format drifts between scenarios (34-1 tab separated, lowercase `benign` in benign captures).
+- **9 Size:** Full 21,510,801,277 B (Zenodo); light 9,373,916,249 B; 325,307,990 conn.log rows in the 20 malware scenarios (294.4 M Malicious, 30.9 M Benign).
 - **10 Capture methodology and labelling:** Analysts reviewed PCAPs and wrote rules; Flaber applies them to Zeek flows.
-- **11 Leakage risks:** One scenario == one malware family on one Pi: host/IP and scenario identify the class; benign scenarios come from different hardware and days, so any time/host feature separates classes; heavily imbalanced; Zeek-flow labels, not packet labels.
-- **12 Licence:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/legalcode (shown on the Zenodo record; the Stratosphere page itself states no licence)
+- **11 Leakage risks:** One scenario == one family == nearly all one label, benign from different hardware, subnets and months; infected-host IPs reused across scenarios and families repeated across scenarios (scenario-disjoint is not family-disjoint); infected host also has benign flows in every scenario; scan floods are 72% of malicious rows; C2 and scanner IPs recur; Zeek-flow labels, not packet labels. Details `iot23-audit.md` section 8.
+- **12 Licence:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/legalcode (Zenodo record API, read 2026-12-21; the Stratosphere page states no licence). Conflict: 20 of 23 scenario READMEs say "You need authorization from the Stratosphere Lab to use these files."; ask the lab.
 - **13 Suitability for training:** Usable with scenario-level splits; benign side is thin (3 captures, 3 devices).
-- **14 Suitability for external evaluation:** Good external malware-traffic test; weak for benign realism.
-- **15 Processing our pipeline needs:** Run extractor on PCAPs; align our bidirectional flows with Zeek conn.log uid/5-tuple/start-time to inherit labels (Zeek flow timeouts differ from ours, so reconcile by tuple + time overlap); drop IPs.
+- **14 Suitability for external evaluation:** Evaluation only (ADR-010). Proposed: scenarios 20-1, 8-1, 34-1, 42-1, 1-1 plus benign Hue, Echo, Somfy as a false-positive set; report per scenario and per family.
+- **15 Processing our pipeline needs:** Extractor 0.1.1 parses all nine fetched PCAPs unchanged (libpcap, Ethernet). Label join by tuple plus time overlap matched 100% of Zeek rows in five captures and 98.3% in 1-1 (ICMP needs a port-less rule). Our flows are coarser than Zeek rows; IPv6 skipped; PCAPs over 1 GB need streaming extraction.
 - **Verified:** true (checked 2026-12-21)
 
 ## MU-IoT (Clinton and Hoque, IEEE Access 2024), Manipur University, India (not Massey)
