@@ -81,19 +81,21 @@ def bench_flowmeter(pcap, repeat):
             "packets_per_s_best": round(pk / min(times)), "extractor_version": flowmeter.__version__}
 
 
+IPS = {"temp-sensor-01": "10.10.1.11", "smart-plug-01": "10.10.1.12", "plc-01": "10.10.1.21",
+       "coap-sensor-01": "10.10.1.31", "attacker-01": "10.10.1.66"}
+
+
 def synthetic_events(n, seed=7):
     rng = random.Random(seed)
     devs = ["temp-sensor-01", "smart-plug-01", "plc-01", "coap-sensor-01", "attacker-01"]
-    ips = {"temp-sensor-01": "10.10.1.11", "smart-plug-01": "10.10.1.12", "plc-01": "10.10.1.21",
-           "coap-sensor-01": "10.10.1.31", "attacker-01": "10.10.1.66"}
     t = 1766300000.0
     for i in range(n):
         t += rng.expovariate(20.0)
         d = rng.choice(devs)
         p = rng.betavariate(5, 1) if d == "attacker-01" else rng.betavariate(1, 8)
         fam = rng.choice(["flood_tcp", "scan_port"])
-        yield {"iface_version": "0.1", "ts": t, "device_id": d, "src_ip": ips[d], "flow_ids": [i],
-               "window": {"n": 32, "stride": 8}, "model": {"name": "tcn", "version": "0.1.0", "checkpoint_sha256": "0" * 64},
+        yield {"iface_version": "0.1", "ts": t, "device_id": d, "src_ip": IPS[d], "flow_ids": [i],
+               "window": {"n": 32, "stride": 8, "start_ts": t - 16}, "model": {"name": "tcn", "version": "0.1.0", "checkpoint_sha256": "0" * 64},
                "binary": {"p_attack": round(p, 4)}, "multiclass": {fam: round(p, 4), "benign": round(1 - p, 4)},
                "anomaly": {"model": "dae", "score": round(rng.gammavariate(2, 0.7), 3), "threshold": 2.0},
                "uncertainty": {"ece_bucket": 0.9, "calibrated": True}, "latency_ms": {"features": 1.0, "inference": 4.0}}
@@ -102,7 +104,7 @@ def synthetic_events(n, seed=7):
 def bench_policy(n):
     events = list(synthetic_events(n))
     with tempfile.TemporaryDirectory() as td:
-        eng = PolicyEngine(allowlist=["plc-01"], engineering_hosts=["10.10.2.22"], log_path=str(Path(td) / "d.jsonl"))
+        eng = PolicyEngine(allowlist=["plc-01"], engineering_hosts=["10.10.2.22"], inventory=IPS, log_path=str(Path(td) / "d.jsonl"))
         lat = []
         t0 = time.perf_counter()
         actions = {}

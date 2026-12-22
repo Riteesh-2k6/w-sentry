@@ -15,3 +15,4 @@ this file is the index. Status: proposed | accepted | superseded.
 | ADR-008 | 2026-12-21 | Time-binned device-level observations are the primary temporal representation; eight-flow sequences kept as baseline | accepted |
 | ADR-009 | 2026-12-21 | Attacker-identity leakage is blocking; a shortcut audit gates every anomaly-detection claim | accepted |
 | ADR-010 | 2026-12-21 | IoT-23 is audited independently and used for external evaluation before any training | accepted |
+| ADR-011 | 2026-12-22 | Model evidence counts once per disjoint window; enforcement stays dry run | accepted |
