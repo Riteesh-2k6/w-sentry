@@ -53,6 +53,7 @@ services:
       JITTER: ${SENSOR_JITTER:-0.3}
       P_IDLE: ${SENSOR_P_IDLE:-0.02}
       P_RECONNECT: ${SENSOR_P_RECONNECT:-0.01}
+      RECONNECT_GAP_S: ${SENSOR_RECONNECT_GAP_S:-1-5}
       SEED: ${SENSOR_SEED:-1}
     depends_on: [gateway, broker]
     networks:
@@ -64,7 +65,7 @@ services:
     cap_add: [NET_ADMIN, NET_RAW]
     # PLUG_ATTACK_FAMILY (default empty = normal plug) also starts the bounded attack code under this
     # device's identity (ADR-009); attack.py is mounted read-only from the attacker directory.
-    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u smart_plug.py"]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$DISCOVERY_CIDR\" ]; then python -u discovery.py & fi; if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u smart_plug.py"]
     volumes:
       - ../attackers/attack.py:/app/attack.py:ro
     environment:
@@ -82,6 +83,11 @@ services:
       JITTER: ${PLUG_JITTER:-0.3}
       P_SELFCMD: ${PLUG_P_SELFCMD:-0.15}
       P_RECONNECT: ${PLUG_P_RECONNECT:-0.01}
+      RECONNECT_GAP_S: ${PLUG_RECONNECT_GAP_S:-1-5}
+      ATTACK_SPORTS: ${PLUG_ATTACK_SPORTS:-}
+      # Benign host discovery at start-up (devices/discovery.py, ADR-009 control); empty = off.
+      DISCOVERY_CIDR: ${PLUG_DISCOVERY_CIDR:-}
+      OWN_IP: 10.10.1.12
       SEED: ${PLUG_SEED:-2}
     depends_on: [gateway, broker]
     networks:
@@ -102,11 +108,25 @@ services:
     networks:
       iot_lan: {ipv4_address: 10.10.1.21}
 
+  # POLLER_SERVE=1 also runs a Modbus server here (a SCADA endpoint upstream, so attacker-01's benign
+  # reads cross the gateway). POLLER_ATTACK_FAMILY runs the bounded attack code under this identity.
   plc-poller-01:
     build: ../devices
     cap_add: [NET_ADMIN]
-    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && exec python -u plc_poller.py"]
+    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && if [ -n \"$$SERVE\" ]; then python -u plc_server.py & fi; if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u plc_poller.py"]
+    volumes:
+      - ../attackers/attack.py:/app/attack.py:ro
     environment:
+      SERVE: ${POLLER_SERVE:-}
+      ATTACK_FAMILY: ${POLLER_ATTACK_FAMILY:-}
+      TARGET_IP: ${POLLER_ATTACK_TARGET_IP:-10.10.1.21}
+      START_OFFSET_S: ${POLLER_ATTACK_START_OFFSET_S:-20}
+      ATTACK_DURATION_S: ${POLLER_ATTACK_DURATION_S:-20}
+      RATE_PPS: ${POLLER_ATTACK_RATE_PPS:-50}
+      SCAN_PORT_LO: ${POLLER_ATTACK_SCAN_PORT_LO:-400}
+      SCAN_PORT_HI: ${POLLER_ATTACK_SCAN_PORT_HI:-600}
+      ATTACK_SPORTS: ${POLLER_ATTACK_SPORTS:-}
+      P_RECONNECT: ${POLLER_P_RECONNECT:-0}
       DEVICE_ID: plc-poller-01
       PLC_HOST: 10.10.1.21
       MODBUS_PORT: ${MODBUS_PORT:-502}
@@ -135,8 +155,11 @@ services:
   coap-client-01:
     build: ../devices
     cap_add: [NET_ADMIN]
-    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && exec python -u coap_client.py"]
+    # COAP_CLIENT_SERVE=1 also runs a CoAP server here (cloud endpoint for attacker-01's benign GETs).
+    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && if [ -n \"$$SERVE\" ]; then python -u coap_device.py & fi; exec python -u coap_client.py"]
     environment:
+      SERVE: ${COAP_CLIENT_SERVE:-}
+      FRESH: ${COAP_CLIENT_FRESH:-}
       DEVICE_ID: coap-client-01
       COAP_HOST: 10.10.1.31
       COAP_PORT: ${COAP_PORT:-5683}
@@ -152,7 +175,9 @@ services:
   attacker-01:
     build: ../attackers
     cap_add: [NET_ADMIN, NET_RAW]
-    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u attack.py"]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$DISCOVERY_CIDR\" ]; then python -u discovery.py & fi; exec python -u attack.py"]
+    volumes:
+      - ../devices/discovery.py:/app/discovery.py:ro
     environment:
       DEVICE_ID: attacker-01
       ATTACK_FAMILY: ${ATTACK_FAMILY:-flood_tcp}
@@ -173,6 +198,11 @@ services:
       OWN_IP: 10.10.1.66
       ATTACK_BENIGN_PHASE: ${ATTACK_BENIGN_PHASE:-0}
       BENIGN_AFTER_S: ${ATTACK_BENIGN_AFTER_S:-20}
+      BENIGN_MIX: ${ATTACK_BENIGN_MIX:-0}
+      BENIGN_PERIOD_S: ${ATTACK_BENIGN_PERIOD_S:-2.0}
+      ATTACK_SPORTS: ${ATTACK_SPORTS:-}
+      ICMP_RANDOM_ID: ${ATTACK_ICMP_RANDOM_ID:-0}
+      DISCOVERY_CIDR: ${ATTACK_DISCOVERY_CIDR:-}
     depends_on: [gateway, broker]
     networks:
       iot_lan: {ipv4_address: 10.10.1.66}

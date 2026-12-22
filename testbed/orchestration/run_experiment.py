@@ -87,6 +87,7 @@ def resolve_label_windows(scenario, logs_dir, capture_start):
             end_ts = capture_start + w["end_offset_s"]
             source = "declared_offsets_from_first_packet"
         out.append({"label": w["label"], "attacker_ip": w["attacker_ip"], "target_ip": w["target_ip"],
+                    **({"attacker_port_range": w["attacker_port_range"]} if "attacker_port_range" in w else {}),
                     "start_ts": round(start_ts, 6), "end_ts": round(end_ts, 6), "source": source,
                     "declared_offset_s": [w["start_offset_s"], w["end_offset_s"]],
                     "offset_reference": "attacker container start, not capture start"})

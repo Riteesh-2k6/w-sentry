@@ -7,7 +7,10 @@ and target_ip (either direction) AND its [start_ts, end_ts] overlaps the window'
 [start, end] (closed intervals: a flow that starts before the window and ends inside it,
 or starts inside and ends after it, is attack, because it carried attack packets). Every
 other flow gets label_default. label is binary (benign | attack); attack_family is the
-window label (flood_tcp, scan_port, ...) or none. device_id is the inventory device whose
+window label (flood_tcp, scan_port, ...) or none. A window may also carry attacker_port_range
+[lo, hi] (the source ports the attack tool was confined to); then a flow whose attacker-side port is
+outside it stays default, so a device that floods a host it also has a benign session with does not
+get that session labelled attack. device_id is the inventory device whose
 ip equals ip_a (the forward source, i.e. the initiator); unknown IPs get `unknown`.
 
 Window source: label_windows offsets are relative to capture start (first flow start_ts).
@@ -52,12 +55,16 @@ def log_window(exp_id, attacker_device, root=ROOT):
     return (begin, end) if begin is not None and end is not None else None
 
 
+def ports(w):
+    return {"attacker_port_range": w["attacker_port_range"]} if w.get("attacker_port_range") else {}
+
+
 def resolve_windows(manifest, capture_start, source="auto", root=ROOT):
     ip2dev = {d["ip"]: d["device_id"] for d in manifest["devices"]}
     out = []
     for w in manifest.get("label_windows", []):
         if "start_ts" in w and "end_ts" in w:  # orchestrator already resolved it (absolute, from the attacker log)
-            out.append({**{k: w[k] for k in ("label", "attacker_ip", "target_ip", "start_ts", "end_ts")},
+            out.append({**{k: w[k] for k in ("label", "attacker_ip", "target_ip", "start_ts", "end_ts")}, **ports(w),
                         "source": "manifest:" + w.get("source", "absolute"),
                         "declared_offset_s": w.get("declared_offset_s"), "flows": 0})
             continue
@@ -69,7 +76,7 @@ def resolve_windows(manifest, capture_start, source="auto", root=ROOT):
                 start, end, used = lw[0], lw[1], "attacker_log"
             elif source == "log":
                 raise SystemExit(f"no attacker log window for {manifest['exp_id']}")
-        out.append({"label": w["label"], "attacker_ip": w["attacker_ip"], "target_ip": w["target_ip"],
+        out.append({"label": w["label"], "attacker_ip": w["attacker_ip"], "target_ip": w["target_ip"], **ports(w),
                     "start_ts": round(start, 6), "end_ts": round(end, 6), "source": used,
                     "declared_offset_s": [w["start_offset_s"], w["end_offset_s"]], "flows": 0})
     return out
@@ -85,11 +92,19 @@ def pair_matches(ends, w):
     return any(ip_address(o) in ip_network(c.strip(), strict=False) for o in other for c in w["target_ip"].split(","))
 
 
+def port_matches(row, w):
+    """Attacker-side port inside the window's attacker_port_range; True when the window has none."""
+    if not w.get("attacker_port_range"):
+        return True
+    lo, hi = w["attacker_port_range"]
+    return lo <= int(row["port_a"] if row["ip_a"] == w["attacker_ip"] else row["port_b"]) <= hi
+
+
 def label_flow(row, windows, default):
     ends = {row["ip_a"], row["ip_b"]}
     s, e = float(row["start_ts"]), float(row["end_ts"])
     for w in windows:
-        if pair_matches(ends, w) and s <= w["end_ts"] and e >= w["start_ts"]:
+        if pair_matches(ends, w) and port_matches(row, w) and s <= w["end_ts"] and e >= w["start_ts"]:
             w["flows"] += 1
             return "attack", w["label"]
     return default, "none"

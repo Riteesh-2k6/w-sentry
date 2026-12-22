@@ -31,6 +31,7 @@ PERIOD = float(os.environ.get("PERIOD_S", "3.0"))        # base state-report per
 JITTER = float(os.environ.get("JITTER", "0.3"))          # fraction of PERIOD
 P_SELFCMD = float(os.environ.get("P_SELFCMD", "0.15"))   # chance per report to issue a command
 P_RECONNECT = float(os.environ.get("P_RECONNECT", "0.01"))
+GAP_LO, GAP_HI = (float(x) for x in os.environ.get("RECONNECT_GAP_S", "1-5").split("-"))  # P_RECONNECT=1 and a short gap = one session per report
 DURATION = float(os.environ.get("DURATION_S", "0"))      # 0 = run until stopped
 SEED = int(os.environ.get("SEED", "1"))
 
@@ -89,7 +90,7 @@ def main():
         if rng.random() < P_RECONNECT:
             log("reconnect_begin")
             client.loop_stop(); client.disconnect()
-            time.sleep(rng.uniform(1, 5))
+            time.sleep(rng.uniform(GAP_LO, GAP_HI))
             client = connect()
             log("reconnect_end")
         time.sleep(max(0.05, rng.gauss(PERIOD, PERIOD * JITTER)))

@@ -27,7 +27,7 @@ from sklearn.preprocessing import StandardScaler
 from .config import REPO_ROOT
 
 sys.path.insert(0, str(REPO_ROOT / "feature-extractor/python"))
-from label_join import pair_matches  # noqa: E402
+from label_join import pair_matches, port_matches  # noqa: E402
 
 SCHEMA = json.loads((REPO_ROOT / "feature-extractor/schema/flow_schema_v0.1.0.json").read_text())
 FEATURES = [f["name"] for f in SCHEMA["fields"] if f["role"] == "feature"]
@@ -53,7 +53,8 @@ def attack_windows(manifest, root=REPO_ROOT, first_ts=None, slack_s=3.0):
                 kind, edge = ev["event"].rsplit("_", 1)
                 events.setdefault(kind, {})[edge] = ev["ts"]
     for w in manifest.get("label_windows", []):
-        rec = {"label": w["label"], "attacker_ip": w["attacker_ip"], "target_ip": w["target_ip"]}
+        rec = {"label": w["label"], "attacker_ip": w["attacker_ip"], "target_ip": w["target_ip"],
+               "attacker_port_range": w.get("attacker_port_range")}
         if "start_ts" in w and "end_ts" in w:  # orchestrator-resolved absolute window (manifest is canonical)
             rec.update(t_begin=w["start_ts"], t_end=w["end_ts"], source="manifest:" + w.get("source", "absolute"))
             out.append(rec)
@@ -92,6 +93,8 @@ def load_flows(exp_id, root=REPO_ROOT, lan_prefix="10.10.1.", slack_s=3.0):
     for w in attack_windows(m, root, first_ts=float(df.start_ts.min()), slack_s=slack_s):
         # label_join's rule: pair match (target_ip may be comma-separated CIDRs, scan_host) and the flow overlaps the window
         pair = np.array([pair_matches({a, b}, w) for a, b in zip(df.ip_a, df.ip_b)], bool)
+        if w["attacker_port_range"]:
+            pair &= np.array([port_matches(r, w) for r in df[["ip_a", "port_a", "port_b"]].to_dict("records")], bool)
         hit = (df.start_ts <= w["t_end"]) & (df.end_ts >= w["t_begin"]) & pair
         df.loc[hit, "label"] = w["label"]
     return df.sort_values(["device_id", "start_ts", "flow_id"]).reset_index(drop=True)

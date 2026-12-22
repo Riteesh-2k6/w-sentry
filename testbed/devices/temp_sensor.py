@@ -27,6 +27,7 @@ JITTER = float(os.environ.get("JITTER", "0.3"))          # fraction of PERIOD
 P_IDLE = float(os.environ.get("P_IDLE", "0.02"))         # chance per report of an idle stretch
 IDLE_S = float(os.environ.get("IDLE_S", "15"))           # idle stretch length
 P_RECONNECT = float(os.environ.get("P_RECONNECT", "0.01"))
+GAP_LO, GAP_HI = (float(x) for x in os.environ.get("RECONNECT_GAP_S", "1-5").split("-"))  # P_RECONNECT=1 and a short gap = one session per report
 DURATION = float(os.environ.get("DURATION_S", "0"))      # 0 = run until stopped
 SEED = int(os.environ.get("SEED", "1"))
 
@@ -68,7 +69,7 @@ def main():
         if r < P_RECONNECT:
             log("reconnect_begin")
             client.loop_stop(); client.disconnect()
-            time.sleep(rng.uniform(1, 5))
+            time.sleep(rng.uniform(GAP_LO, GAP_HI))
             client = connect()
             log("reconnect_end")
         elif r < P_RECONNECT + P_IDLE:
