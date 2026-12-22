@@ -143,6 +143,8 @@ def main():
     env = {**os.environ, "EXP_ID": exp_id, **scenario.get("env", {})}
     if scenario.get("compose_override"):
         FILES.append(OVERRIDE)
+    if os.environ.get("IOTV2_COMPOSE_EXTRA"):  # one-off control runs only (flood_repeats.py)
+        FILES.append(Path(os.environ["IOTV2_COMPOSE_EXTRA"]))
     # compose service -> device_id (the log's file name); they differ only for a renamed attacker identity
     names = {"gateway": "gateway", "broker": "broker", **{d.get("service", d["device_id"]): d["device_id"]
              for d in scenario["devices"] if d["role"] not in ("gateway", "mqtt_broker")}}
