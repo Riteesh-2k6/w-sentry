@@ -243,12 +243,13 @@ Repeat, eight-class (registered) & $0.934 \pm 0.010$ & $0.003 \pm 0.001$ & 0.80,
 \claim{RESULT, exploratory, registry row E-M3-CMP-1} Earlier tables of this project used different test samples per model type and cannot be ranked against each other. Here every model gives one decision for the same unit, a device in a 2~s interval. The captures are those of seed~17, which had already been scored once, so nothing in Table~\ref{tab:cmp} is a confirmatory test.
 
 \begin{table}[t]
-\caption{Seed-17 comparison on the 2620 units (54 attack) for which all seven registered models give an output. Means over three training seeds. Logistic regression was added later on the same units. RF: Random Forest; LGBM: LightGBM; LR: logistic regression.}
+\caption{Seed-17 comparison on the 2620 units (54 attack) for which all seven registered models give an output. F1 is macro-F1, FPR the false-positive rate; means over three training seeds. Logistic regression was added later on the same units. RF: Random Forest; LGBM: LightGBM; LR: logistic regression.}
 \label{tab:cmp}
 \centering\footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llll@{}}
 \hline
-Model & Macro-F1, binary & Macro-F1, 8-class & Benign FPR \\
+Model & F1, binary & F1, 8-class & Benign FPR \\
 \hline
 TCN, 2~s bins & 0.970 & 0.950 & 0.0023 \\
 TCN, 1~s bins & 0.964 & 0.889 & 0.0018 \\
@@ -272,16 +273,17 @@ Given the TCN's own windows, Random Forest is ahead in the binary task in all th
 \caption{Share of 2~s units of an attack family that are detected when the family is absent from training and validation. Binary task, mean over three training seeds. The last column takes the best of nine models separately for each row; no single model reaches it.}
 \label{tab:heldout}
 \centering\footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrr@{}}
 \hline
-Held-out family & Units & TCN, 2~s & RF, 2~s & Best of nine \\
+Held-out family & Units & TCN 2~s & RF 2~s & Best \\
 \hline
 SYN flood & 42 & 0.80 & 0.79 & 1.00 \\
 Port scan & 10 & 0.43 & 0.90 & 1.00 \\
 Host scan & 64 & 0.06 & 0.16 & 0.47 \\
 UDP flood & 44 & 0.00 & 0.39 & 0.39 \\
 ICMP flood & 12 & 0.00 & 0.08 & 0.08 \\
-MQTT authentication abuse & 44 & 0.00 & 0.00 & 0.00 \\
+MQTT auth.\ abuse & 44 & 0.00 & 0.00 & 0.00 \\
 MQTT topic abuse & 44 & 0.00 & 0.00 & 0.00 \\
 \hline
 \end{tabular}
