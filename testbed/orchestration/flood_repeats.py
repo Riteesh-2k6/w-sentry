@@ -3,7 +3,9 @@
     python testbed/orchestration/flood_repeats.py     # on the Windows host; one WSL session per run, resumable
 
 UDP and ICMP floods at the seed-17 requested rates (100 and 50 packets/s), seed-17 scenarios with 15 s benign
-phases, three repeats each, old and new interleaved. For every run it counts the flood packets at each stage:
+phases, three repeats each, old and new interleaved (arm same_request). Second arm, same_rate: the old sender at its
+old request against the new one at 25 and 22 packets/s, so both reach about the same rate, three more repeats each,
+interleaved. For every run it counts the flood packets at each stage:
 requested, sent (attacker log), captured at the gateway, in the extracted flows, in the 2 s bins. These runs
 are controls, not part of the independent campaign.
 """
@@ -28,6 +30,7 @@ from report_attack_run import wire_packets  # noqa: E402
 OUT = ROOT / "experiments" / "results" / "E-WS1-flood-repeats"
 SHARED = Path(r"C:/Users/Riteesh/Programming/iot-edge-firewall-v2/dataset")
 PRE, POST = 15, 15
+EQUAL_RATE = {"udp": "25", "icmp": "22"}
 FAMILIES = {"udp": ("attack_flood_udp_v3", 17, 20, 60), "icmp": ("attack_flood_icmp_v3", 1, 10, 50)}  # scenario, proto, window s, capture s
 
 
@@ -52,29 +55,32 @@ def prepare():
         sc["env"].update(ATTACK_START_OFFSET_S=str(PRE), ATTACK_BENIGN_AFTER_S=str(POST))
         sc["label_windows"][0].update(start_offset_s=PRE, end_offset_s=PRE + window)
         sc.update(scenario_id=f"rep_flood_{fam}", description=f"Flood-sender control run (not a campaign capture): {name} seed 17 with {PRE} s benign phases.")
-        (ROOT / "testbed/scenarios" / f"rep_flood_{fam}.json").write_bytes((json.dumps(sc, indent=2) + "\n").encode())
+        sc["flood_repeat"] = True  # keeps these out of the campaign
+        for sid, rate in ((f"rep_flood_{fam}", sc["env"]["ATTACK_RATE_PPS"]), (f"rep_flood_{fam}_eq", EQUAL_RATE[fam])):
+            one = {**sc, "scenario_id": sid, "env": {**sc["env"], "ATTACK_RATE_PPS": rate}}
+            (ROOT / "testbed/scenarios" / f"{sid}.json").write_bytes((json.dumps(one, indent=2) + "\n").encode())
     return override
 
 
-def record(fam, sender, override):
+def record(fam, sender, override, sid):
     dur = FAMILIES[fam][3]
     commit = git("rev-parse", "HEAD").decode().strip()
     if git("status", "--porcelain", "--", "testbed/attackers", "testbed/network", "testbed/orchestration", "testbed/devices").strip():
         commit += "+dirty"
-    before = set((ROOT / "dataset/manifests").glob(f"*_rep_flood_{fam}.json"))
+    before = set((ROOT / "dataset/manifests").glob(f"*_{sid}.json"))
     extra = f"export IOTV2_COMPOSE_EXTRA={wsl_path(override)}" if sender == "old" else ""
     script = f"""cd {wsl_path(ROOT)}
 sysctl -w net.bridge.bridge-nf-call-iptables=0 >/dev/null
 docker compose -f testbed/network/docker-compose.yml down -v --remove-orphans >/dev/null 2>&1
 export IOTV2_GIT_COMMIT={commit}
 {extra}
-python3 testbed/orchestration/run_experiment.py --scenario rep_flood_{fam} --duration {dur} > /tmp/rep.log 2>&1 < /dev/null
+python3 testbed/orchestration/run_experiment.py --scenario {sid} --duration {dur} > /tmp/rep.log 2>&1 < /dev/null
 rc=$?
 [ $rc -ne 0 ] && tail -20 /tmp/rep.log
 exit $rc
 """
     r = subprocess.run(["wsl", "-d", "Ubuntu", "-u", "root", "--", "bash", "-s"], input=script.encode(), capture_output=True, timeout=600)
-    new = sorted(set((ROOT / "dataset/manifests").glob(f"*_rep_flood_{fam}.json")) - before)
+    new = sorted(set((ROOT / "dataset/manifests").glob(f"*_{sid}.json")) - before)
     if r.returncode or not new:
         raise SystemExit(f"run failed: {r.stdout.decode(errors='replace')[-2000:]}")
     return new[-1]
@@ -110,6 +116,7 @@ def stages(manifest_path, fam):
     rows, _ = timebins.exp_bins(exp, 2.0)
 
     ts = [p[0] for p in flood]
+    gaps = [b - a for a, b in zip(ts, ts[1:])]
     requested = round(begin["rate_pps"] * begin["duration_s"])
     achieved = end.get("achieved_pps", end["sent"] / (end["ts"] - begin["ts"]))
     shutil.copytree(raw, SHARED / "raw" / exp, dirs_exist_ok=True)
@@ -121,7 +128,8 @@ def stages(manifest_path, fam):
             "attack_pkts_all_flows": sum(int(r["fwd_pkts"]) + int(r["bwd_pkts"]) for r in flows if r["label"] == "attack"),
             "kernel_drops": int(re.search(r"(\d+) packets dropped by kernel", gw).group(1)),
             "achieved_pps": round(achieved, 2), "window_s": round(end["ts"] - begin["ts"], 3),
-            "median_gap_ms": round(1000 * statistics.median(b - a for a, b in zip(ts, ts[1:])), 2),
+            "median_gap_ms": round(1000 * statistics.median(gaps), 2),
+            "gap_cv": round(statistics.pstdev(gaps) / statistics.mean(gaps), 3),
             "pcap_sha256": man["pcap"]["sha256"], "git": man["git"]["commit"], "label_flows": labels["counts"]["label"]}
 
 
@@ -129,12 +137,14 @@ if __name__ == "__main__":
     override = prepare()
     out = OUT / "repeats.json"
     res = json.loads(out.read_text()) if out.exists() else []
-    for rep in (1, 2, 3):
-        for fam in FAMILIES:
-            for sender in ("old", "new"):
-                if any((r["family"], r["sender"], r["repeat"]) == (fam, sender, rep) for r in res):
-                    continue
-                row = {"family": fam, "sender": sender, "repeat": rep, **stages(record(fam, sender, override), fam)}
-                res.append(row)
-                out.write_text(json.dumps(res, indent=1) + "\n")
-                print(json.dumps(row), flush=True)
+    for arm in ("same_request", "same_rate"):
+        for rep in (1, 2, 3):
+            for fam in FAMILIES:
+                for sender in ("old", "new"):
+                    if any((r["arm"], r["family"], r["sender"], r["repeat"]) == (arm, fam, sender, rep) for r in res):
+                        continue
+                    sid = f"rep_flood_{fam}_eq" if (arm, sender) == ("same_rate", "new") else f"rep_flood_{fam}"
+                    row = {"arm": arm, "family": fam, "sender": sender, "repeat": rep, **stages(record(fam, sender, override, sid), fam)}
+                    res.append(row)
+                    out.write_text(json.dumps(res, indent=1) + "\n")
+                    print(json.dumps(row), flush=True)
