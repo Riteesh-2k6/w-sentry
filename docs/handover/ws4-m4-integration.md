@@ -1,0 +1,130 @@
+# Hand-over: TCN inference to policy engine (`v2-ws4-m4-integration`)
+
+Date: 2026-12-22. Owner: Member 4. Registry: E-M4-1..4. Decision: ADR-011. Record formats: `gateway/INTERFACES.md`.
+
+**State.** Recorded captures run through bins, TCN, policy and nftables text in dry run. Nothing here can change a real firewall.
+Only attacking devices were restricted in 32 captures, and only during their attack. The policy is slow: model evidence needs about 17 s to rate limit, so attacks of 10 s only raise an alert.
+
+## Run
+
+```
+OMP_NUM_THREADS=1 <venv>/Scripts/python.exe -m pytest gateway/tests
+OMP_NUM_THREADS=1 <venv>/Scripts/python.exe gateway/monitoring/replay_captures.py --jobs 4     # about 90 s, writes E-M4-1..3
+```
+
+The replay needs the PCAPs, `flows_labelled.csv` and the checkpoints of E-M3-TCN-2 and E-M3-TCN-8 in this checkout (all git-ignored). It checks their hashes
+and refuses captures after 2026-12-22T12:40Z. It also checks that the stream gives the scores of the batch evaluation, that the saved
+confusion counts come out again, and that every decision log replays without a difference.
+
+## Dry-run results (exploratory; captures already scored; simulated clock)
+
+Seed 17, 8 captures, 7 attacks, E-M3-TCN-8, training seeds 0 / 1 / 2:
+
+| | Binary head | Multi-class head |
+|---|---|---|
+| Attacks with an alert | 7 / 7 / 7 | 7 / 7 / 7 |
+| Attacks rate limited | 3 / 4 / 4 | 3 / 3 / 3 |
+| Attacks isolated | 0 / 0 / 0 | 0 / 0 / 0 |
+| Decisions: allow | 5457 / 5450 / 5449 | 5448 / 5448 / 5450 |
+| Decisions: log only | 47 / 50 / 51 | 57 / 55 / 55 |
+| Decisions: rate limit (mostly repeats) | 15 / 19 / 19 | 14 / 16 / 14 |
+| Abstentions, all for an empty last bin | 2376 | 2376 |
+| Hits on other devices, of 4922 benign bins | 0 / 1 / 1 | 1 / 1 / 1 |
+| Alerts in benign bins of the attacking device, of 533 | 0 / 1 / 0 | 3 / 2 / 4 |
+| Restrictions started by a benign bin | 0 / 0 / 0 | 0 / 0 / 0 |
+| Benign seconds of the attacking device under a rate limit | 152 / 206 / 206 | 152 / 152 / 152 |
+
+Seconds from attack start to each level (one value where all runs agree):
+
+| Attack (length) | Observe | Alert | Rate limit |
+|---|---|---|---|
+| flood_tcp (10 s) | 0.6 | 4.6 | not reached |
+| flood_icmp (10 s) | 0.7 | 4.7 | not reached |
+| scan_port (5 s) | 1.9 | 5.9 | not reached |
+| flood_udp (20 s) | 1.2 | 5.2 | 17.2 |
+| mqtt_auth_abuse (20 s) | 1.4 | 5.4 | 17.4 |
+| scan_host (30 s) | 1.1 | 5.1 | 17.1 |
+| mqtt_topic_abuse (20 s), binary | 7.9 / 1.9 / 1.9 | 11.9 / 5.9 / 5.9 | not reached / 17.9 / 17.9 |
+| mqtt_topic_abuse (20 s), multi-class | 1.9 / 3.9 / 3.9 | 5.9 / 7.9 / 7.9 | not reached (can only alert) |
+
+Times are bin ends, without inference or firewall delay. Train and validation captures are in `E-M4-1/summary.json` and are not test evidence.
+
+**Device absent from training** (E-M4-2, 23 captures, plug unseen). With the unknown-device rule the plug is never restricted; its 3 attacks go unnoticed too.
+With the rule removed, the binary model restricts the benign plug 40 / 40 / 40 times, half of them isolations, for 2890 / 2842 / 2870 of 3438 s. The multi-class model does it 6 / 0 / 1 times,
+because it calls most of these bins mqtt_topic_abuse, which can only alert. The disjoint-window rule does not help here: the false positives do not stop.
+
+**Sensitivity** (E-M4-3, seed 17, binary, p >= 0.85; not used to choose anything):
+
+| What counts as new evidence | Limit / isolate after | Attacks limited | Attacks isolated | Benign seconds of the attacking device restricted |
+|---|---|---|---|---|
+| every bin (engine 0.1.0) | 3 / 6 | 7 / 7 / 7 | 6 / 6 / 6 | 596 / 596 / 596 |
+| every 8 s | 2 / 4 | 6 / 6 / 6 | 1 / 1 / 1 | 344 / 338 / 338 |
+| disjoint, 16 s (default) | 2 / 4 | 3 / 4 / 4 | 0 / 0 / 0 | 152 / 206 / 206 |
+| disjoint, 16 s | 3 / 6 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Thresholds 0.5 and 0.95 change little. At 0.5 a few settings start a restriction in a benign bin of the attacking device. No setting restricted another device.
+The file also tests each safeguard alone (`safeguard: ...`). With none of them, one wrong restriction appears in all 32 captures and six models (port scan capture
+042651Z, multi-class seed 0), and each safeguard alone prevents it. So these captures show the price of the disjoint rule and very little of its benefit.
+They are easy: known devices, known network.
+
+## What the old engine got wrong
+
+| Found in 0.1.0 | Now |
+|---|---|
+| Overlapping windows counted as separate evidence; restriction after 3 bins | disjoint windows only |
+| Every hit renewed the restriction, so constant positives never let it expire | fixed length, evidence starts from zero afterwards |
+| The same nftables command again for every hit | `enforce` only on a change; delete and add in one transaction |
+| A restart lost all state, repeated decision ids and appended without a header | state rebuilt from the log; torn last line dropped |
+| No rollback | operator command, all sets cleared, one hour hold |
+| Gateway not protected unless listed; the renderer's command line ignored the allowlist | gateway always; roles gateway, mqtt_broker, management from the manifest |
+| No cap on restricted devices | 2 |
+| A clock set back held a restriction for the length of the step | engine time never runs backwards; evidence is dropped on a jump |
+| NaN read as benign, 1.7 or infinity as a hit, wrong types crashed | refused, logged as `R-MALFORMED`, no state change |
+| A harmless protocol fact erased model evidence | leaves it alone |
+| The unvalidated anomaly model could restrict | alert only |
+| Log buffered, so a crash lost entries | flushed before the decision is returned |
+| Running the setup script twice doubled the rules | chain flushed first |
+
+A policy test also called `nft` through WSL on its own. It now does so only with `IOTV2_NFT_WSL=1`.
+
+## Failure modes
+
+| Failure | Behaviour |
+|---|---|
+| Wrong checkpoint, feature order, scaler, window or schema version | the adapter does not start (`CheckpointMismatch`) |
+| Unknown device, empty last bin, malformed or missing bin | abstention, logged; neither adds nor removes evidence |
+| Log cannot be written | exception, no decision, no enforcement; the network stays open |
+| Restart | restrictions and holds come back; after more than 60 s without records evidence is dropped |
+| Firewall table lost (reboot) while a restriction is live | the engine thinks it is active and does not issue it again until it expires |
+| Forward clock jump | restrictions and holds end early in the engine; the kernel keeps its own timeout |
+| More than 2 devices look hostile | alert with severity high (`R-CAP`), an operator has to decide |
+
+## Where a benign device can still be restricted
+
+1. **A known device that changes** (firmware, role, another network). The adapter knows devices by name only. Lasting false positives give a rate limit after 16 s, isolation after
+   48 s, and the same again after each expiry until an operator rolls back. E-M4-2 with the rule removed is this case.
+2. **After its own attack.** A compromised device stays limited for the rest of the 60 s, about 50 s of normal traffic per attack here.
+3. **Forged source address.** Decisions act on the IP. An attacker using a victim's address can get the victim restricted, and can use up the cap.
+4. **Deterministic rules with a wrong list**, for example an engineering host missing from `--engineering`.
+5. **Shared rate limit.** `limit rate over 10/second` is one bucket for the whole `limited` set, so a benign device in it competes with the attacker. A limit per address is
+   needed before live use. Not changed, because it could not be tested without nft.
+
+The `forward` hook sees only routed traffic: devices on the same LAN still reach each other, and traffic to the gateway itself is not filtered.
+
+## Operator procedure
+
+1. See what is restricted: `PolicyEngine.resume(LOG).restricted()`, or the last lines of the log with `"enforce": true`. Rules `R-CAP` and `R-ABSTAIN` with `unknown_device` need a person.
+2. Roll back. With a running engine, send the OperatorCommand on its input. With a stopped one:
+   `echo '{"ts": <now>, "device_id": "plc-01", "operator": {"command": "rollback", "by": "<name>", "reason": "<why>"}}' | python gateway/policy/engine.py - --log LOG --resume`.
+   Never let two engines write one log.
+3. `python gateway/enforcement/nft_dryrun.py LOG` prints the commands for the whole log; the rollback is the last eight lines. In dry run nobody applies them.
+4. The hold ends after one hour. If the alerts are still false, put the device on the allowlist and start a new log: a changed configuration is refused on an old one.
+
+## Open
+
+- `sh gateway/enforcement/check_nft.sh` on Linux, for the coordinator. Generated text is checked only by pattern so far; repeated add and delete in one transaction and the flushed chain are unproven on a kernel.
+- Producers for protocol facts (MQTT CONNECT rate, Modbus writes, ARP). Without them the fast deterministic rules never fire on recorded traffic.
+- Live capture to time bins. `timebins.py` reads a finished capture; the adapter already takes one bin at a time.
+- B001 measured engine 0.1.0. Engine 0.2.0 flushes every line; measure again with the latency benchmarks.
+- The adapter imports pandas and scikit-learn through `models/common/data.py`. Too heavy for the board; split `bin_windows` out before deployment.
+- The policy on the independent captures, after their registered test is scored.

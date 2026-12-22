@@ -1,4 +1,4 @@
-# Gateway interfaces (v0, 2026-12-21)
+# Gateway interfaces (0.2, 2026-12-22; 0.1 of 2026-12-21 is still accepted)
 
 Five layers; each talks to the next only through these JSON records, so each is
 testable alone (ADR-005). Field names are frozen per `iface_version`.
@@ -21,13 +21,28 @@ chronological stream).
 ```
 The model emits evidence only. No field names an action.
 
+0.2 only adds fields. `gateway/inference/tcn_adapter.py` writes them:
+```json
+{"iface_version": "0.2", "ts": 1797939022.0, "device_id": "plc-01", "flow_ids": [],
+ "window": {"n": 8, "stride": 1, "unit": "bins", "bin_s": 2.0, "start_ts": 1797939006.0, "end_ts": 1797939022.0,
+            "bins_seen": 8, "active_bins": 6},
+ "model": {"name": "tcn", "version": "E-M3-TCN-8", "id": "E-M3-TCN-8/h1a_multiclass_s0", "checkpoint_sha256": "...",
+           "schema_version": "timebin 0.1.0", "task": "multiclass"},
+ "uncertainty": {"calibrated": false},
+ "binary": {"p_attack": 0.91}, "multiclass": {"benign": 0.09, "flood_tcp": 0.88}}
+```
+`ts` is the end of the last bin. When the model abstains, `binary` and `multiclass` are absent and `"abstain": {"reason", "detail"}` is there. Reasons:
+`unknown_device`, `no_active_bin_at_end`, `malformed_input`, `bin_gap`, `non_finite_output`. A 0.1 consumer reads such an event as no evidence.
+An event without `window.start_ts` is taken to cover 16 s.
+
 ## L4 -> L5: PolicyDecision
 ```json
 {"iface_version": "0.1", "ts": 1766300001.0, "device_id": "temp-sensor-01", "src_ip": "10.10.1.11",
  "action": "rate_limit | block_temp | isolate_device | log_only | allow",
  "duration_s": 60, "severity": "low | medium | high",
- "reason": "3 consecutive flood_tcp events p>0.85 within 10 s; device not on allowlist",
- "evidence": ["<DetectionEvent ids>"], "rule": "R-FLOOD-3IN10", "deterministic_only": false}
+ "reason": "9 consecutive flood_tcp event(s) with p_attack>=0.85; 2 disjoint window(s); device not on allowlist",
+ "evidence": ["<DetectionEvent ids>"], "rule": "R-EVID-LIMIT", "deterministic_only": false,
+ "enforce": true, "release": true}
 ```
 Actions come from a fixed menu; the enforcement layer refuses anything else. Every
 decision is appended to `gateway/monitoring/decisions.jsonl` with its evidence, so the
@@ -36,6 +51,9 @@ policy engine can be replayed from a log without a model. The engine adds `decis
 first line is a header with the engine configuration; every later line is
 `{"decision": PolicyDecision, "record": <the input record>}`. One decision is emitted per
 input record, `allow` (rule `R-NONE`) when nothing fired, so the log is a complete trace.
+`enforce` (0.2) is true when the firewall state changes; a repeat of a live restriction has `enforce: false` and the seconds left in `duration_s`.
+`release` (0.2) is present only on an operator rollback. A record is written and flushed before its decision is returned.
+Opening an existing log rebuilds the state from it; another engine version or configuration is refused.
 Implementation: `gateway/policy/engine.py`; replay: `gateway/monitoring/replay.py`.
 
 ## L2/L3 -> L4: ProtocolObservation (deterministic rules input)
@@ -44,17 +62,23 @@ the usual `ts`, `device_id`, `src_ip` carries one of: `{"mqtt_connect_rate": 25.
 (CONNECTs per second from one source), `{"modbus_write": {"function": 6}}`,
 `{"arp_reply": {"claimed_ip": "10.10.1.254", "src_mac": "..."}}`.
 
+## Operator -> L4: OperatorCommand (0.2)
+`{"ts": ..., "device_id": "plc-01", "operator": {"command": "rollback", "by": "<name>", "reason": "..."}}`. Rollback is the only command.
+
 ## L5: Enforcement
 nftables table `inet iotv2` with one set per action (`logged`, `limited`, `blocked`,
 `isolated`, all `flags timeout`) and a `forward` chain that matches them; a decision is
 a set element whose timeout equals `duration_s`, so recovery is done by the kernel.
-`gateway/enforcement/nft_dryrun.py` renders these commands and executes nothing (the
-board is not on hand; the script is checked with `nft -c`). Allowlisted devices and the gateway's own management traffic are never
+`gateway/enforcement/nft_dryrun.py` renders these commands and executes nothing (ADR-011; `gateway/enforcement/check_nft.sh`
+loads them in a throwaway network namespace). Allowlisted devices and the gateway's own management traffic are never
 blocked. Enforcement writes `EnforcementResult` (`decision_id`, `applied`, `rule_handle`,
 `error`) back to monitoring.
 
 ## Deterministic rules (L4, always on)
 Hard protocol violations (Modbus write from a non-engineering host; MQTT CONNECT storm
 over N per second from one source; ARP reply claiming the gateway's IP from a non-gateway
-MAC) act without model evidence. Model evidence raises or lowers severity and duration;
-a single event never produces `block_temp` or `isolate_device`.
+MAC) act without model evidence. Model evidence can double their duration;
+a single event never produces `rate_limit`, `block_temp` or `isolate_device`. The evidence ladder is in ADR-011.
+
+Order when rules conflict: allowlist, then the stronger of the live restriction and the new action, then the cap on restricted devices.
+The operator hold and the inventory check apply to model evidence only.
