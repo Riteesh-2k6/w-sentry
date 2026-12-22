@@ -530,6 +530,7 @@ def test_no_restriction_without_an_audit_line(room, tmp_path, capsys):
     assert d["rule"] == "R-LOG-FAILED" and d["action"] == "allow" and not d["enforce"] and "rate_limit by R-EVID-LIMIT was not taken" in d["reason"] and d["severity"] == "high"
     assert "AUDIT LOG NOT WRITTEN" in capsys.readouterr().err and nft_dryrun.apply(d)["commands"] == []
     assert (e.n, e.now, e.wall, e.restricted(), e.devices["plc-01"].units) == before
+    assert e.handle("junk")["rule"] == "R-LOG-FAILED" and not e.rejected   # an unlogged rejection is not counted, so a restart agrees
     e.log = real                                                     # space again: half a line is removed, ids stay in order
     d = e.handle(ev("plc-01", 16))
     assert d["action"] == "rate_limit" and d["enforce"] and d["decision_id"] == "d00000009"
