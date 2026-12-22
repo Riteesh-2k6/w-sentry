@@ -7,7 +7,7 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 | Milestone | Status | Notes |
 |---|---|---|
 | M1 Foundation | mostly done (2026-12-21) | repo, workstreams, ADRs, vertical slice ran end to end (E000), paper skeleton, literature matrix, dataset audit. Open: feature schema review by Member 2, remote repo |
-| M2 Data and model prototypes | not started | |
+| M2 Data and model prototypes | dataset milestone met 2026-12-22 (B004); model prototypes run end to end on all representations but no accepted result yet | 62 captures, 7 families, identity-controlled splits, both extractors byte-identical |
 | M3 Scientific evaluation | not started | |
 | M4 System integration | not started | |
 | M5 Final research and validation | not started | |
@@ -102,6 +102,8 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 | Broker + ports | `v2-ws1-port-variation` | E-BV-1..4 broker validation, E-PORT-1..3 port pilot (at ceiling) | merged (PR 13) |
 
 ## Phase 3: identity-clean data
+
+Milestone met 2026-12-22 (registry B004, PR 16 merged): all seven implemented families under identity controls; next is M3 on the phase3b splits (time-bin TCN first, then baselines, three seeds, per-class and macro-F1), with the DAE still NOT VALIDATED.
 
 Milestone check B003 (2026-12-22): PRs 14 and 15 merged; both extractors byte-identical on all 50 captures; phase-3 identity splits pass. The phase-3 versions of flood_udp, scan_host, mqtt_auth_abuse and mqtt_topic_abuse, missing then, were captured the same day (E-WS1-18..29); both extractors are byte-identical on them too. **The capture part of the dataset milestone is complete** once `v2-ws1-phase3-families` is reviewed and merged. Known weak spot: identity still points to scan_host through the sweep pairs (E-AUDIT-7).
 
