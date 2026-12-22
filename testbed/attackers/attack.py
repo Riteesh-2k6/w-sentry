@@ -17,6 +17,13 @@ benign device's container for the attacker-identity control, ADR-009):
 ATTACK_BENIGN_PHASE=1 makes the container also publish benign MQTT under its own identity for
 BENIGN_AFTER_S seconds after the attack and during the START_OFFSET_S wait before it, so the
 attacker address is not a label proxy. Phase markers are `benign_phase_start/stop`, never *_begin.
+BENIGN_MIX=1 makes that phase heavy and varied: many short MQTT sessions (1-4 messages), CoAP GETs
+to COAP_PEER and Modbus register reads from MODBUS_PEER, so the attacker's benign flow count is
+comparable to its attack flow count (docs/handover/ws3-identity-splits.md, blocker 1).
+
+ATTACK_SPORTS="lo-hi" confines the source ports of flood_tcp and scan_port to a range below the
+kernel's ephemeral range. The scenario repeats it as the label window's attacker_port_range, so the
+same device's concurrent benign session to the same target is not labelled attack.
 
 Both are deliberately small so the laptop is never harmed:
   - the flood rate is RATE_PPS, hard-capped at MAX_PPS (default ceiling 200);
@@ -55,6 +62,12 @@ SWEEP_ROUNDS = int(os.environ.get("SWEEP_ROUNDS", "2"))
 BENIGN_PHASE = os.environ.get("ATTACK_BENIGN_PHASE", "0") == "1"
 BENIGN_AFTER_S = float(os.environ.get("BENIGN_AFTER_S", "20"))
 BENIGN_PERIOD_S = float(os.environ.get("BENIGN_PERIOD_S", "2.0"))
+BENIGN_MIX = os.environ.get("BENIGN_MIX", "0") == "1"
+COAP_PEER = os.environ.get("COAP_PEER", "10.10.2.32")       # upstream services: an iot_lan peer would not cross the gateway
+MODBUS_PEER = os.environ.get("MODBUS_PEER", "10.10.2.22")
+SPORTS = tuple(int(p) for p in (os.environ.get("ATTACK_SPORTS") or "1024-65535").split("-"))
+SCAN_BIND = bool(os.environ.get("ATTACK_SPORTS"))           # connect() scans pick a kernel port unless a range is set
+ICMP_RANDOM_ID = os.environ.get("ICMP_RANDOM_ID", "0") == "1"  # pre-phase-3 behaviour: a new echo id per packet
 # Testbed-only credentials (broker password file is built from the first pair in brokers/Dockerfile).
 GOOD_USER, GOOD_PASS = "operator", "iot-demo-pass"
 
@@ -75,7 +88,7 @@ def syn_flood():
     sent = 0
     log("flood_begin", target=TARGET_IP, port=TARGET_PORT, rate_pps=pps, duration_s=DURATION_S)
     while time.time() < deadline:
-        pkt = IP(dst=TARGET_IP) / TCP(sport=rng.randint(1024, 65535), dport=TARGET_PORT,
+        pkt = IP(dst=TARGET_IP) / TCP(sport=rng.randint(*SPORTS), dport=TARGET_PORT,
                                       flags="S", seq=rng.randint(0, 2**32 - 1))
         send(pkt, verbose=0)
         sent += 1
@@ -98,6 +111,9 @@ def port_scan():
             break
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s.settimeout(0.3)
+        if SCAN_BIND:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("", SPORTS[0] + tried % (SPORTS[1] - SPORTS[0] + 1)))
         rc = s.connect_ex((TARGET_IP, port))
         s.close()
         tried += 1
@@ -120,12 +136,13 @@ def flood(kind):
     interval = paced(RATE_PPS)
     deadline = time.time() + DURATION_S
     sent = 0
+    echo_id = rng.randint(0, 65535)  # one id per flood, seq increments, as common ping tools do
     log("flood_begin", kind=kind, target=TARGET_IP, port=TARGET_PORT, rate_pps=min(RATE_PPS, MAX_PPS), duration_s=DURATION_S)
     while time.time() < deadline:
         if kind == "udp":
             pkt = IP(dst=TARGET_IP) / UDP(sport=rng.randint(1024, 65535), dport=TARGET_PORT) / Raw(rng.randbytes(64))
         else:
-            pkt = IP(dst=TARGET_IP) / ICMP(id=rng.randint(0, 65535), seq=sent & 0xFFFF) / Raw(rng.randbytes(56))
+            pkt = IP(dst=TARGET_IP) / ICMP(id=rng.randint(0, 65535) if ICMP_RANDOM_ID else echo_id, seq=sent & 0xFFFF) / Raw(rng.randbytes(56))
         send(pkt, verbose=0)
         sent += 1
         if sent % 100 == 0:
@@ -227,10 +244,62 @@ def mqtt_topic_abuse():
     log("topic_abuse_end", rounds=rounds, denied_ops_attempted=denied_ops)
 
 
+def coap_get():
+    """One confirmable CoAP GET /sensor/temp from a fresh source port; True on a 2.05 reply."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.settimeout(1.0)
+        s.sendto(b"\x40\x01" + rng.randbytes(2) + b"\xb6sensor\x04temp", (COAP_PEER, 5683))
+        return s.recv(1500)[1] == 0x45
+
+
+def modbus_read():
+    """One Modbus TCP session: read holding registers 0..3, close; True on a normal reply."""
+    with socket.create_connection((MODBUS_PEER, 502), timeout=1.0) as s:
+        s.sendall(rng.randbytes(2) + b"\x00\x00\x00\x06\x01\x03\x00\x00\x00\x04")
+        return s.recv(260)[7:9] == b"\x03\x08"
+
+
+def benign_mix_phase(seconds, tag):
+    """Heavy benign phase (BENIGN_MIX): each step is one short legitimate session, with jitter."""
+    import paho.mqtt.publish as publish
+
+    log("benign_phase_start", phase=tag, seconds=seconds, mix=True)
+    deadline = time.time() + seconds
+    n = {"mqtt": 0, "mqtt_auth": 0, "coap": 0, "modbus": 0}
+    step = 0
+    while time.time() < deadline:
+        kind = "mqtt_auth" if step % 25 == 0 else rng.choices(["mqtt", "coap", "modbus"], [8, 1, 1])[0]
+        try:
+            if kind == "coap":
+                ok, msgs = coap_get(), 1
+            elif kind == "modbus":
+                ok, msgs = modbus_read(), 1
+            else:
+                auth = kind == "mqtt_auth"
+                topic = f"ops/{DEVICE_ID}/hello" if auth else f"home/{DEVICE_ID}/state"
+                msgs = rng.randint(1, 4)
+                publish.multiple([(topic, json.dumps({"seq": step, "m": m, "ts": time.time()}), 0, False) for m in range(msgs)],
+                                 hostname=BROKER_HOST, port=AUTH_PORT if auth else BENIGN_MQTT_PORT, client_id=DEVICE_ID,
+                                 auth={"username": GOOD_USER, "password": GOOD_PASS} if auth else None)
+                ok = True
+            if ok:
+                n[kind] += 1
+                log("benign_session", phase=tag, kind=kind, msgs=msgs, step=step)
+            else:
+                log("benign_error", kind=kind, error="unexpected reply")
+        except OSError as e:
+            log("benign_error", kind=kind, error=str(e))
+        step += 1
+        time.sleep(max(0.05, rng.gauss(BENIGN_PERIOD_S, BENIGN_PERIOD_S * 0.3)))
+    log("benign_phase_stop", phase=tag, sessions=n)
+
+
 def benign_phase(seconds, tag):
     """Benign MQTT under this container's own identity: short connect-publish-disconnect
     sessions to the anonymous listener (allowed topics only) and, once, a valid authenticated
     session on the auth listener, so attacker address, client id and port 1884 all occur in benign flows."""
+    if BENIGN_MIX:
+        return benign_mix_phase(seconds, tag)
     import paho.mqtt.publish as publish
 
     log("benign_phase_start", phase=tag, seconds=seconds)

@@ -20,6 +20,7 @@ PORT = int(os.environ.get("MODBUS_PORT", "502"))
 PERIOD = float(os.environ.get("PERIOD_S", "2.0"))
 JITTER = float(os.environ.get("JITTER", "0.3"))
 P_WRITE = float(os.environ.get("P_WRITE", "0.1"))
+P_RECONNECT = float(os.environ.get("P_RECONNECT", "0"))  # chance per poll to close the TCP session (1 = connect per poll)
 DURATION = float(os.environ.get("DURATION_S", "0"))
 SEED = int(os.environ.get("SEED", "1"))
 
@@ -50,6 +51,8 @@ def main():
             setpoint = rng.randint(200, 280)
             wr = client.write_register(address=2, value=setpoint, slave=1)
             log("write" if not wr.isError() else "write_error", seq=seq, setpoint=setpoint)
+        if P_RECONNECT and rng.random() < P_RECONNECT:  # default 0 draws nothing, so old seeds replay unchanged
+            client.close()
         seq += 1
         time.sleep(max(0.1, rng.gauss(PERIOD, PERIOD * JITTER)))
     client.close()

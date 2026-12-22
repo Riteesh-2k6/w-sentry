@@ -83,6 +83,18 @@ def test_cidr_target_windows():
     assert label_join.pair_matches({"10.10.1.66", "10.10.2.10"}, {"attacker_ip": "10.10.1.66", "target_ip": "10.10.2.10"})
 
 
+def test_attacker_port_range_keeps_the_devices_own_session_benign():
+    """A device floods the broker it also publishes to: only flows from the tool's source-port range are attack."""
+    w = {"attacker_ip": A, "target_ip": T, "start_ts": 110.0, "end_ts": 120.0, "label": "flood_tcp",
+         "attacker_port_range": [1024, 32767], "flows": 0}
+    own, tool, back = flow(0, A, T, 100.0, 130.0), flow(1, A, T, 112.0, 112.1), flow(2, T, A, 113.0, 113.1)
+    own["port_a"], tool["port_a"], back["port_a"], back["port_b"] = 40000, 2000, 1883, 2000
+    assert [label_join.label_flow(r, [w], "benign")[0] for r in (own, tool, back)] == ["benign", "attack", "attack"]
+    del w["attacker_port_range"]  # windows without the field keep the pair rule
+    assert label_join.label_flow(own, [w], "benign")[0] == "attack"
+
+
 if __name__ == "__main__":
     run()
     test_cidr_target_windows()
+    test_attacker_port_range_keeps_the_devices_own_session_benign()

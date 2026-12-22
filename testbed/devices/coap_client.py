@@ -21,6 +21,7 @@ PERIOD = float(os.environ.get("PERIOD_S", "3.0"))
 JITTER = float(os.environ.get("JITTER", "0.3"))
 DURATION = float(os.environ.get("DURATION_S", "0"))
 SEED = int(os.environ.get("SEED", "1"))
+FRESH = os.environ.get("FRESH", "") == "1"  # one client context (source port, so one flow) per GET
 
 rng = random.Random(SEED)
 URI = f"coap://{TARGET}:{PORT}/sensor/temp"
@@ -48,7 +49,12 @@ async def poll(ctx):
     seq = 0
     while not DURATION or time.time() - t0 < DURATION:
         try:
-            resp = await ctx.request(aiocoap.Message(code=aiocoap.GET, uri=URI)).response
+            c = await aiocoap.Context.create_client_context() if FRESH else ctx
+            try:
+                resp = await c.request(aiocoap.Message(code=aiocoap.GET, uri=URI)).response
+            finally:
+                if FRESH:
+                    await c.shutdown()
             log("get_ok", seq=seq, bytes=len(resp.payload))
         except Exception as e:
             log("get_error", seq=seq, error=str(e))

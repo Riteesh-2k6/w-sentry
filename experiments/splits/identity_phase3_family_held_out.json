@@ -1,0 +1,42 @@
+{
+  "name": "identity_phase3_family_held_out",
+  "description": "Attack-family-held-out split (ADR-004, ADR-009): flood_tcp never appears in train or val. Test holds the six phase-3 SYN floods (three from attacker-01, three from smart-plug-01, which is benign-only in train). Train: benign seeds 7 and 11, scans from attacker-01 and the poller, flood_icmp, flood_udp, scan_host and both MQTT abuses. Val: benign seed 13.",
+  "schema_version": "0.2.0",
+  "window": {
+    "n": 32,
+    "stride": 8
+  },
+  "splits": {
+    "train": {
+      "exp_ids": [
+        "exp_20261222T041848Z_benign_all_devices_v3",
+        "exp_20261222T043329Z_benign_all_devices_v3_s11",
+        "exp_20261222T042651Z_attack_port_scan_v3",
+        "exp_20261222T042225Z_attack_from_poller_scan",
+        "exp_20261222T043017Z_attack_flood_icmp_v3",
+        "exp_20261221T143914Z_attack_flood_udp",
+        "exp_20261221T145833Z_attack_scan_host",
+        "exp_20261221T145001Z_attack_mqtt_auth_abuse",
+        "exp_20261221T145255Z_attack_mqtt_topic_abuse"
+      ],
+      "device_ids": null
+    },
+    "val": {
+      "exp_ids": [
+        "exp_20261222T043639Z_benign_all_devices_v3_s13"
+      ],
+      "device_ids": null
+    },
+    "test": {
+      "exp_ids": [
+        "exp_20261222T040908Z_attack_syn_flood_v3",
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11",
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13",
+        "exp_20261222T041209Z_attack_from_plug_to_broker",
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11",
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13"
+      ],
+      "device_ids": null
+    }
+  }
+}

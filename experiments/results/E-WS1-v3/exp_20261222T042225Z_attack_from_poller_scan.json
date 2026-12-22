@@ -1,0 +1,111 @@
+{
+ "exp_id": "exp_20261222T042225Z_attack_from_poller_scan",
+ "pass": false,
+ "checks": {
+  "every_device_logged_activity": true,
+  "zero_device_failures": true,
+  "mqtt_clients_connected_and_published": true,
+  "zero_broker_denials": true,
+  "one_event_per_log_line": true,
+  "sha256_matches": true,
+  "no_truncation": true,
+  "first_last_match_manifest": true,
+  "packets_match_extraction": true,
+  "tcpdump_stats_consistent": true,
+  "tcpdump_exit_0": true,
+  "no_label_windows": false,
+  "only_benign_flows": false,
+  "manifest_keys_present": true,
+  "first_packet_ts_set": true,
+  "extraction_matches_flows_csv": true
+ },
+ "info": {
+  "device_events": {
+   "coap-client-01": {
+    "start": 2,
+    "get_ok": 117,
+    "value_update": 85,
+    "notify": 84
+   },
+   "coap-sensor-01": {
+    "start": 1,
+    "value_update": 94,
+    "get": 208
+   },
+   "plc-01": {
+    "start": 1,
+    "register_write": 17
+   },
+   "plc-poller-01": {
+    "start": 3,
+    "poll": 279,
+    "write": 17,
+    "scan_begin": 1,
+    "scan_open": 1,
+    "scan_end": 1,
+    "stop": 1
+   },
+   "smart-plug-01": {
+    "start": 1,
+    "state_report": 172,
+    "cmd_sent": 31,
+    "reconnect_begin": 152,
+    "connected": 153,
+    "disconnected": 152,
+    "reconnect_end": 152,
+    "discovery_start": 1,
+    "cmd_applied": 12,
+    "discovery_stop": 1
+   },
+   "temp-sensor-01": {
+    "start": 1,
+    "connected": 40,
+    "publish": 84,
+    "reconnect_begin": 39,
+    "disconnected": 39,
+    "reconnect_end": 39
+   }
+  },
+  "broker": {
+   "connect": {
+    "temp-sensor-01": 40,
+    "smart-plug-01": 153
+   },
+   "publish": {
+    "temp-sensor-01": 84,
+    "smart-plug-01": 215
+   },
+   "denied": {},
+   "not_authorised": 0,
+   "listeners": [
+    "1883",
+    "1884"
+   ]
+  },
+  "device_failures": {
+   "coap-client-01": {},
+   "coap-sensor-01": {},
+   "plc-01": {},
+   "plc-poller-01": {},
+   "smart-plug-01": {},
+   "temp-sensor-01": {}
+  },
+  "log_defects": {},
+  "capture": {
+   "sha256": "bb2346ba4444583f08b778446ba8ceeded27a49ecd3a9c0f03e1ab0454db1d89",
+   "packets": 6264,
+   "first_ts": 1797913373.199105,
+   "last_ts": 1797913562.084872,
+   "trailing_bytes": 0,
+   "tcpdump_captured": 6264,
+   "tcpdump_dropped_by_kernel": 0,
+   "gateway_exit_code": 0
+  },
+  "labels": {
+   "attack": 200,
+   "benign": 581
+  },
+  "flows": 781
+ },
+ "note": "attack run: no_label_windows and only_benign_flows do not apply"
+}

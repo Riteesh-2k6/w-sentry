@@ -1,0 +1,291 @@
+{
+  "exp_id": "E-AUDIT-5",
+  "model": "identity",
+  "seed": 0,
+  "status": "audit",
+  "note": "ADR-009 item 3 / Decision 3.4 on the phase-3 captures (capture design: heavy attacker benign phase, attacks on peers the attacking identity also has benign sessions with, attacks from the plug and the poller, benign discovery): can device identity alone explain the training labels of the identity_phase3_* splits? Same method and threshold as E-AUDIT-1 and E-AUDIT-3; only the splits and the pooled captures differ.",
+  "config_path": "experiments\\configs\\audit_identity_phase3.json",
+  "split_path": "experiments/splits/identity_phase3_capture.json",
+  "schema_version": "0.1.0",
+  "git_commit": "c2da91c3ed6d22245e0bbd2d780d4c28610d39e8",
+  "finished_utc": "2026-12-22T04:53:43Z",
+  "python": "3.12.11",
+  "data": {
+    "features": [],
+    "labels": [],
+    "window": null,
+    "counts": {}
+  },
+  "checkpoint": null,
+  "metrics": {
+    "experiments/splits/identity_phase3_capture.json": {
+      "label_counts": {
+        "benign": 6666,
+        "flood_tcp": 869,
+        "scan_host": 254,
+        "scan_port": 200,
+        "mqtt_auth_abuse": 185
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "smart-plug-01",
+          "temp-sensor-01",
+          "unknown"
+        ],
+        "flood_tcp": [
+          "attacker-01",
+          "smart-plug-01"
+        ],
+        "mqtt_auth_abuse": [
+          "attacker-01"
+        ],
+        "scan_host": [
+          "attacker-01"
+        ],
+        "scan_port": [
+          "plc-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.4491913746630728,
+          "accuracy": 0.8155126009297774,
+          "n": 8174,
+          "roc_auc": 0.6218286450660981
+        },
+        "device_id/family": {
+          "macro_f1": 0.17967654986522913,
+          "accuracy": 0.8155126009297774,
+          "n": 8174
+        },
+        "ip_pair/binary": {
+          "macro_f1": 0.4491913746630728,
+          "accuracy": 0.8155126009297774,
+          "n": 8174,
+          "roc_auc": 0.7118128755846407
+        },
+        "ip_pair/family": {
+          "macro_f1": 0.17967654986522913,
+          "accuracy": 0.8155126009297774,
+          "n": 8174
+        }
+      },
+      "max_macro_f1": 0.4491913746630728,
+      "identity_explains_labels": false
+    },
+    "experiments/splits/identity_phase3_device_held_out.json": {
+      "label_counts": {
+        "benign": 8250,
+        "flood_tcp": 647,
+        "flood_udp": 519,
+        "scan_port": 400,
+        "scan_host": 254,
+        "mqtt_auth_abuse": 185,
+        "mqtt_topic_abuse": 15,
+        "flood_icmp": 1
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "temp-sensor-01",
+          "unknown"
+        ],
+        "flood_icmp": [
+          "attacker-01"
+        ],
+        "flood_tcp": [
+          "attacker-01"
+        ],
+        "flood_udp": [
+          "attacker-01"
+        ],
+        "mqtt_auth_abuse": [
+          "attacker-01"
+        ],
+        "mqtt_topic_abuse": [
+          "attacker-01"
+        ],
+        "scan_host": [
+          "attacker-01"
+        ],
+        "scan_port": [
+          "attacker-01",
+          "plc-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.4454403109983262,
+          "accuracy": 0.8032324019082855,
+          "n": 10271,
+          "roc_auc": 0.6805614682200531
+        },
+        "device_id/family": {
+          "macro_f1": 0.11136007774958155,
+          "accuracy": 0.8032324019082855,
+          "n": 10271
+        },
+        "ip_pair/binary": {
+          "macro_f1": 0.44595892269271276,
+          "accuracy": 0.803329763411547,
+          "n": 10271,
+          "roc_auc": 0.7331335822350171
+        },
+        "ip_pair/family": {
+          "macro_f1": 0.1118468599435122,
+          "accuracy": 0.803329763411547,
+          "n": 10271
+        }
+      },
+      "max_macro_f1": 0.44595892269271276,
+      "identity_explains_labels": false
+    },
+    "experiments/splits/identity_phase3_family_held_out.json": {
+      "label_counts": {
+        "benign": 5636,
+        "flood_udp": 519,
+        "scan_port": 400,
+        "scan_host": 254,
+        "mqtt_auth_abuse": 185,
+        "mqtt_topic_abuse": 15,
+        "flood_icmp": 1
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "smart-plug-01",
+          "temp-sensor-01",
+          "unknown"
+        ],
+        "flood_icmp": [
+          "attacker-01"
+        ],
+        "flood_udp": [
+          "attacker-01"
+        ],
+        "mqtt_auth_abuse": [
+          "attacker-01"
+        ],
+        "mqtt_topic_abuse": [
+          "attacker-01"
+        ],
+        "scan_host": [
+          "attacker-01"
+        ],
+        "scan_port": [
+          "attacker-01",
+          "plc-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.44567452158785387,
+          "accuracy": 0.8039942938659058,
+          "n": 7010,
+          "roc_auc": 0.6956576200201863
+        },
+        "device_id/family": {
+          "macro_f1": 0.12733557759652966,
+          "accuracy": 0.8039942938659058,
+          "n": 7010
+        },
+        "ip_pair/binary": {
+          "macro_f1": 0.44643703943348073,
+          "accuracy": 0.8041369472182597,
+          "n": 7010,
+          "roc_auc": 0.7421049104168151
+        },
+        "ip_pair/family": {
+          "macro_f1": 0.1278950981797957,
+          "accuracy": 0.8041369472182597,
+          "n": 7010
+        }
+      },
+      "max_macro_f1": 0.44643703943348073,
+      "identity_explains_labels": false
+    },
+    "pooled:exp_20261222T041848Z_benign_all_devices_v3,exp_20261222T043329Z_benign_all_devices_v3_s11,exp_20261222T043639Z_benign_all_devices_v3_s13,exp_20261222T040908Z_attack_syn_flood_v3,exp_20261222T044005Z_attack_syn_flood_v3_s11,exp_20261222T044337Z_attack_syn_flood_v3_s13,exp_20261222T041209Z_attack_from_plug_to_broker,exp_20261222T044708Z_attack_from_plug_to_broker_s11,exp_20261222T045023Z_attack_from_plug_to_broker_s13,exp_20261222T042225Z_attack_from_poller_scan,exp_20261222T042651Z_attack_port_scan_v3,exp_20261222T043017Z_attack_flood_icmp_v3,exp_20261221T143914Z_attack_flood_udp,exp_20261221T145833Z_attack_scan_host,exp_20261221T145001Z_attack_mqtt_auth_abuse,exp_20261221T145255Z_attack_mqtt_topic_abuse": {
+      "label_counts": {
+        "benign": 11962,
+        "flood_tcp": 1301,
+        "flood_udp": 519,
+        "scan_port": 400,
+        "scan_host": 254,
+        "mqtt_auth_abuse": 185,
+        "mqtt_topic_abuse": 15,
+        "flood_icmp": 1
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "smart-plug-01",
+          "temp-sensor-01",
+          "unknown"
+        ],
+        "flood_icmp": [
+          "attacker-01"
+        ],
+        "flood_tcp": [
+          "attacker-01",
+          "smart-plug-01"
+        ],
+        "flood_udp": [
+          "attacker-01"
+        ],
+        "mqtt_auth_abuse": [
+          "attacker-01"
+        ],
+        "mqtt_topic_abuse": [
+          "attacker-01"
+        ],
+        "scan_host": [
+          "attacker-01"
+        ],
+        "scan_port": [
+          "attacker-01",
+          "plc-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.4497161547426595,
+          "accuracy": 0.8172439707590353,
+          "n": 14637,
+          "roc_auc": 0.6502594508779358
+        },
+        "device_id/family": {
+          "macro_f1": 0.11242903868566488,
+          "accuracy": 0.8172439707590353,
+          "n": 14637
+        },
+        "ip_pair/binary": {
+          "macro_f1": 0.4501067547140164,
+          "accuracy": 0.8173122907699665,
+          "n": 14637,
+          "roc_auc": 0.716193725613977
+        },
+        "ip_pair/family": {
+          "macro_f1": 0.11291403488984134,
+          "accuracy": 0.8173122907699665,
+          "n": 14637
+        }
+      },
+      "max_macro_f1": 0.4501067547140164,
+      "identity_explains_labels": false
+    }
+  },
+  "threshold": 0.7
+}

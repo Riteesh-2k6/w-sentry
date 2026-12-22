@@ -5,12 +5,15 @@ For each training split (and the pool of every registered labelled capture) fit 
 tree on one-hot identity columns only (device_id, or ip_a + ip_b) and score it in-sample
 against the labels. In-sample is the point: it measures how much of the labelling a pure
 identity lookup reproduces. Near-perfect means the split cannot separate behaviour from identity.
+Binary views also report the lookup's ROC-AUC. It decides nothing (the threshold is on macro-F1), but
+macro-F1 of a majority lookup falls to the all-benign value once benign flows outnumber attack flows
+on every identity, while ROC-AUC still shows how unevenly the attack rate differs between identities.
 """
 import argparse
 import json
 
 import pandas as pd
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeClassifier
 
@@ -37,8 +40,12 @@ def training_part(split_path, cfg):
 
 def identity_scores(df, cols, y, seed=0):
     X = OneHotEncoder(handle_unknown="ignore").fit_transform(df[cols].astype(str))
-    pred = DecisionTreeClassifier(random_state=seed).fit(X, y).predict(X)
-    return {"macro_f1": float(f1_score(y, pred, average="macro")), "accuracy": float(accuracy_score(y, pred)), "n": int(len(df))}
+    tree = DecisionTreeClassifier(random_state=seed).fit(X, y)
+    pred = tree.predict(X)
+    out = {"macro_f1": float(f1_score(y, pred, average="macro")), "accuracy": float(accuracy_score(y, pred)), "n": int(len(df))}
+    if len(tree.classes_) == 2 and set(tree.classes_) == {0, 1}:
+        out["roc_auc"] = float(roc_auc_score(y, tree.predict_proba(X)[:, 1]))
+    return out
 
 
 def run(cfg):

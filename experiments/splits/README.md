@@ -83,7 +83,12 @@ truncated sweep) is left out of every split. The rationale is also in each file'
 | `identity_phase2_device_held_out.json` | every device but smart-plug-01 of E001 and E-WS1-01..07 | E000 | smart-plug-01 in the same captures | an attack (and benign traffic) from a device never seen in training |
 | `identity_phase2_family_held_out.json` | E001, E-WS1-02, -03, -04, -05, -06 | E000 | E-WS1-01, E-WS1-07, E002 | flood_tcp unseen, once from a device seen only as benign |
 
-Status (E-AUDIT-3, `experiments/configs/audit_identity_phase2.json`): identity still explains the
+Phase 3 (`identity_phase3_*.json`, `experiments/configs/audit_identity_phase3.json`, E-AUDIT-5): same three
+split types on the captures E-WS1-08..17 and E-BV-5..7 plus four phase-2 captures (flood_udp, scan_host and the two
+MQTT abuses). Identity-only macro-F1 is 0.449 / 0.446 / 0.446 (threshold 0.7), so these are the
+identity-controlled splits to use. `audit_dae_shortcut_phase3.json` holds the E-AUDIT-6 folds built from the capture split.
+
+Phase-2 status (E-AUDIT-3, `experiments/configs/audit_identity_phase2.json`): identity still explains the
 training labels on all three (max identity-only binary macro-F1 0.849, 0.790, 0.777 > 0.7), because
 attack flows outnumber the attacking identities' benign flows about 19:1 and the plug's target pair
 and the sweep pairs are attack-only. The splits are sound as capture/device/family splits (E-QC-2:
