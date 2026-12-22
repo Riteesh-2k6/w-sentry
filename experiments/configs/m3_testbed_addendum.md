@@ -1,6 +1,6 @@
 # Addendum: attack sender, rates and MQTT identity in the new captures
 
-Registered: commit and UTC time are added in the next commit.
+Registered: commit fc200b66fc9294bb8789c939d8361674c6873d99, 2026-12-22T15:57:26Z (pushed to origin/v2-ws3-m3-compare by 2026-12-22T15:57:35Z).
 
 Date: 2026-12-22. Owner: Member 3. Covers `m3_independent_protocol.md` (d295fce, conditions A, B, C) and `m3_same_device_protocol.md` (204ed2f, condition D). Neither file is edited.
 **No hypothesis, bound, metric, unit rule or verdict rule changes.**
