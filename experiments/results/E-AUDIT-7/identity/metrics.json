@@ -1,0 +1,295 @@
+{
+  "exp_id": "E-AUDIT-7",
+  "model": "identity",
+  "seed": 0,
+  "status": "audit",
+  "note": "ADR-009 item 3 / Decision 3.4 on phase-3 captures only: the E-AUDIT-5 audit with the four phase-2 captures (flood_udp, scan_host, mqtt_auth_abuse, mqtt_topic_abuse) replaced by their 12 phase-3 versions (E-WS1-18..29). Same method, views and threshold as E-AUDIT-1, -3 and -5; only the splits and the pooled captures differ.",
+  "config_path": "experiments\\configs\\audit_identity_phase3b.json",
+  "split_path": "experiments/splits/identity_phase3b_capture.json",
+  "schema_version": "0.1.0",
+  "git_commit": "e017bb767200d2c41e3fbbd04a817321803a6cea",
+  "finished_utc": "2026-12-22T06:25:30Z",
+  "python": "3.12.11",
+  "data": {
+    "features": [],
+    "labels": [],
+    "window": null,
+    "counts": {}
+  },
+  "checkpoint": null,
+  "metrics": {
+    "experiments/splits/identity_phase3b_capture.json": {
+      "label_counts": {
+        "benign": 15777,
+        "flood_udp": 1002,
+        "flood_tcp": 869,
+        "scan_host": 508,
+        "mqtt_auth_abuse": 376,
+        "scan_port": 200,
+        "mqtt_topic_abuse": 29
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "smart-plug-01",
+          "temp-sensor-01"
+        ],
+        "flood_tcp": [
+          "attacker-01",
+          "smart-plug-01"
+        ],
+        "flood_udp": [
+          "attacker-01"
+        ],
+        "mqtt_auth_abuse": [
+          "attacker-01"
+        ],
+        "mqtt_topic_abuse": [
+          "attacker-01"
+        ],
+        "scan_host": [
+          "attacker-01"
+        ],
+        "scan_port": [
+          "plc-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.45680120447043837,
+          "accuracy": 0.8409466446351473,
+          "n": 18761,
+          "roc_auc": 0.680340914362561
+        },
+        "device_id/family": {
+          "macro_f1": 0.1305146298486967,
+          "accuracy": 0.8409466446351473,
+          "n": 18761
+        },
+        "ip_pair/binary": {
+          "macro_f1": 0.45749745046026696,
+          "accuracy": 0.8410532487607271,
+          "n": 18761,
+          "roc_auc": 0.7550517042064662
+        },
+        "ip_pair/family": {
+          "macro_f1": 0.13109133999097425,
+          "accuracy": 0.8410532487607271,
+          "n": 18761
+        }
+      },
+      "max_macro_f1": 0.45749745046026696,
+      "identity_explains_labels": false
+    },
+    "experiments/splits/identity_phase3b_device_held_out.json": {
+      "label_counts": {
+        "benign": 19150,
+        "flood_udp": 1490,
+        "scan_host": 762,
+        "flood_tcp": 647,
+        "mqtt_auth_abuse": 564,
+        "scan_port": 400,
+        "mqtt_topic_abuse": 44,
+        "flood_icmp": 1
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "temp-sensor-01"
+        ],
+        "flood_icmp": [
+          "attacker-01"
+        ],
+        "flood_tcp": [
+          "attacker-01"
+        ],
+        "flood_udp": [
+          "attacker-01"
+        ],
+        "mqtt_auth_abuse": [
+          "attacker-01"
+        ],
+        "mqtt_topic_abuse": [
+          "attacker-01"
+        ],
+        "scan_host": [
+          "attacker-01"
+        ],
+        "scan_port": [
+          "attacker-01",
+          "plc-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.4537054586808188,
+          "accuracy": 0.830514355104519,
+          "n": 23058,
+          "roc_auc": 0.681997188601543
+        },
+        "device_id/family": {
+          "macro_f1": 0.1134263646702047,
+          "accuracy": 0.830514355104519,
+          "n": 23058
+        },
+        "ip_pair/binary": {
+          "macro_f1": 0.6021714985781546,
+          "accuracy": 0.8415734235406367,
+          "n": 23058,
+          "roc_auc": 0.7697660285789878
+        },
+        "ip_pair/family": {
+          "macro_f1": 0.2078219990319749,
+          "accuracy": 0.8415734235406367,
+          "n": 23058
+        }
+      },
+      "max_macro_f1": 0.6021714985781546,
+      "identity_explains_labels": false
+    },
+    "experiments/splits/identity_phase3b_family_held_out.json": {
+      "label_counts": {
+        "benign": 19170,
+        "flood_udp": 1490,
+        "scan_host": 762,
+        "mqtt_auth_abuse": 564,
+        "scan_port": 400,
+        "mqtt_topic_abuse": 44,
+        "flood_icmp": 1
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "smart-plug-01",
+          "temp-sensor-01"
+        ],
+        "flood_icmp": [
+          "attacker-01"
+        ],
+        "flood_udp": [
+          "attacker-01"
+        ],
+        "mqtt_auth_abuse": [
+          "attacker-01"
+        ],
+        "mqtt_topic_abuse": [
+          "attacker-01"
+        ],
+        "scan_host": [
+          "attacker-01"
+        ],
+        "scan_port": [
+          "attacker-01",
+          "plc-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.46080623061945625,
+          "accuracy": 0.8546208372341848,
+          "n": 22431,
+          "roc_auc": 0.7280284361569374
+        },
+        "device_id/family": {
+          "macro_f1": 0.13165892303413035,
+          "accuracy": 0.8546208372341848,
+          "n": 22431
+        },
+        "ip_pair/binary": {
+          "macro_f1": 0.6305117315711417,
+          "accuracy": 0.8659890330346396,
+          "n": 22431,
+          "roc_auc": 0.808317652687737
+        },
+        "ip_pair/family": {
+          "macro_f1": 0.23961041878034317,
+          "accuracy": 0.8659890330346396,
+          "n": 22431
+        }
+      },
+      "max_macro_f1": 0.6305117315711417,
+      "identity_explains_labels": false
+    },
+    "pooled:exp_20261222T041848Z_benign_all_devices_v3,exp_20261222T043329Z_benign_all_devices_v3_s11,exp_20261222T043639Z_benign_all_devices_v3_s13,exp_20261222T040908Z_attack_syn_flood_v3,exp_20261222T044005Z_attack_syn_flood_v3_s11,exp_20261222T044337Z_attack_syn_flood_v3_s13,exp_20261222T041209Z_attack_from_plug_to_broker,exp_20261222T044708Z_attack_from_plug_to_broker_s11,exp_20261222T045023Z_attack_from_plug_to_broker_s13,exp_20261222T042225Z_attack_from_poller_scan,exp_20261222T042651Z_attack_port_scan_v3,exp_20261222T043017Z_attack_flood_icmp_v3,exp_20261222T054051Z_attack_flood_udp_v3,exp_20261222T055524Z_attack_flood_udp_v3_s11,exp_20261222T055845Z_attack_flood_udp_v3_s13,exp_20261222T055148Z_attack_scan_host_v3,exp_20261222T061632Z_attack_scan_host_v3_s11,exp_20261222T062001Z_attack_scan_host_v3_s13,exp_20261222T054831Z_attack_mqtt_auth_abuse_v3,exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11,exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13,exp_20261222T054517Z_attack_mqtt_topic_abuse_v3,exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11,exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13": {
+      "label_counts": {
+        "benign": 25496,
+        "flood_udp": 1490,
+        "flood_tcp": 1301,
+        "scan_host": 762,
+        "mqtt_auth_abuse": 564,
+        "scan_port": 400,
+        "mqtt_topic_abuse": 44,
+        "flood_icmp": 1
+      },
+      "devices_by_label": {
+        "benign": [
+          "attacker-01",
+          "coap-sensor-01",
+          "gateway",
+          "plc-01",
+          "smart-plug-01",
+          "temp-sensor-01"
+        ],
+        "flood_icmp": [
+          "attacker-01"
+        ],
+        "flood_tcp": [
+          "attacker-01",
+          "smart-plug-01"
+        ],
+        "flood_udp": [
+          "attacker-01"
+        ],
+        "mqtt_auth_abuse": [
+          "attacker-01"
+        ],
+        "mqtt_topic_abuse": [
+          "attacker-01"
+        ],
+        "scan_host": [
+          "attacker-01"
+        ],
+        "scan_port": [
+          "attacker-01",
+          "plc-01"
+        ]
+      },
+      "views": {
+        "device_id/binary": {
+          "macro_f1": 0.4589408503438096,
+          "accuracy": 0.8482267615942511,
+          "n": 30058,
+          "roc_auc": 0.688190809895032
+        },
+        "device_id/family": {
+          "macro_f1": 0.1147352125859524,
+          "accuracy": 0.8482267615942511,
+          "n": 30058
+        },
+        "ip_pair/binary": {
+          "macro_f1": 0.459622809333235,
+          "accuracy": 0.8483265686339743,
+          "n": 30058,
+          "roc_auc": 0.7631875179086125
+        },
+        "ip_pair/family": {
+          "macro_f1": 0.11524375306879651,
+          "accuracy": 0.8483265686339743,
+          "n": 30058
+        }
+      },
+      "max_macro_f1": 0.459622809333235,
+      "identity_explains_labels": false
+    }
+  },
+  "threshold": 0.7
+}

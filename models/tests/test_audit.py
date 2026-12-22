@@ -53,6 +53,8 @@ P2 = ("exp_20261221T143210Z_attack_syn_flood", "exp_20261221T143914Z_attack_floo
 have_p2 = have_data and all((REPO_ROOT / "dataset/processed" / e / "flows.csv").exists() for e in P2)
 P3 = json.loads((REPO_ROOT / "experiments/configs/audit_identity_phase3.json").read_text())["pooled"]
 have_p3 = all((REPO_ROOT / "dataset/processed" / e / "flows.csv").exists() for e in P3)
+P3B = json.loads((REPO_ROOT / "experiments/configs/audit_identity_phase3b.json").read_text())["pooled"]
+have_p3b = all((REPO_ROOT / "dataset/processed" / e / "flows.csv").exists() for e in P3B)
 IDENTITY_CONFIGS = [
     pytest.param("audit_identity.json", marks=[
         pytest.mark.skipif(not have_data, reason="flows.csv for E001-E003 not extracted"),
@@ -69,6 +71,9 @@ IDENTITY_CONFIGS = [
             "docs/handover/ws3-identity-splits.md, blockers for Member 1. strict=True fails on an unexpected pass."))], id="phase2"),
     # Phase-3 captures (E-AUDIT-5): same threshold and method, no xfail. Every attack IP pair has more benign than attack flows.
     pytest.param("audit_identity_phase3.json", marks=pytest.mark.skipif(not have_p3, reason="flows.csv for the phase-3 captures not extracted"), id="phase3"),
+    # E-AUDIT-7: phase-3 captures only (the 12 _v3 runs replace the phase-2 ones). Passes, but the scan_host sweep pairs are
+    # attack-majority (3 attack, 2 benign flows each) in the device- and family-held-out training parts.
+    pytest.param("audit_identity_phase3b.json", marks=pytest.mark.skipif(not have_p3b, reason="flows.csv for the phase-3b captures not extracted"), id="phase3b"),
 ]
 
 
@@ -84,6 +89,6 @@ def test_identity_alone_does_not_explain_labels(config):
 def test_every_identity_config_keeps_the_same_threshold_and_views():
     """The controls are captures and splits; the bar never moves (ADR-009)."""
     cfgs = [json.loads((REPO_ROOT / "experiments/configs" / c).read_text()) for c in
-            ("audit_identity.json", "audit_identity_phase2.json", "audit_identity_phase3.json")]
+            ("audit_identity.json", "audit_identity_phase2.json", "audit_identity_phase3.json", "audit_identity_phase3b.json")]
     assert {c["max_identity_macro_f1"] for c in cfgs} == {0.7}
     assert all(c["identity_views"] == cfgs[0]["identity_views"] for c in cfgs)
