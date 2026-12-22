@@ -65,3 +65,7 @@ One testbed. A found unseen family usually shares its shape with a seen one (a S
 ## Correction, 2026-12-22, before any training
 
 The table lists 12 trained splits (seven families, three devices, two device references), not 11. So there are 12 x 9 x 2 x 3 = 648 fits, not 594. Nothing else changes.
+
+## Correction, 2026-12-23, after scoring
+
+Section "Evaluation" gives 36 `flood_tcp` units over all seeds. It is 42: seven captures of six units, 24 from attacker-01 and 18 from the plug. The reading rule (at least 10 units) is not affected. No rule was changed.
