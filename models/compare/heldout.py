@@ -2,13 +2,14 @@
 
 python -m models.compare.heldout splits   write experiments/splits/heldout_*.json
 python -m models.compare.heldout train    648 fits, at most 6 processes; a finished fit is not repeated
-python -m models.compare.heldout score    experiments/results/E-M3-CMP-3/
+python -m models.compare.heldout score SPLIT    one split, single process, into experiments/results/E-M3-CMP-3/; without SPLIT: join the ten into summary.json
 """
 import argparse
 import json
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
+import torch
 
 from models.common import data as D
 from models.common.config import REPO_ROOT, load_config
@@ -155,12 +156,20 @@ def predictions(cfg, frozen, exp_ids, labels):
     return u, pred
 
 
-def score():
+def score(name):
     cfg, frozen, _ = logreg.nine()
     labels, runs = next(iter(frozen.values())).labels, json.loads((m3.RESULTS / EXP / "training.json").read_text())
-    specs, s17 = build_splits(), base()["test"]
-    captures = sorted({e for spec in specs.values() for e in spec["splits"]["test"]["exp_ids"]})
-    m3.preflight(cfg, captures)
+    torch.set_num_threads(1)
+    specs, s17, folder = build_splits(), base()["test"], m3.RESULTS / EXP
+    scored = [n for n, x in specs.items() if not x["held_out"].get("reference")]
+    if name is None:
+        result = {"status": "exploratory: every capture has been scored before", "reading_rule": f"binary recall over all units of all test captures, >= {TOO_FEW} attack units; FPR on the identical units",
+                  "splits": {n: json.loads((folder / f"split_{n}.json").read_text()) for n in scored}}
+        m3.write_json(folder / "summary.json", result)
+        return
+    if name not in scored:
+        raise SystemExit(f"one of {scored}")
+    m3.preflight(cfg, specs[name]["splits"]["test"]["exp_ids"])
 
     def trained(name):
         c, out = split_cfg(cfg, name), {}
@@ -173,53 +182,48 @@ def score():
                     out[m, t, s] = m3.Frozen(p, t)
         return out
 
-    result = {"status": "exploratory: every capture has been scored before", "reading_rule": f"binary recall over all units, >= {TOO_FEW} attack units", "splits": {}}
-    folder = m3.RESULTS / EXP
-    for name, spec in specs.items():
-        if spec["held_out"].get("reference"):
-            continue
-        exp_ids, held = spec["splits"]["test"]["exp_ids"], spec["held_out"]
-        u, pred = predictions(cfg, trained(name), exp_ids, labels)
-        ref_models = trained(name + "_ref") if name + "_ref" in specs else frozen
-        same = np.isin(u.exp_id, s17) if "family" in held or ref_models is frozen else np.ones(len(u), bool)  # units the reference never trained on
-        ur, ref = predictions(cfg, ref_models, exp_ids, labels)
-        assert ur.equals(u)
-        fam = u.family.map(labels.index).values
-        rows = np.ones(len(u), bool) if "family" in held else (u.device_id == held["device"]).values
-        target = (u.family == held["family"]).values if "family" in held else (fam > 0)
-        common = np.logical_and.reduce([pred[m, "binary", 0] >= 0 for m in cfg["models"]])
-        r = {"held_out": held, "units": {"identical": {k: int(v) for k, v in u.family[rows & same].value_counts().sort_index().items()},
-                                         "all_test_captures": {k: int(v) for k, v in u.family[rows].value_counts().sort_index().items()}}, "models": {}}
-        for m in cfg["models"]:
-            for t in cfg["tasks"]:
-                P, R = [pred[m, t, s] for s in cfg["seeds"]], [ref[m, t, s] for s in cfg["seeds"]]
-                e = r["models"].setdefault(m, {})[t] = {}
-                for view, vis in (("all", np.ones(len(u), bool)), ("common", common)):
-                    mask = rows & same & vis
-                    a, b = measure(P, fam, mask, target, labels, t), measure(R, fam, mask, target, labels, t)
-                    e[view] = {"attack_units": int((mask & target).sum()), "benign_units": int((mask & (fam == 0)).sum()), "held_out": a, "reference": b,
-                               "macro_f1_difference": ms(np.array(a["macro_f1"]["values"]) - np.array(b["macro_f1"]["values"])),
-                               "fpr_difference": ms(np.array(a["fpr"]["values"]) - np.array(b["fpr"]["values"]))}
-                wide = rows & target
-                per = {x: float(np.mean([(p[wide & (u.exp_id == x).values] > 0).mean() for p in P])) for x in sorted(set(u.exp_id[wide]))}
-                e["all_test_captures"] = {"attack_units": int(wide.sum()), "recall": ms([float((p[wide] > 0).mean()) for p in P]), "recall_by_capture": per,
-                                          "capture_range": [min(per.values()), max(per.values())]}
-                if held.get("device") == "attacker-01":
-                    e["recall_by_family"] = {f: {"n": int((rows & (u.family == f).values).sum()), "known_family": f in ("flood_tcp", "scan_port"),
-                                                 "recall": ms([float((p[rows & (u.family == f).values] > 0).mean()) for p in P])} for f in FAMILIES}
-                e["reading"] = reading(e["all_test_captures"]["recall"]["mean"], e["all"]["held_out"]["fpr"]["mean"], int(wide.sum())) if t == "binary" else None
-        result["splits"][name] = r
-        m3.dump_set(folder / "units", name, {"units": r["units"]}, u, pred)
-        print(name, r["units"], *(f"\n  {m:12s} recall {v['binary']['all_test_captures']['recall']['mean']:.2f} (identical {v['binary']['all']['held_out']['recall']['mean']:.2f}, ref {v['binary']['all']['reference']['recall']['mean']:.2f})"
-                                  f"  FPR {v['binary']['all']['held_out']['fpr']['mean']:.4f} (ref {v['binary']['all']['reference']['fpr']['mean']:.4f})  macro-F1 {v['binary']['all']['held_out']['macro_f1']['mean']:.3f}"
-                                  f" (ref {v['binary']['all']['reference']['macro_f1']['mean']:.3f})  {v['binary']['reading']}" for m, v in r["models"].items()), flush=True)
-        m3.bins.cache_clear()
-    m3.write_json(folder / "summary.json", result)
+    spec = specs[name]
+    exp_ids, held = spec["splits"]["test"]["exp_ids"], spec["held_out"]
+    u, pred = predictions(cfg, trained(name), exp_ids, labels)
+    ref_models = trained(name + "_ref") if name + "_ref" in specs else frozen
+    same = np.isin(u.exp_id, s17) if "family" in held or ref_models is frozen else np.ones(len(u), bool)  # units the reference never trained on
+    ur, ref = predictions(cfg, ref_models, exp_ids, labels)
+    assert ur.equals(u)
+    fam = u.family.map(labels.index).values
+    rows = np.ones(len(u), bool) if "family" in held else (u.device_id == held["device"]).values
+    target = (u.family == held["family"]).values if "family" in held else (fam > 0)
+    common = np.logical_and.reduce([pred[m, "binary", 0] >= 0 for m in cfg["models"]])
+    r = {"held_out": held, "units": {"identical": {k: int(v) for k, v in u.family[rows & same].value_counts().sort_index().items()},
+                                     "all_test_captures": {k: int(v) for k, v in u.family[rows].value_counts().sort_index().items()}}, "models": {}}
+    for m in cfg["models"]:
+        for t in cfg["tasks"]:
+            P, R = [pred[m, t, s] for s in cfg["seeds"]], [ref[m, t, s] for s in cfg["seeds"]]
+            e = r["models"].setdefault(m, {})[t] = {}
+            for view, vis in (("all", np.ones(len(u), bool)), ("common", common)):
+                mask = rows & same & vis
+                a, b = measure(P, fam, mask, target, labels, t), measure(R, fam, mask, target, labels, t)
+                e[view] = {"attack_units": int((mask & target).sum()), "benign_units": int((mask & (fam == 0)).sum()), "held_out": a, "reference": b,
+                           "macro_f1_difference": ms(np.array(a["macro_f1"]["values"]) - np.array(b["macro_f1"]["values"])),
+                           "fpr_difference": ms(np.array(a["fpr"]["values"]) - np.array(b["fpr"]["values"]))}
+            wide = rows & target
+            per = {x: float(np.mean([(p[wide & (u.exp_id == x).values] > 0).mean() for p in P])) for x in sorted(set(u.exp_id[wide]))}
+            e["all_test_captures"] = {"attack_units": int(wide.sum()), "recall": ms([float((p[wide] > 0).mean()) for p in P]), "recall_by_capture": per,
+                                      "capture_range": [min(per.values()), max(per.values())]}
+            if held.get("device") == "attacker-01":
+                e["recall_by_family"] = {f: {"n": int((rows & (u.family == f).values).sum()), "known_family": f in ("flood_tcp", "scan_port"),
+                                             "recall": ms([float((p[rows & (u.family == f).values] > 0).mean()) for p in P])} for f in FAMILIES}
+            e["reading"] = reading(e["all_test_captures"]["recall"]["mean"], e["all"]["held_out"]["fpr"]["mean"], int(wide.sum())) if t == "binary" else None
+    m3.write_json(folder / f"split_{name}.json", r)
+    m3.dump_set(folder / "units", name, {"units": r["units"]}, u, pred)
+    print(name, r["units"], *(f"\n  {m:12s} recall {v['binary']['all_test_captures']['recall']['mean']:.2f} (identical {v['binary']['all']['held_out']['recall']['mean']:.2f}, ref {v['binary']['all']['reference']['recall']['mean']:.2f})"
+                              f"  FPR {v['binary']['all']['held_out']['fpr']['mean']:.4f} (ref {v['binary']['all']['reference']['fpr']['mean']:.4f})  macro-F1 {v['binary']['all']['held_out']['macro_f1']['mean']:.3f}"
+                              f" (ref {v['binary']['all']['reference']['macro_f1']['mean']:.3f})  {v['binary']['reading']}" for m, v in r["models"].items()), flush=True)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["splits", "train", "score"])
+    ap.add_argument("split", nargs="?", help="score only")
     ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
     if a.step == "splits":
@@ -229,4 +233,4 @@ if __name__ == "__main__":
     elif a.step == "train":
         train(a.workers)
     else:
-        score()
+        score(a.split)
