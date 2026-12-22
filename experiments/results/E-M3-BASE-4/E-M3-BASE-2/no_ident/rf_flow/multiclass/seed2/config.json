@@ -1,0 +1,76 @@
+{
+  "exp_id": "E-M3-BASE-4",
+  "status": "preregistered",
+  "note": "M3 classical baselines on identity-controlled phase3b splits; protocol experiments/configs/m3_baselines_protocol.md",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "schema_version": "0.2.0",
+  "data": {
+    "dataset_root": ".",
+    "window_n": 32,
+    "window_stride": 8,
+    "pad_short": true,
+    "label_mode": "last",
+    "lan_prefix": "10.10.1.",
+    "label_slack_s": 3.0,
+    "split": "experiments/splits/identity_phase3b_device_held_out.json"
+  },
+  "splits": {
+    "E-M3-BASE-1": "experiments/splits/identity_phase3b_capture.json",
+    "E-M3-BASE-2": "experiments/splits/identity_phase3b_device_held_out.json",
+    "E-M3-BASE-3": "experiments/splits/identity_phase3b_family_held_out.json"
+  },
+  "models": [
+    "rf",
+    "lgbm",
+    "logreg"
+  ],
+  "params": {
+    "rf": {
+      "n_estimators": 200
+    },
+    "lgbm": {
+      "n_estimators": 200,
+      "min_child_samples": 2
+    },
+    "logreg": {
+      "C": 1.0
+    }
+  },
+  "representations": [
+    "flow",
+    "window"
+  ],
+  "tasks": [
+    "binary",
+    "multiclass"
+  ],
+  "ablation": {
+    "exp_id": "E-M3-BASE-4",
+    "representation": "flow",
+    "arms": {
+      "no_ident": [
+        "proto",
+        "dst_port_category",
+        "icmp_type"
+      ],
+      "no_ident_code": [
+        "proto",
+        "dst_port_category",
+        "icmp_type",
+        "icmp_code"
+      ]
+    }
+  },
+  "criteria": {
+    "h1_binary_macro_f1": 0.95,
+    "h1_multiclass_macro_f1": 0.85,
+    "h2_min_drop": 0.05,
+    "h3_min_recall": 0.8,
+    "h4_max_abs_delta": 0.02
+  },
+  "seed": 2
+}
