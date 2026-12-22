@@ -41,12 +41,12 @@ def analyse():
         model = TCN(len(data["features"]), mc["channels"], mc["kernel_size"], mc["dropout"], len(labels))
         model.load_state_dict(ck["state_dict"])
         nf = len(data["scaler"].mean_)
-        for part in ("val", "test"):
+        for part in ("train", "val", "test"):
             sp = data["splits"][part]
             p, pred = predict(model, sp["X"], sp["dev"], "multiclass")
             cm = np.zeros((len(labels),) * 2, int)
             np.add.at(cm, (sp["y"], pred), 1)
-            assert cm.tolist() == saved[part]["confusion_matrix"]["rows_true_cols_pred"], "checkpoint does not reproduce the saved matrix"
+            assert part not in saved or cm.tolist() == saved[part]["confusion_matrix"]["rows_true_cols_pred"], "checkpoint does not reproduce the saved matrix"
             raw = sp["X"][:, -1, :nf] * data["scaler"].scale_ + data["scaler"].mean_
             feats = np.array(data["features"][:nf])
             rows = []

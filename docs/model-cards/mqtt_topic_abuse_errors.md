@@ -63,6 +63,19 @@ So the bin features do separate the end of a benign phase from this topic-abuse 
 representation alone. Points 1 and 2 still limit what any of these models can claim: they separate traffic shapes, not permitted from forbidden topics.
 This comparison is exploratory; seed 17 had already been scored.
 
+## Where the errors come from (E-M3-ERR-2, train and validation only)
+The TCN makes the same errors on the bins it was trained on, so this is not a failure to generalise. Seeds 0 / 1 / 2:
+
+| Part | True bins | Found, as trained | False positives, as trained | Found, weights removed | False positives, weights removed |
+|---|---|---|---|---|---|
+| Train | 22 | 22 / 22 / 22 | 41 / 18 / 16 | 7 / 17 / 16 | 0 / 0 / 0 |
+| Validation | 11 | 11 / 11 / 11 | 18 / 10 / 7 | 5 / 5 / 5 | 0 / 0 / 0 |
+
+- The loss weights each class by its rarity: a topic-abuse bin counts about 490 times as much as a benign bin (62.2 against 0.13). Dividing the output by these weights undoes that shift.
+- Without the shift every false positive goes, and more than half of the true validation bins go with it. The weights choose which error is made; the network does not separate the two groups.
+- Random Forest and LightGBM use the same balanced weights on the same windows and do separate them on seed 17. The difference is therefore in what the TCN learned from 22 training bins, not in the weighting alone.
+- Removing the weights is not a fix. It is recorded as a diagnosis; no model or threshold was changed, and the independent captures are scored with the models as frozen.
+
 ## Consequences
 - The model is unchanged. Any change needs new captures to be judged on, because seed 17 and seed 13 have both been used.
 - Data: benign lulls and stops labelled benign, and topic abuse running on top of the benign mix. If the errors follow the lulls, the explanation is confirmed.

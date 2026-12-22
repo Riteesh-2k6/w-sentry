@@ -103,7 +103,9 @@ the topology; the extractor and its test need only Python 3.11+.
 RQ1 temporal DL vs classical ML under leakage-resistant evaluation; RQ2 generalization to
 unseen devices and networks; RQ3 self-supervised pretraining with scarce labels; RQ4
 denoising autoencoder on unseen attack families; RQ5 detection vs model size vs edge
-cost; RQ6 supervised + anomaly combination. Hypotheses, not conclusions.
+cost; RQ6 supervised + anomaly combination; RQ7 (added 2026-12-22, after E-M3-CMP-1) with the same temporal
+representation, what do classical and deep models trade between detection quality, generalization and
+computational cost. Hypotheses, not conclusions.
 
 ## 9. V1 lessons mapped to V2 rules
 
