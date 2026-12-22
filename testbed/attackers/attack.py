@@ -37,6 +37,7 @@ devices) to reach the broker, and has no direct route to the upstream network.
 
 Every event is one JSON line on stdout (ground truth, ADR-003). Deterministic from SEED.
 """
+import errno
 import json
 import os
 import random
@@ -70,6 +71,7 @@ MODBUS_PEER = os.environ.get("MODBUS_PEER") or BROKER_HOST.rsplit(".", 1)[0] + "
 SPORTS = tuple(int(p) for p in (os.environ.get("ATTACK_SPORTS") or "1024-65535").split("-"))
 SCAN_BIND = bool(os.environ.get("ATTACK_SPORTS"))           # connect() scans pick a kernel port unless a range is set
 ICMP_RANDOM_ID = os.environ.get("ICMP_RANDOM_ID", "0") == "1"  # pre-phase-3 behaviour: a new echo id per packet
+CLIENT_ID = os.environ.get("ATTACK_CLIENT_ID") or DEVICE_ID  # topic abuse from a device that keeps its own session
 # Testbed-only credentials (broker password file is built from the first pair in brokers/Dockerfile).
 GOOD_USER, GOOD_PASS = "operator", "iot-demo-pass"
 
@@ -205,19 +207,37 @@ def _lenstr(b):
     return len(b).to_bytes(2, "big") + b
 
 
+def next_port(n):
+    """n-th source port of the confined range."""
+    return SPORTS[0] + n % (SPORTS[1] - SPORTS[0] + 1)
+
+
 def mqtt_auth_abuse():
     """Hand-built MQTT 3.1.1 CONNECT with a wrong password, one TCP connection per attempt."""
     users = ["admin", "root", "mqtt", GOOD_USER]          # a real username with wrong passwords too
     words = ["admin", "password", "123456", "mqtt", "letmein", "iot", "secret"]  # never GOOD_PASS
     interval = paced(RATE_PPS)
     deadline = time.time() + DURATION_S
-    tried = refused = 0
+    tried = refused = used = in_use = 0
     log("auth_abuse_begin", target=TARGET_IP, port=AUTH_PORT, attempts_per_s=min(RATE_PPS, MAX_PPS))
     while time.time() < deadline:
         u, p = rng.choice(users), rng.choice(words)
         body = b"\x00\x04MQTT\x04\xc2\x00\x1e" + _lenstr(f"abuse-{tried}".encode()) + _lenstr(u.encode()) + _lenstr(p.encode())
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(1.0)
+        while True:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(1.0)
+            if not SCAN_BIND:
+                break
+            try:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                s.bind(("", next_port(used)))
+                used += 1
+                break
+            except OSError as e:
+                if e.errno != errno.EADDRINUSE:
+                    raise
+                used += 1; in_use += 1
+                s.close()
         try:
             s.connect((TARGET_IP, AUTH_PORT))
             s.sendall(b"\x10" + bytes([len(body)]) + body)
@@ -232,7 +252,7 @@ def mqtt_auth_abuse():
         if tried % 25 == 0:
             log("auth_abuse_progress", tried=tried, refused=refused)
         time.sleep(interval)
-    log("auth_abuse_end", tried=tried, refused=refused)
+    log("auth_abuse_end", tried=tried, refused=refused, **({"ports_in_use": in_use} if SCAN_BIND else {}))
 
 
 def mqtt_topic_abuse():
@@ -243,12 +263,21 @@ def mqtt_topic_abuse():
     forbidden = ["admin/config", "factory/plc-01/setpoint", "home/smart-plug-01/cmd", "home/temp-sensor-01/cmd"]
     interval = paced(RATE_PPS)
     deadline = time.time() + DURATION_S
-    rounds = denied_ops = 0
+    rounds = denied_ops = used = in_use = 0
     log("topic_abuse_begin", target=TARGET_IP, port=TARGET_PORT, rounds_per_s=min(RATE_PPS, MAX_PPS))
     while time.time() < deadline:
-        c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=DEVICE_ID, clean_session=True)
+        c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=CLIENT_ID, clean_session=True)
         try:
-            c.connect(TARGET_IP, TARGET_PORT, keepalive=10)
+            while True:
+                bind = {"bind_port": next_port(used)} if SCAN_BIND else {}
+                used += 1
+                try:
+                    c.connect(TARGET_IP, TARGET_PORT, keepalive=10, **bind)
+                    break
+                except OSError as e:
+                    if not bind or e.errno != errno.EADDRINUSE:
+                        raise
+                    in_use += 1
             c.loop_start()
             c.subscribe("$SYS/#"); c.subscribe("admin/#")
             for t in rng.sample(forbidden, 2):
@@ -262,7 +291,7 @@ def mqtt_topic_abuse():
             c.loop_stop(); c.disconnect()
         rounds += 1
         time.sleep(interval)
-    log("topic_abuse_end", rounds=rounds, denied_ops_attempted=denied_ops)
+    log("topic_abuse_end", rounds=rounds, denied_ops_attempted=denied_ops, **({"ports_in_use": in_use} if SCAN_BIND else {}))
 
 
 def coap_get():

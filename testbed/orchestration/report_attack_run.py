@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_benign_run as V  # noqa: E402
 import flowmeter  # noqa: E402  (V puts feature-extractor/python on sys.path)
+import timebins  # noqa: E402
 
 NOT_APPLICABLE = {"no_label_windows", "only_benign_flows"}
 ABUSE = ("mqtt_auth_abuse", "mqtt_topic_abuse")
@@ -64,6 +65,27 @@ def flood_rates(events, window_s):
             "sent": end["sent"], "within_5pct": abs(achieved / requested - 1) <= RATE_TOLERANCE}
 
 
+ATTACK_BEGIN = ("flood_begin", "scan_begin", "sweep_begin", "auth_abuse_begin", "topic_abuse_begin")
+
+
+def host_workload(pcap, rows, host, window, events, first_ts):
+    """Condition D: the attacking device keeps working. Its benign flows that start inside the window, its benign
+    packets/s before and during the attack, attack-labelled ARP/ICMP flows it did not initiate (benign traffic the
+    pair-and-time rule cannot separate), and whether the window is the attack process's own begin and end."""
+    s, e = window["start_ts"], window["end_ts"]
+    benign = {int(r["flow_id"]) for r in rows if r["label"] == "benign" and r["ip_a"] == host}
+    pk = [p[0] for p in timebins.packets(pcap) if p[1] in benign]
+    other = [r for r in rows if r["label"] == "attack" and r["proto"] in ("1", "2054") and r["ip_a"] != host]
+    begin = [ev["ts"] for ev in events if ev["event"] in ATTACK_BEGIN]
+    end = [ev["ts"] for ev in events if ev["event"] in [n.replace("_begin", "_end") for n in ATTACK_BEGIN]]
+    return {"benign_flows_starting_in_window": sum(s <= float(r["start_ts"]) <= e for r in rows if int(r["flow_id"]) in benign),
+            "benign_pps_before": round(sum(t < s for t in pk) / (s - first_ts), 2),
+            "benign_pps_during": round(sum(s <= t <= e for t in pk) / (e - s), 2),
+            "attack_labelled_arp_icmp_flows_not_from_host": len(other),
+            "their_packets": sum(int(r["fwd_pkts"]) + int(r["bwd_pkts"]) for r in other),
+            "window_is_attack_events": bool(begin and end) and abs(begin[0] - s) < 1e-3 and abs(end[-1] - e) < 1e-3}
+
+
 def report(manifest_path):
     rep = V.validate(manifest_path)
     man = json.loads(Path(manifest_path).read_text())
@@ -75,7 +97,7 @@ def report(manifest_path):
     mine = [r for r in rows if atk in (r["ip_a"], r["ip_b"])]
     dev = next(d["device_id"] for d in man["devices"] if d["ip"] == atk)
     evs, _, _ = V.events(raw / f"{dev}.log")
-    ends = [e for e in evs if e["event"].endswith("_end") and not e["event"].startswith("reconnect_")]
+    ends = [e for e in evs if e["event"].endswith("_end") and not e["event"].startswith(("reconnect_", "idle_"))]
     side = lambda r: r["port_b"] if r["ip_a"] == atk else r["port_a"]
     pkts = lambda rs: sum(int(r["fwd_pkts"]) if r["ip_a"] == atk else int(r["bwd_pkts"]) for r in rs)
     proto = lambda p: [r for r in att if r["proto"] == str(p)]
@@ -117,6 +139,11 @@ def report(manifest_path):
                                   "kernel_drops": rep["info"]["capture"]["tcpdump_dropped_by_kernel"]}
         rep["checks"]["achieved_rate_within_5pct"] = rates["within_5pct"]
         rep["checks"]["sent_equals_captured"] = rates["sent"] == captured
+    if man.get("condition") == "D":
+        h = host_workload(ROOT / man["pcap"]["path"], rows, atk, w, evs, man["capture"]["first_packet_ts"])
+        rep["attack"]["host_workload"] = h
+        rep["checks"]["host_benign_flow_starts_in_window"] = h["benign_flows_starting_in_window"] > 0
+        rep["checks"]["window_is_attack_events"] = h["window_is_attack_events"]
     rep["pass"] = all(rep["checks"].values())
     return rep
 
