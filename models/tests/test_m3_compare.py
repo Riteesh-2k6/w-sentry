@@ -100,6 +100,33 @@ def test_summary_keeps_the_two_variances_apart_and_applies_the_rules():
     assert m3.compare_verdict([0] * 6, [1.0], [.9995]) == "tie at ceiling"
 
 
+def fake_campaign(monkeypatch, b_attacker=("attacker-02", "10.10.1.77")):
+    real, made, sets = D.load_manifest, {}, {}
+    for c in "ABC":
+        for seed in (19, 23):
+            net = "10.20" if c == "C" else "10.10"
+            att, ip = {"A": ("attacker-01", "10.10.1.66"), "B": b_attacker, "C": ("attacker-01", "10.20.1.66")}[c]
+            ids = [f"{c}{seed}_{f}" for f in m3.h1a.FAMILIES]
+            sets[f"{c}{seed}"] = {"condition": c, "seed": seed, "exp_ids": ids}
+            for e, f in zip(ids, m3.h1a.FAMILIES):
+                made[e] = {"exp_id": e, "attack_family": f, "generator_config": {"ATTACK_SEED": str(seed)},
+                           "label_windows": [] if f == "none" else [{"attacker_ip": ip}],
+                           "devices": [{"device_id": d, "ip": i} for d, i in (("broker", net + ".2.10"), ("gateway", net + ".1.254"), ("temp-sensor-01", net + ".1.11"), (att, ip))]}
+    monkeypatch.setattr(D, "load_manifest", lambda e: made[e] if e in made else real(e))
+    return sets, made
+
+
+def test_campaign_sets_are_checked_against_their_condition(monkeypatch):
+    sets, made = fake_campaign(monkeypatch)
+    m3.check_sets(sets)
+    made["C19_none"]["generator_config"]["ATTACK_SEED"] = "23"
+    with pytest.raises(ValueError, match="C19_none is not"):
+        m3.check_sets(sets)
+    sets, _ = fake_campaign(monkeypatch, b_attacker=("attacker-01", "10.10.1.77"))
+    with pytest.raises(ValueError, match="condition B"):  # a new address alone is not a new identity
+        m3.check_sets(sets)
+
+
 def test_partial_campaign_is_refused():
     with pytest.raises(ValueError, match="six registered sets"):
         m3.check_sets({"A19": {"condition": "A", "seed": 19, "exp_ids": []}})
