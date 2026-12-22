@@ -8,7 +8,6 @@ import json
 import numpy as np
 import pandas as pd
 from sklearn.metrics import recall_score, roc_auc_score
-from sklearn.preprocessing import StandardScaler
 
 from models.audit.identity import check_features, load_schema
 from models.baselines.train import make, xy
@@ -19,49 +18,21 @@ from models.common.results import write_results
 
 ARP = 2054
 PLUG = "smart-plug-01"
-_FLOWS = {}
-
-
-def use_schema(version):
-    """The shared loader reads 0.1.0; the phase3b splits are 0.2.0 (adds icmp_type, icmp_code)."""
-    D.SCHEMA = load_schema(version)
-    D.FEATURES = [f["name"] for f in D.SCHEMA["fields"] if f["role"] == "feature"]
 
 
 def prepare_identity(cfg, split_path, exclude=()):
-    """models.common.data.prepare for the builder split format ({"splits": {name: {exp_ids, device_ids}}})."""
-    use_schema(cfg["schema_version"])
-    d = cfg["data"]
-    spec = json.loads((REPO_ROOT / split_path).read_text())
-    parts = {}
-    for name, s in spec["splits"].items():
-        for e in s["exp_ids"]:
-            if e not in _FLOWS:
-                _FLOWS[e] = D.load_flows(e, REPO_ROOT / d["dataset_root"], d["lan_prefix"], d["label_slack_s"])
-        df = pd.concat([_FLOWS[e] for e in s["exp_ids"]], ignore_index=True)
-        parts[name] = df[df.device_id.isin(s["device_ids"])].reset_index(drop=True) if s["device_ids"] else df
-    feats = check_features([f for f in D.FEATURES if f not in exclude], D.SCHEMA)
-    scaler = StandardScaler().fit(parts["train"][feats].values.astype(np.float64))  # train only
-    labels = [D.BENIGN] + sorted({l for df in parts.values() for l in df.label} - {D.BENIGN})
-    out = {"features": feats, "labels": labels, "split": spec, "schema_version": D.SCHEMA["version"],
-           "window": {"n": d["window_n"], "stride": d["window_stride"]}, "splits": {}}
-    for name, df in parts.items():
-        F = scaler.transform(df[feats].values.astype(np.float64)).astype(np.float32)
-        X, y, dev, exp, fids = D.build_windows(df, F, d["window_n"], d["window_stride"], d["pad_short"], d["label_mode"])
+    """D.prepare on one identity split, plus per-row meta (exp, device, family, ARP flag) for the scoring."""
+    data = D.prepare({**cfg, "data": {**cfg["data"], "split": split_path, "exclude_features": list(exclude)}})
+    check_features(data["features"], load_schema(data["schema_version"]))
+    for s in data["splits"].values():
+        df = s["flows"]
         proto = dict(zip(zip(df.exp_id, df.flow_id), df.proto))
-        out["splits"][name] = {
-            "flows": df, "F": F, "flow_y": np.array([labels.index(l) for l in df.label]),
-            "flow_bin": (df.label.values != D.BENIGN).astype(int),
-            "X": X, "y": np.array([labels.index(l) for l in y], int), "bin": (y != D.BENIGN).astype(int), "exp": exp,
-            "meta": {  # per row of each representation; a window takes its last flow's family and protocol
-                "flow": {"exp": df.exp_id.values, "dev": df.device_id.values, "family": df.label.values,
-                         "arp": df.proto.values == ARP},
-                "window": {"exp": exp, "dev": dev, "family": y,
-                           "arp": np.array([proto[e, f[-1]] == ARP for e, f in zip(exp, fids)], bool)}},
-            "counts": {"flows": {k: int(v) for k, v in df.label.value_counts().items()},
-                       "windows": {str(k): int(v) for k, v in zip(*np.unique(y, return_counts=True))}},
-        }
-    return out
+        s["meta"] = {  # per row of each representation; a window takes its last flow's family and protocol
+            "flow": {"exp": df.exp_id.values, "dev": df.device_id.values, "family": df.label.values,
+                     "arp": df.proto.values == ARP},
+            "window": {"exp": s["exp"], "dev": s["device"], "family": np.array(data["labels"])[s["y"]],
+                       "arp": np.array([proto[e, f[-1]] == ARP for e, f in zip(s["exp"], s["flow_ids"])], bool)}}
+    return data
 
 
 def score(y, full, names, family, arp):
