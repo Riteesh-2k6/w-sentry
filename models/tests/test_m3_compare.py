@@ -33,9 +33,9 @@ def test_missing_output_counts_as_benign_and_macro_f1_is_over_present_classes():
     assert s["macro_f1_present"] == pytest.approx((.8 + 2 / 3) / 2) and s["fpr_benign"] == 0
 
 
-def fake_models(cfg, exp):
+def fake_models(cfg, exp, family="flood_icmp"):
     """Untrained TCNs and forests on random labels: the test is about units, not accuracy."""
-    labels, out = [D.BENIGN, "flood_icmp"], {}
+    labels, out = [D.BENIGN, family], {}
     u = m3.units([exp])
     for m, spec in cfg["models"].items():
         bin_ = spec["data"]["representation"] == "timebins"
