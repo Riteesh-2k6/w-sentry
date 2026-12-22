@@ -90,15 +90,17 @@ def resolve_device(ip_a, ip_b, inventory, lan_prefix):
 
 
 @functools.lru_cache(maxsize=None)
-def load_flows(exp_id, root=REPO_ROOT, lan_prefix="10.10.1.", slack_s=3.0):
-    """flows.csv + manifest -> DataFrame with exp_id, device_id, label columns."""
+def load_flows(exp_id, root=REPO_ROOT, lan_prefix="10.10.1.", slack_s=3.0, device_rule="lan_endpoint"):
+    """flows.csv + manifest -> DataFrame with exp_id, device_id, label columns.
+    device_rule "initiator": the device is ip_a's, as in label_join.py and timebins.py, whatever the subnets are (E-M3-CMP)."""
     root = Path(root)
     m = load_manifest(exp_id, root)
     df = pd.read_csv(root / "dataset/processed" / exp_id / "flows.csv")
     df[FEATURES] = df[FEATURES].fillna(0.0)
     inventory = {d["ip"]: d for d in m["devices"]}
     df["exp_id"] = exp_id
-    df["device_id"] = [resolve_device(a, b, inventory, lan_prefix) for a, b in zip(df.ip_a, df.ip_b)]
+    df["device_id"] = ([inventory[a]["device_id"] if a in inventory else "unknown" for a in df.ip_a] if device_rule == "initiator"
+                       else [resolve_device(a, b, inventory, lan_prefix) for a, b in zip(df.ip_a, df.ip_b)])
     df["label"] = m.get("label_default", BENIGN)
     for w in attack_windows(m, root, first_ts=float(df.start_ts.min()), slack_s=slack_s):
         # label_join's rule: pair match (target_ip may be comma-separated CIDRs, scan_host) and the flow overlaps the window
@@ -210,7 +212,8 @@ def prepare(cfg):
     root = REPO_ROOT / d.get("dataset_root", ".")
     split = load_split(REPO_ROOT / d["split"], d.get("parts"))
     exp_ids = sorted({e["exp_id"] for entries in split.values() for e in entries})
-    flows = pd.concat([load_flows(e, root, d.get("lan_prefix", "10.10.1."), d.get("label_slack_s", 3.0)) for e in exp_ids],
+    flows = pd.concat([load_flows(e, root, d.get("lan_prefix", "10.10.1."), d.get("label_slack_s", 3.0),
+                                  d.get("device_rule", "lan_endpoint")) for e in exp_ids],
                       ignore_index=True)
     parts = {name: pd.concat([select_entry(flows, e) for e in entries], ignore_index=True) if entries
              else flows.iloc[0:0] for name, entries in split.items()}
