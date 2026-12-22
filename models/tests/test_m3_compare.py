@@ -100,31 +100,124 @@ def test_summary_keeps_the_two_variances_apart_and_applies_the_rules():
     assert m3.compare_verdict([0] * 6, [1.0], [.9995]) == "tie at ceiling"
 
 
-def fake_campaign(monkeypatch, b_attacker=("attacker-02", "10.10.1.77")):
-    real, made, sets = D.load_manifest, {}, {}
+def fake_campaign(monkeypatch):
+    """Manifests of a correct campaign; the tests break one thing each."""
+    real, base, made, sets = D.load_manifest, m3.base_devices(), {}, {}
     for c in "ABC":
         for seed in (19, 23):
-            net = "10.20" if c == "C" else "10.10"
-            att, ip = {"A": ("attacker-01", "10.10.1.66"), "B": b_attacker, "C": ("attacker-01", "10.20.1.66")}[c]
+            addr = {d: i.replace("10.10.", "10.20.") if c == "C" else i for d, i in base.items()}
+            att, ip = {"A": ("attacker-01", "10.10.1.66"), "B": ("attacker-02", "10.10.1.77"), "C": ("attacker-01", "10.20.1.66")}[c]
             ids = [f"{c}{seed}_{f}" for f in m3.h1a.FAMILIES]
             sets[f"{c}{seed}"] = {"condition": c, "seed": seed, "exp_ids": ids}
             for e, f in zip(ids, m3.h1a.FAMILIES):
-                made[e] = {"exp_id": e, "attack_family": f, "generator_config": {"ATTACK_SEED": str(seed)},
-                           "label_windows": [] if f == "none" else [{"attacker_ip": ip}],
-                           "devices": [{"device_id": d, "ip": i} for d, i in (("broker", net + ".2.10"), ("gateway", net + ".1.254"), ("temp-sensor-01", net + ".1.11"), (att, ip))]}
+                made[e] = {"exp_id": e, "attack_family": f, "generator_config": {"ATTACK_SEED": str(seed)}, "condition": c, "capture_set": f"{c}{seed}",
+                           "attacker_identity": {"device_id": att, "ip": ip},
+                           "label_windows": [] if f == "none" else [{"attacker_ip": ip, "label": f, "start_ts": 1.0, "end_ts": 2.0}],
+                           "devices": [{"device_id": d, "ip": i, "role": "x"} for d, i in addr.items()] + [{"device_id": att, "ip": ip, "role": "attacker"}]}
     monkeypatch.setattr(D, "load_manifest", lambda e: made[e] if e in made else real(e))
     return sets, made
 
 
-def test_campaign_sets_are_checked_against_their_condition(monkeypatch):
+def drop(m, device):
+    m["devices"] = [d for d in m["devices"] if d["device_id"] != device]
+
+
+def move_attacker(m, dev, ip):
+    drop(m, m["attacker_identity"]["device_id"])
+    m["devices"].append({"device_id": dev, "ip": ip, "role": "attacker"})
+    m["attacker_identity"] = {"device_id": dev, "ip": ip}
+    for w in m["label_windows"]:
+        w["attacker_ip"] = ip
+
+
+@pytest.mark.parametrize("exp_id,change,why", [
+    ("C19_none", lambda m: m["generator_config"].update(ATTACK_SEED="23"), "seed 23"),
+    ("A19_flood_udp", lambda m: m["label_windows"][0].update(attacker_ip="10.10.1.99"), "no inventory device"),
+    ("B19_flood_udp", lambda m: move_attacker(m, "attacker-01", "10.10.1.77"), "wrong attacker"),  # a new address is not a new identity
+    ("B23_none", lambda m: move_attacker(m, "attacker-01", "10.10.1.66"), "wrong attacker"),  # a benign capture of the wrong attacker
+    ("B23_none", lambda m: m.update(attacker_identity={"device_id": "attacker-01", "ip": "10.10.1.66"}), "names 2 attackers"),
+    ("A23_scan_host", lambda m: m.update(smoke=True), "smoke"),
+    ("A23_scan_host", lambda m: m.update(condition="B"), "says condition B"),
+    ("A23_scan_host", lambda m: m.update(capture_set="A19"), "set A19"),
+    ("C23_scan_port", lambda m: drop(m, "broker"), "missing from the inventory"),
+    ("C23_scan_port", lambda m: drop(m, "gateway"), "missing from the inventory"),
+    ("C23_scan_port", lambda m: drop(m, "plc-01"), "missing from the inventory"),
+    ("C23_scan_port", lambda m: next(d for d in m["devices"] if d["device_id"] == "broker").update(ip="10.10.2.10"), "wrong network"),
+    ("A19_none", lambda m: m["label_windows"].append({"attacker_ip": "10.10.1.66", "label": "flood_udp", "start_ts": 1.0, "end_ts": 2.0}), "disagree"),
+    ("A19_flood_tcp", lambda m: m["label_windows"][0].pop("end_ts"), "absolute start and end")])
+def test_a_capture_that_contradicts_its_set_is_refused(monkeypatch, exp_id, change, why):
     sets, made = fake_campaign(monkeypatch)
     m3.check_sets(sets)
-    made["C19_none"]["generator_config"]["ATTACK_SEED"] = "23"
-    with pytest.raises(ValueError, match="C19_none is not"):
+    change(made[exp_id])
+    with pytest.raises(ValueError, match=why):
         m3.check_sets(sets)
-    sets, _ = fake_campaign(monkeypatch, b_attacker=("attacker-01", "10.10.1.77"))
-    with pytest.raises(ValueError, match="condition B"):  # a new address alone is not a new identity
-        m3.check_sets(sets)
+
+
+@pytest.mark.skipif(not have, reason="phase-3 captures not in dataset/")
+def test_preflight_checks_truth_inputs_and_flows(monkeypatch, tmp_path):
+    cfg, real = load_config(m3.CONFIG), D.load_manifest
+    rec = m3.check_capture(cfg, ICMP)
+    assert rec["units"]["flood_icmp"] == 6 and rec["units_with_output"]["tcn_2s"] == sum(rec["units"].values())
+    with pytest.raises(ValueError, match="before the registration"):
+        m3.check_capture(cfg, ICMP, m3.REGISTERED)
+    m3.verify_flows(ICMP, tmp_path)  # missing files are written, one changed byte is refused
+    assert (tmp_path / "flows.csv").read_bytes() == (REPO_ROOT / "dataset/processed" / ICMP / "flows.csv").read_bytes()
+    with (tmp_path / "flows.csv").open("ab") as fh:
+        fh.write(b" ")
+    with pytest.raises(ValueError, match="stale"):
+        m3.verify_flows(ICMP, tmp_path)
+    monkeypatch.setattr(m3, "verify_flows", lambda e: {})
+    for fam, why in (("flood_udp", "expected flood_udp"), ("none", "benign capture with 6")):
+        monkeypatch.setattr(D, "load_manifest", lambda e, f=fam: {**real(e), "attack_family": f})
+        with pytest.raises(ValueError, match=why):
+            m3.preflight(cfg, [ICMP])
+
+
+@pytest.mark.skipif(not have, reason="phase-3 captures not in dataset/")
+def test_nan_is_an_error_not_a_missing_output():
+    cfg, u = load_config(m3.CONFIG), m3.units([ICMP])
+    nan = SimpleNamespace(transform=lambda x: np.where(np.arange(len(x))[:, None] == 3, np.nan, x))
+    for m in ("tcn_2s", "rf_flow", "tcn_flow8"):
+        with pytest.raises(ValueError, match="NaN in the model input"):
+            m3.inputs(cfg["models"][m]["data"], cfg["models"][m]["model"]["family"], nan, [ICMP], u)
+    with pytest.raises(ValueError, match="NaN in the model output"):
+        m3.decide(1, [0], [0], np.array([[np.nan, .5]]))
+
+
+def test_campaign_is_all_or_nothing_and_runs_once(monkeypatch, tmp_path, capsys):
+    cfg = load_config(m3.CONFIG)
+    sets, _ = fake_campaign(monkeypatch)
+    (tmp_path / "sets.json").write_text(m3.json.dumps(sets))
+    calls, crash = [], {"at": None, "preflight": "C23"}
+
+    def score(cfg, frozen, exp_ids, rule="max"):
+        calls.append(exp_ids[0])
+        if len(calls) == crash["at"]:
+            raise RuntimeError("crash")
+        return {**result(cfg, lambda t, m, s: .9), "common": {"n": 1}, "units": 1, "coverage": {m: {"share": 1.0} for m in cfg["models"]}}, pd.DataFrame({"k": [0]}), {}, None, None
+
+    def capture(cfg, e, registered):
+        if crash["preflight"] and e.startswith(crash["preflight"]):
+            raise ValueError("bad capture")
+        return {}
+    for name, f in (("SETS", tmp_path / "sets.json"), ("RESULTS", tmp_path), ("score_set", score), ("check_capture", capture), ("intensities", lambda ids: {}),
+                    ("load_frozen", lambda c: calls.append("models loaded"))):
+        monkeypatch.setattr(m3, name, f)
+    with pytest.raises(ValueError, match="nothing scored"):
+        m3.campaign(cfg)
+    assert calls == []  # a bad capture in the last set stops the run before a model is loaded
+    crash.update(at=9, preflight=None)
+    with pytest.raises(RuntimeError):
+        m3.campaign(cfg)
+    assert [p.name for p in tmp_path.iterdir()] == ["sets.json"] and capsys.readouterr().out == ""  # nothing seen, nothing left
+    crash["at"] = None
+    m3.campaign(cfg)
+    assert len(list((tmp_path / "E-M3-CMP-2").glob("metrics_*.json"))) == 6 and not m3.staging(tmp_path / "E-M3-CMP-2").exists()
+    with pytest.raises(SystemExit):
+        m3.campaign(cfg)
+    (tmp_path / "E-M3-CMP-2").rename(m3.staging(tmp_path / "E-M3-CMP-2"))  # as if a scoring had broken off while writing
+    with pytest.raises(SystemExit):
+        m3.campaign(cfg)
 
 
 def test_partial_campaign_is_refused():

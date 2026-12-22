@@ -2,6 +2,7 @@
 
 python -m models.compare.m3 train      fit the models of experiments/configs/m3_compare.json, write m3_frozen_models.json
 python -m models.compare.m3 seed17     E-M3-CMP-1, exploratory
+python -m models.compare.m3 preflight [EXP_ID ...]   every check of the campaign without a model; with ids, only those captures
 python -m models.compare.m3 campaign   E-M3-CMP-2, needs experiments/configs/m3_campaign_sets.json with all six sets
 
 Every model gives one decision per (capture, device, 2 s interval); the unit list and its labels are timebins.py's 2 s rows.
@@ -9,10 +10,12 @@ Every model gives one decision per (capture, device, 2 s interval); the unit lis
 import argparse
 import functools
 import json
+import tempfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import joblib
 import numpy as np
@@ -28,7 +31,9 @@ from models.tcn import h1a, train
 from models.tcn.m3_verdicts import ms
 from models.tcn.model import TCN
 
-import timebins  # noqa: E402  (models.common.data puts feature-extractor/python on the path)
+import flowmeter  # noqa: E402  (models.common.data puts feature-extractor/python on the path)
+import label_join  # noqa: E402
+import timebins  # noqa: E402
 
 CONFIG = REPO_ROOT / "experiments/configs/m3_compare.json"
 FROZEN = REPO_ROOT / "experiments/configs/m3_frozen_models.json"
@@ -58,11 +63,14 @@ def decide(n_units, unit, order, P, rule="max"):
     """(outputs, K) probabilities -> (n_units, K), NaN where a unit has no output. unit < 0 is no unit.
     "max": output with the highest attack score, the later on a tie. "last": the latest output."""
     unit, order, P = np.asarray(unit), np.asarray(order), np.asarray(P, float)
+    if np.isnan(P).any():
+        raise ValueError("NaN in the model output; it would pass for a unit without output")
     score = np.zeros(len(P)) if rule == "last" else (P[:, 1] if P.shape[1] == 2 else 1 - P[:, 0])
     ix = np.lexsort((order, score, unit))
     ix = ix[unit[ix] >= 0]
+    ix = ix[np.append(unit[ix][1:] != unit[ix][:-1], True)[:len(ix)]]  # sorted by unit: the last row of each run has the highest key
     out = np.full((n_units, P.shape[1]), np.nan)
-    out[unit[ix]] = P[ix]  # numpy keeps the last write per index, i.e. the highest key
+    out[unit[ix]] = P[ix]
     return out
 
 
@@ -93,6 +101,8 @@ def inputs(data_cfg, family, scaler, exp_ids, u):
                 t = np.array([end[f[-1]] for f in fids])
             info = bins(e, UNIT_S)[1]
             k = np.clip((t - info["first_packet_ts"]) // UNIT_S, 0, info["n_bins"] - 1).astype(int)
+        if np.isnan(X).any() or np.isnan(np.asarray(t, float)).any():
+            raise ValueError(f"{e}: NaN in the model input; it would shrink coverage silently")
         Xs.append(X); order.append(t)
         unit.append(np.array([where.get((e, d, i), -1) for d, i in zip(dev, k)], int))
     return np.concatenate(Xs), np.concatenate(unit), np.concatenate(order)
@@ -375,29 +385,163 @@ def table(cfg, res):
 
 # ---- E-M3-CMP-2
 
+def base_devices():
+    """{device_id: ip} of phase 3 without the attacker."""
+    m = D.load_manifest(json.loads((REPO_ROOT / load_config(CONFIG)["split"]).read_text())["splits"]["test"]["exp_ids"][0])
+    return {d["device_id"]: d["ip"] for d in m["devices"] if d["role"] != "attacker"}
+
+
+def refuse(m, name, why):
+    raise ValueError(f"{m['exp_id']} does not belong in {name}: {why}")
+
+
+def attackers_of(m):
+    """Every (device_id, ip) the manifest names as attacker: label windows, inventory role, attacker_identity. A benign capture has the last two."""
+    by_ip = {d["ip"]: d["device_id"] for d in m["devices"]}
+    out = {(by_ip.get(w["attacker_ip"]), w["attacker_ip"]) for w in m["label_windows"]} | {(d["device_id"], d["ip"]) for d in m["devices"] if d.get("role") == "attacker"}
+    if m.get("attacker_identity"):
+        out.add((m["attacker_identity"]["device_id"], m["attacker_identity"]["ip"]))
+    return out
+
+
+def check_common(name, m):
+    """What every new capture needs, whatever its condition. Returns {device_id: ip}."""
+    ip = {d["device_id"]: d["ip"] for d in m["devices"]}
+    if m.get("smoke") or "_smoke_" in m["exp_id"]:
+        refuse(m, name, "it is a smoke capture")
+    if m.get("condition") != name[0] or m.get("capture_set") != name:
+        refuse(m, name, f"the manifest says condition {m.get('condition')}, set {m.get('capture_set')}")
+    if len(set(ip.values())) != len(m["devices"]) or len(ip) != len(m["devices"]):
+        refuse(m, name, "two inventory entries share an id or an address")
+    lost = sorted(d for d in base_devices() if not ip.get(d))
+    if lost:
+        refuse(m, name, f"devices missing from the inventory: {lost}")
+    if (m["attack_family"] == "none") != (not m["label_windows"]) or any(w["label"] != m["attack_family"] for w in m["label_windows"]):
+        refuse(m, name, "label windows and attack_family disagree")
+    for w in m["label_windows"]:
+        if w["attacker_ip"] not in ip.values():
+            refuse(m, name, f"window attacker {w['attacker_ip']} is no inventory device")
+        if not 0 < w.get("start_ts", 0) < w.get("end_ts", 0):
+            refuse(m, name, "a label window has no absolute start and end")
+    return ip
+
+
+def check_manifest(name, m):
+    """One capture of set A19 .. C23: seed, attacker and network as the condition says."""
+    ip, base, att = check_common(name, m), base_devices(), attackers_of(m)
+    if str(m["generator_config"].get("ATTACK_SEED")) != name[1:]:
+        refuse(m, name, f"seed {m['generator_config'].get('ATTACK_SEED')}")
+    if len(att) != 1:
+        refuse(m, name, f"it names {len(att)} attackers: {sorted(map(str, att))}")
+    (dev, addr), = att
+    if ip.get(dev) != addr:
+        refuse(m, name, f"attacker {dev} at {addr} is not in the inventory")
+    if (dev == "attacker-01") != (name[0] != "B") or (addr == h1a.ATTACKER_IP) != (name[0] == "A"):
+        refuse(m, name, f"wrong attacker for condition {name[0]}: {dev} at {addr}")
+    same = [d for d in base if ip[d] == base[d]]
+    if len(same) != (0 if name[0] == "C" else len(base)):
+        refuse(m, name, f"wrong network for condition {name[0]}: phase-3 addresses at {same}")
+
+
+def no_repeats(exp_ids):
+    bad = [e for e, n in Counter(exp_ids).items() if n > 1]
+    if bad:
+        raise ValueError(f"captures listed twice: {bad}")
+
+
 def check_sets(sets):
-    """The registered shape: six sets of eight captures, one per family, seed, attacker and network as the condition says."""
+    """The registered shape: six sets of eight captures, one per family, each capture as its condition says."""
     if set(sets) != {f"{c}{s}" for c in "ABC" for s in (19, 23)}:
         raise ValueError(f"need the six registered sets, got {sorted(sets)}")
-    base = {d["device_id"]: d["ip"] for d in D.load_manifest(json.loads((REPO_ROOT / load_config(CONFIG)["split"]).read_text())["splits"]["test"]["exp_ids"][0])["devices"]}
-    seen = Counter(e for v in sets.values() for e in v["exp_ids"])
-    if max(seen.values()) > 1:
-        raise ValueError("a capture is in two sets")
+    no_repeats(e for v in sets.values() for e in v["exp_ids"])
     for name, v in sets.items():
         ms_ = [D.load_manifest(e) for e in v["exp_ids"]]
         fams = sorted(m["attack_family"] for m in ms_)
         if fams != sorted(h1a.FAMILIES):
             raise ValueError(f"{name}: need one capture per family, got {fams}")
+        if (v["condition"], str(v["seed"])) != (name[0], name[1:]):
+            raise ValueError(f"{name}: the set file says condition {v['condition']}, seed {v['seed']}")
         for m in ms_:
-            ip = {d["device_id"]: d["ip"] for d in m["devices"]}
-            by_ip = {i: d for d, i in ip.items()}
-            attackers = {(by_ip.get(w["attacker_ip"]), w["attacker_ip"]) for w in m["label_windows"]}
-            same_net = all(ip.get(d) == base[d] for d in ("broker", "gateway", "temp-sensor-01"))
-            same_att = all(a == ("attacker-01", h1a.ATTACKER_IP) for a in attackers)
-            ok = {"A": same_net and same_att, "B": same_net and all(a[0] != "attacker-01" and a[1] != h1a.ATTACKER_IP for a in attackers),
-                  "C": not any(ip.get(d) == base[d] for d in ("broker", "gateway", "temp-sensor-01"))}[v["condition"]]
-            if v["condition"] != name[0] or not ok or str(m["generator_config"].get("ATTACK_SEED")) != name[1:]:
-                raise ValueError(f"{m['exp_id']} is not a condition {name[0]}, seed {name[1:]} capture: attackers {attackers}, addresses {ip}")
+            check_manifest(name, m)
+
+
+def verify_flows(exp_id, folder=None):
+    """PCAP against the manifest hash, then a fresh extraction and label join: the files the models read must equal it. Returns the hashes.
+    Missing files are written; different ones stop the run, because a stale flows.csv would move the flow models only."""
+    m = D.load_manifest(exp_id)
+    pcap, folder = REPO_ROOT / m["pcap"]["path"], Path(folder or REPO_ROOT / "dataset/processed" / exp_id)
+    if sha256(pcap) != m["pcap"]["sha256"]:
+        raise ValueError(f"{exp_id}: PCAP does not match the manifest hash")
+    out = {"pcap_sha256": m["pcap"]["sha256"]}
+    with tempfile.TemporaryDirectory() as tmp:
+        flows, labelled = Path(tmp) / "flows.csv", Path(tmp) / "flows_labelled.csv"
+        flowmeter.extract(pcap, flows)
+        label_join.join(REPO_ROOT / "dataset/manifests" / f"{exp_id}.json", flows, labelled, update_manifest=False)
+        want = m.get("labels", {}).get("labelled_sha256")
+        if want and sha256(labelled) != want:
+            raise ValueError(f"{exp_id}: a fresh extraction does not reproduce the manifest's labelled_sha256")
+        folder.mkdir(parents=True, exist_ok=True)
+        for f in (flows, labelled):
+            out[f"{f.stem}_sha256"] = sha256(f)
+            if not (folder / f.name).exists():
+                (folder / f.name).write_bytes(f.read_bytes())
+            elif sha256(folder / f.name) != sha256(f):
+                raise ValueError(f"{exp_id}: {folder / f.name} is stale, it differs from a fresh extraction")
+    return out
+
+
+def check_capture(cfg, exp_id, registered=None):
+    """Hashes, truth and model inputs of one capture, with no model: anything that would fail or bend the scoring fails here."""
+    m, rec = D.load_manifest(exp_id), verify_flows(exp_id)
+    if registered and m["capture"]["first_packet_ts"] <= datetime.fromisoformat(registered).timestamp():
+        raise ValueError(f"{exp_id} was recorded before the registration")
+    u, fam = units([exp_id]), m["attack_family"]
+    att = u[u.family != D.BENIGN]
+    hosts = {d["device_id"] for d in m["devices"] if d["ip"] in {w["attacker_ip"] for w in m["label_windows"]}}
+    if fam == "none" and len(att):
+        raise ValueError(f"{exp_id}: a benign capture with {len(att)} attack units")
+    if fam != "none" and (set(att.family) != {fam} or set(att.device_id) != hosts):
+        raise ValueError(f"{exp_id}: attack units {att.groupby(['device_id', 'family']).size().to_dict()}, expected {fam} from {sorted(hosts)}")
+    rec["units"] = {k: int(v) for k, v in u.family.value_counts().sort_index().items()}
+    plain, rec["units_with_output"] = SimpleNamespace(transform=lambda x: x), {}
+    for name, spec in cfg["models"].items():
+        _, unit, _ = inputs(spec["data"], spec["model"]["family"], plain, [exp_id], u)
+        rec["units_with_output"][name] = len(set(unit[unit >= 0].tolist()))
+    if not all(rec["units_with_output"].values()):
+        raise ValueError(f"{exp_id}: a model has no output at all: {rec['units_with_output']}")
+    return rec
+
+
+def preflight(cfg, exp_ids, registered=None):
+    """check_capture for every capture, before a model is loaded. Reports all problems at once."""
+    out, bad = {}, []
+    for e in exp_ids:
+        try:
+            out[e] = check_capture(cfg, e, registered)
+        except Exception as x:
+            bad.append(f"{type(x).__name__}: {x}")
+        bins.cache_clear()
+    if bad:
+        raise ValueError("preflight failed, nothing scored:\n  " + "\n  ".join(bad))
+    return out
+
+
+def staging(out):
+    return out.with_name(out.name + ".partial")
+
+
+def refuse_second_scoring(out):
+    """Complete or partial output of an earlier scoring, in place or in the staging folder, stops the run."""
+    for p in (out, staging(out)):
+        if p.exists():
+            raise SystemExit(f"{p} exists: scored already, or a scoring broke off while writing. The protocol allows one scoring; do not delete it to run again")
+
+
+def publish(out, write):
+    """write(folder) fills the staging folder, which then becomes `out` in one rename."""
+    staging(out).mkdir(parents=True)
+    write(staging(out))
+    staging(out).rename(out)
 
 
 def condition_verdict(vals, ok):
@@ -455,34 +599,52 @@ def summarise(cfg, results):
 
 
 def campaign(cfg):
+    """All sets or none: nothing is printed or written before every set is scored."""
     out = RESULTS / "E-M3-CMP-2"
-    if (out / "summary.json").exists():
-        raise SystemExit("E-M3-CMP-2 is already scored; the protocol allows one scoring")
+    refuse_second_scoring(out)
     sets = json.loads(SETS.read_text())
     check_sets(sets)
-    frozen = load_frozen(cfg)
-    first = {e: h1a.extract(e) for v in sets.values() for e in v["exp_ids"]}  # PCAP hash, flows, labels
-    if min(first.values()) <= datetime.fromisoformat(REGISTERED).timestamp():
-        raise ValueError("a capture predates the registration")
-    results = {}
+    checked = preflight(cfg, [e for v in sets.values() for e in v["exp_ids"]], REGISTERED)
+    frozen, scored = load_frozen(cfg), {}
     for name, v in sorted(sets.items()):
         res, u, pred, *_ = score_set(cfg, frozen, v["exp_ids"])
-        results[name] = {**res, "intensity": intensities(v["exp_ids"])}
-        dump_set(out, name, results[name], u, pred)
-        write_json(out / f"sensitivity_last_output_{name}.json", score_set(cfg, frozen, v["exp_ids"], "last")[0])
-        print(name, table(cfg, res), sep="\n", flush=True)
+        scored[name] = ({**res, "intensity": intensities(v["exp_ids"])}, u, pred, score_set(cfg, frozen, v["exp_ids"], "last")[0])
         bins.cache_clear()
-    summary = {"registered": REGISTERED, "sets": sets, **summarise(cfg, results)}
-    write_json(out / "summary.json", summary)
+    summary = {"registered": REGISTERED, "sets": sets, "preflight": checked, **summarise(cfg, {k: v[0] for k, v in scored.items()})}
+
+    def write(folder):
+        for name, (res, u, pred, last) in scored.items():
+            dump_set(folder, name, res, u, pred)
+            write_json(folder / f"sensitivity_last_output_{name}.json", last)
+        write_json(folder / "summary.json", summary)
+    publish(out, write)
+    for name, v in scored.items():
+        print(name, table(cfg, v[0]), sep="\n")
     print(json.dumps({k: {h: {c: x["verdict"] for c, x in v.items()} if k == "frozen_reference" else v["verdict"] for h, v in summary[k].items()}
                       for k in ("frozen_reference", "architecture")}, indent=1))
 
 
+def preflight_only(cfg, exp_ids):
+    """The campaign's checks, no model. Without ids the full campaign; with ids each capture against the set its manifest names."""
+    if exp_ids:
+        for e in exp_ids:
+            m = D.load_manifest(e)
+            check_manifest(str(m.get("capture_set")), m)
+    else:
+        sets = json.loads(SETS.read_text())
+        check_sets(sets)
+        exp_ids = [e for v in sets.values() for e in v["exp_ids"]]
+    print(json.dumps(preflight(cfg, exp_ids, REGISTERED), indent=1))
+    print("preflight passed:", len(exp_ids), "captures, no model loaded")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["train", "seed17", "campaign"])
+    ap.add_argument("step", choices=["train", "seed17", "preflight", "campaign"])
+    ap.add_argument("exp_ids", nargs="*", help="preflight only")
     ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
     torch.set_num_threads(1)
     cfg = load_config(CONFIG)
-    {"train": lambda: train_all(cfg, a.workers), "seed17": lambda: seed17(cfg), "campaign": lambda: campaign(cfg)}[a.step]()
+    {"train": lambda: train_all(cfg, a.workers), "seed17": lambda: seed17(cfg), "campaign": lambda: campaign(cfg),
+     "preflight": lambda: preflight_only(cfg, a.exp_ids)}[a.step]()
