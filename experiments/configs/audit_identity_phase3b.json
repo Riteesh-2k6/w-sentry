@@ -1,0 +1,54 @@
+{
+  "exp_id": "E-AUDIT-7",
+  "status": "audit",
+  "note": "ADR-009 item 3 / Decision 3.4 on phase-3 captures only: the E-AUDIT-5 audit with the four phase-2 captures (flood_udp, scan_host, mqtt_auth_abuse, mqtt_topic_abuse) replaced by their 12 phase-3 versions (E-WS1-18..29). Same method, views and threshold as E-AUDIT-1, -3 and -5; only the splits and the pooled captures differ.",
+  "seed": 0,
+  "max_identity_macro_f1": 0.7,
+  "threshold_reason": "Unchanged from E-AUDIT-1: a lookup that only knows who sent a flow should do no better than a weak classifier. 0.7 macro-F1 leaves room for class imbalance; above it, identity explains the labels and the split cannot separate behaviour from identity.",
+  "identity_views": {
+    "device_id": [
+      "device_id"
+    ],
+    "ip_pair": [
+      "ip_a",
+      "ip_b"
+    ]
+  },
+  "data": {
+    "dataset_root": ".",
+    "lan_prefix": "10.10.1.",
+    "label_slack_s": 3.0,
+    "split": "experiments/splits/identity_phase3b_capture.json"
+  },
+  "splits": [
+    "experiments/splits/identity_phase3b_capture.json",
+    "experiments/splits/identity_phase3b_device_held_out.json",
+    "experiments/splits/identity_phase3b_family_held_out.json"
+  ],
+  "pooled": [
+    "exp_20261222T041848Z_benign_all_devices_v3",
+    "exp_20261222T043329Z_benign_all_devices_v3_s11",
+    "exp_20261222T043639Z_benign_all_devices_v3_s13",
+    "exp_20261222T040908Z_attack_syn_flood_v3",
+    "exp_20261222T044005Z_attack_syn_flood_v3_s11",
+    "exp_20261222T044337Z_attack_syn_flood_v3_s13",
+    "exp_20261222T041209Z_attack_from_plug_to_broker",
+    "exp_20261222T044708Z_attack_from_plug_to_broker_s11",
+    "exp_20261222T045023Z_attack_from_plug_to_broker_s13",
+    "exp_20261222T042225Z_attack_from_poller_scan",
+    "exp_20261222T042651Z_attack_port_scan_v3",
+    "exp_20261222T043017Z_attack_flood_icmp_v3",
+    "exp_20261222T054051Z_attack_flood_udp_v3",
+    "exp_20261222T055524Z_attack_flood_udp_v3_s11",
+    "exp_20261222T055845Z_attack_flood_udp_v3_s13",
+    "exp_20261222T055148Z_attack_scan_host_v3",
+    "exp_20261222T061632Z_attack_scan_host_v3_s11",
+    "exp_20261222T062001Z_attack_scan_host_v3_s13",
+    "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3",
+    "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11",
+    "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13",
+    "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3",
+    "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11",
+    "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13"
+  ]
+}
