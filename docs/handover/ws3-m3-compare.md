@@ -230,6 +230,9 @@ What it shows:
 - PCAP hash, a fresh extraction and label join against the files the models read (a stale `flows.csv` stops the run), recorded in the summary; capture later than the registration.
 - Every label window belongs to an inventory device; every attack capture has attack units of exactly its family and attacker; a benign capture has none. NaN in an input or output is an error.
 - Smoke captures, a manifest whose `condition` or `capture_set` contradicts the set, a wrong attacker also in benign captures, a missing device entry, wrong addresses for the condition, and a capture listed twice are refused.
+- A capture that spans more than its requested duration plus 60 s is refused, and so is every capture of a registry row that is failed or named `-fail` / `-rej`. The second check reads `EXPERIMENT_REGISTRY.md` of the worktree it runs in, so
+  the testbed's registry rows must be merged there first.
+- A value that equals its bound meets it (tolerance 1e-9; no rule change).
 - Results are computed for all sets, written to `E-M3-CMP-2.partial`, renamed, and only then printed. If either folder exists the command refuses. **Do not delete it to run again.**
 - Seed-17 output after these changes is byte-identical to the committed files.
 - Preflight on the two A19 captures that exist (125135Z, 125446Z): passed. The two smoke captures: refused.
@@ -250,14 +253,15 @@ Read it with `m3_testbed_addendum.md`: condition A differs from phase 3 in the f
 
 ## Condition D (E-M3-CMP-4), not captured yet
 
-Protocol `m3_same_device_protocol.md` (204ed2f) with `m3_testbed_addendum.md` (fc200b6). Sets go into `experiments/configs/m3_same_device_sets.json`. The scorer is written and tested, nothing is scored:
+Protocol `m3_same_device_protocol.md` (204ed2f) with `m3_testbed_addendum.md` (fc200b6) and `m3_same_device_addendum_logreg.md` (both logistic regressions beside the result, no verdict). Sets go into `experiments/configs/m3_same_device_sets.json`. The scorer is written and tested, nothing is scored:
 
 ```
 ... -m models.compare.m3_same_device preflight [EXP_ID ...]     # any single D capture, as soon as it exists
 ... -m models.compare.m3_same_device score                      # once, both sets, all or nothing
 ```
 
-It refuses a pair that is not registered, an attacker container in the inventory, a wrong device seed, a window without `attacker_port_range` inside 1024-32767, and a capture where the host starts no benign flow during its attack.
+It refuses a pair that is not registered, an attacker container in the inventory, a wrong device seed, a window without `attacker_port_range` inside 1024-32767, a target or port other than the protocol table, and a capture where the host starts no benign flow during its attack.
+`score` refuses to start before `E-M3-CMP-2/` exists. The "last output" sensitivity, with every decision, is in `E-M3-CMP-4/sensitivity_last_output/`.
 
 Latency: `... -m models.compare.latency` (30 s, overwrites `experiments/results/E-M3-CMP-1/latency.json`). Not rerun while captures are being recorded.
 

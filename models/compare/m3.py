@@ -10,6 +10,7 @@ Every model gives one decision per (capture, device, 2 s interval); the unit lis
 import argparse
 import functools
 import json
+import re
 import tempfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -38,11 +39,13 @@ import timebins  # noqa: E402
 CONFIG = REPO_ROOT / "experiments/configs/m3_compare.json"
 FROZEN = REPO_ROOT / "experiments/configs/m3_frozen_models.json"
 SETS = REPO_ROOT / "experiments/configs/m3_campaign_sets.json"
+REGISTRY = REPO_ROOT / "EXPERIMENT_REGISTRY.md"
 RESULTS = REPO_ROOT / "experiments/results"
 UNIT_S = 2.0
 REGISTERED = "2026-12-22T12:38:45+00:00"  # commit d295fce
 BOUNDS = {"A": (0.90, 0.80, 0.005), "B": (0.90, 0.80, 0.005), "C": (0.80, 0.70, 0.015)}  # binary, multi-class macro-F1; binary FPR
 MARGIN = 0.02
+MAX_OVERRUN_S = 60  # a capture that spans more than the requested duration plus this is rejected
 VIEWS = ("common", "all")  # all: a unit without output counts as benign
 
 
@@ -405,11 +408,27 @@ def attackers_of(m):
     return out
 
 
+def rejected_captures():
+    """Captures of registry rows whose id ends in -fail or -rej (with an optional number) or whose status is failed."""
+    out = set()
+    for line in REGISTRY.read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
+        if len(cells) > 3 and (re.search(r"-(fail|rej)\d*$", cells[0]) or cells[-2].startswith("failed")):
+            out |= set(re.findall(r"exp_\d{8}T\d{6}Z_\w+", cells[2]))
+    return out
+
+
 def check_common(name, m):
     """What every new capture needs, whatever its condition. Returns {device_id: ip}."""
     ip = {d["device_id"]: d["ip"] for d in m["devices"]}
     if m.get("smoke") or "_smoke_" in m["exp_id"]:
         refuse(m, name, "it is a smoke capture")
+    if m["exp_id"] in rejected_captures():
+        refuse(m, name, "the registry lists it as rejected")
+    cap, asked = m["capture"], m.get("requested_duration_s")
+    span = cap["last_packet_ts"] - cap["first_packet_ts"]
+    if not asked or span > asked + MAX_OVERRUN_S:
+        refuse(m, name, f"it spans {span:.1f} s, requested {asked} s")
     if m.get("condition") != name[0] or m.get("capture_set") != name:
         refuse(m, name, f"the manifest says condition {m.get('condition')}, set {m.get('capture_set')}")
     if len(set(ip.values())) != len(m["devices"]) or len(ip) != len(m["devices"]):
@@ -545,6 +564,11 @@ def publish(out, write):
     staging(out).rename(out)
 
 
+def meets(x, bound, sign):
+    """x >= bound (sign 1) or x <= bound (sign -1). 1e-9 absorbs rounding: 11 false alarms in 550 units are 0.020000000000000018 as 1 - tp/true, and lie on the bound 0.02, not beyond it."""
+    return sign * x >= sign * bound - 1e-9
+
+
 def condition_verdict(vals, ok):
     return {2: "supported in both sets", 1: "mixed", 0: "not supported"}[sum(map(ok, vals))]
 
@@ -580,7 +604,7 @@ def summarise(cfg, results):
         out["frozen_reference"][f"H{c}"] = {}
         for (t, key, sign), bound in zip(cols, bounds):
             per = {s: values(results[s], "all", t, ref, key) for s in (f"{c}19", f"{c}23")}
-            ok = lambda x: sign * x >= sign * bound
+            ok = lambda x: meets(x, bound, sign)
             out["frozen_reference"][f"H{c}"][f"{t}/{key}"] = {
                 "bound": f"{'>=' if sign > 0 else '<='} {bound}", "role": "primary" if (t, key) == ("binary", "macro_f1_present") else "reported beside it",
                 "set_values": {s: float(np.mean(x)) for s, x in per.items()}, "seed_values": per, "verdict": condition_verdict([np.mean(x) for x in per.values()], ok),

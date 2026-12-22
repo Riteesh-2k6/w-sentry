@@ -111,7 +111,7 @@ def fake_campaign(monkeypatch):
             sets[f"{c}{seed}"] = {"condition": c, "seed": seed, "exp_ids": ids}
             for e, f in zip(ids, m3.h1a.FAMILIES):
                 made[e] = {"exp_id": e, "attack_family": f, "generator_config": {"ATTACK_SEED": str(seed)}, "condition": c, "capture_set": f"{c}{seed}",
-                           "attacker_identity": {"device_id": att, "ip": ip},
+                           "attacker_identity": {"device_id": att, "ip": ip}, "requested_duration_s": 140, "capture": {"first_packet_ts": 1.0, "last_packet_ts": 201.0},
                            "label_windows": [] if f == "none" else [{"attacker_ip": ip, "label": f, "start_ts": 1.0, "end_ts": 2.0}],
                            "devices": [{"device_id": d, "ip": i, "role": "x"} for d, i in addr.items()] + [{"device_id": att, "ip": ip, "role": "attacker"}]}
     monkeypatch.setattr(D, "load_manifest", lambda e: made[e] if e in made else real(e))
@@ -137,6 +137,8 @@ def move_attacker(m, dev, ip):
     ("B23_none", lambda m: move_attacker(m, "attacker-01", "10.10.1.66"), "wrong attacker"),  # a benign capture of the wrong attacker
     ("B23_none", lambda m: m.update(attacker_identity={"device_id": "attacker-01", "ip": "10.10.1.66"}), "names 2 attackers"),
     ("A23_scan_host", lambda m: m.update(smoke=True), "smoke"),
+    ("A19_flood_icmp", lambda m: m["capture"].update(last_packet_ts=276.1), "spans 275.1 s, requested 140"),  # 173213Z
+    ("A19_flood_icmp", lambda m: m.pop("requested_duration_s"), "requested None"),
     ("A23_scan_host", lambda m: m.update(condition="B"), "says condition B"),
     ("A23_scan_host", lambda m: m.update(capture_set="A19"), "set A19"),
     ("C23_scan_port", lambda m: drop(m, "broker"), "missing from the inventory"),
@@ -151,6 +153,32 @@ def test_a_capture_that_contradicts_its_set_is_refused(monkeypatch, exp_id, chan
     change(made[exp_id])
     with pytest.raises(ValueError, match=why):
         m3.check_sets(sets)
+
+
+def test_a_capture_the_registry_rejects_is_refused(monkeypatch, tmp_path):
+    sets, _ = fake_campaign(monkeypatch)
+    row = "| {} | text | testbed v2, {} | 0.2.0 | none | x | n/a | 19 | m | o | {} | repeated as exp_20261222T174918Z_attack_flood_icmp_v3_s19_a |\n"
+    bad = ["exp_20261222T173213Z_attack_flood_icmp_v3_s19_a", "exp_20261222T125754Z_attack_syn_flood_v3_s19_a", "exp_20261221T144703Z_attack_scan_host"]
+    (tmp_path / "r.md").write_text(row.format("E-WS1-41-fail1", bad[0], "failed") + row.format("E-WS1-39-rej", bad[1], "done") + row.format("E-X", bad[2], "failed")
+                                   + row.format("E-WS1-41", "exp_20261222T174918Z_attack_flood_icmp_v3_s19_a", "done"), encoding="utf-8")
+    monkeypatch.setattr(m3, "REGISTRY", tmp_path / "r.md")
+    assert m3.rejected_captures() == set(bad)
+    m3.check_sets(sets)
+    monkeypatch.setattr(m3, "rejected_captures", lambda: {"C23_none"})
+    with pytest.raises(ValueError, match="rejected"):
+        m3.check_sets(sets)
+
+
+def test_a_rate_on_its_bound_meets_it():
+    fpr = m3.from_confusion(np.array([[539, 11], [0, 60]]))["fpr_benign"]
+    assert fpr > 0.02 and m3.meets(fpr, 0.02, -1) and not m3.meets(12 / 550, 0.02, -1)
+    assert m3.meets(0.9, 0.9, 1) and not m3.meets(0.8999, 0.9, 1)
+    cfg = load_config(m3.CONFIG)
+    results = {k: result(cfg, lambda t, m, s: .95) for k in ("A19", "A23", "B19", "B23", "C19", "C23")}
+    for r in results.values():
+        for s in r["metrics"]["all"]["binary"]["tcn_2s"].values():
+            s["fpr_benign"] = float(1 - 995 / 1000)  # 0.0050000000000000044 against 0.005
+    assert m3.summarise(cfg, results)["frozen_reference"]["HA"]["binary/fpr_benign"]["verdict"] == "supported in both sets"
 
 
 @pytest.mark.skipif(not have, reason="phase-3 captures not in dataset/")
