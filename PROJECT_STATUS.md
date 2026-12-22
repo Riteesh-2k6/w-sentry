@@ -8,7 +8,7 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 |---|---|---|
 | M1 Foundation | mostly done (2026-12-21) | repo, workstreams, ADRs, vertical slice ran end to end (E000), paper skeleton, literature matrix, dataset audit. Open: feature schema review by Member 2, remote repo |
 | M2 Data and model prototypes | dataset milestone met 2026-12-22 (B004); model prototypes run end to end on all representations but no accepted result yet | 62 captures, 7 families, identity-controlled splits, both extractors byte-identical |
-| M3 Scientific evaluation | not started | |
+| M3 Scientific evaluation | in progress (2026-12-22) | TCN track done on the phase3b splits (E-M3-TCN-1..7): good on held-out captures, fails on the held-out device |
 | M4 System integration | not started | |
 | M5 Final research and validation | not started | |
 
@@ -80,6 +80,12 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 - DAE audit rerun on the identity-clean capture split (E-AUDIT-6, criteria unchanged): the proto/port criterion is met, the device criterion is not (mean held-out minus seen FPR 0.168 flow, 0.133 window, limit 0.10; the held-out temperature sensor is flagged on 94% of its benign flows). The DAE stays NOT VALIDATED.
 - Phase 3b identity audit (2026-12-22, with Member 1, `v2-ws1-phase3-families`): the identity test passes on `identity_phase3b_{capture,device_held_out,family_held_out}` at the unchanged threshold and method (E-AUDIT-7: max binary macro-F1 0.457 / 0.602 / 0.631, pooled 0.460, limit 0.7); `[phase3b]` has no xfail. The margin is narrower than in E-AUDIT-5: 252 scan_host sweep pairs are attack-majority in the two held-out splits and tied in the capture split. E-QC-4 passes.
 - Sweep against benign discovery (E-TB-3, data only): in 2 s bins distinct_peers does not overlap (sweep at least 19, discovery at most 12), new_flows does. Judge scan_host on bins and keep distinct_peers. The DAE was not rerun and stays NOT VALIDATED.
+- M3, TCN track (2026-12-22, `v2-ws3-m3-tcn`, hand-over `docs/handover/ws3-m3-tcn.md`): 90 pre-registered runs (protocol `experiments/configs/m3_tcn_protocol.md`, committed before training) and 9 post hoc ones, three seeds each.
+  - Supported: H1b multi-class macro-F1 0.862 +- 0.044 on held-out captures; H3 recall 0.972 +- 0.048 on the held-out SYN flood at FPR 0.004; H5 and H6.
+  - Not supported: H1a (0.581, early stopping on an unseen family kept nearly untrained weights; 0.960 +- 0.033 with fixed epochs, post hoc); H2 (88% of the unseen plug's benign bins are flagged); H4 (ECE 0.86 on the unseen device); H7 (bins do not beat eight-flow windows on scan_host).
+  - H5 (bins) and H6 were decided on those same nearly untrained models, so they say little; the post hoc runs agree with them.
+  - The unseen ICMP flood is missed completely, so H3 is similarity to the port scan, not unknown-attack detection.
+  - Next: per-device adaptation or thresholds for unseen devices; a validation capture whose attacks are in train; more held-out devices and families.
 - Classical baselines on phase 3b (2026-12-22, `v2-ws3-m3-baselines`, E-M3-BASE-1..4, pre-registered): held-out captures binary macro-F1 RF 0.986, LightGBM 0.985, multi-class 0.93 (H1 holds; the errors are scan_host against benign ARP discovery per flow, which 32-flow windows resolve). Device held out: on the plug's matched flows 1.000 -> 0.667 (H2 holds), but the false positives are its benign ARP discovery, not a general device effect. Unseen flood_tcp: binary recall 1.000 (H3 holds, at ceiling: same flow shape as scan_port). Removing proto, port category and ICMP type changes tree macro-F1 by under 0.001 on the capture split (H4 holds; logreg differs). Three seeds; tree and logreg results are deterministic except RF. Handover `docs/handover/ws3-m3-baselines.md`.
 
 ## Member 4: edge firewall, integration and paper
@@ -114,7 +120,7 @@ Milestone check B003 (2026-12-22): PRs 14 and 15 merged; both extractors byte-id
 | Identity splits and audit | `v2-ws1-identity-clean` | `identity_phase3_*` splits, E-AUDIT-5 (passes, max 0.450 against 0.7), E-QC-3 | done, not merged |
 | DAE audit | `v2-ws1-identity-clean` | E-AUDIT-6, criteria unchanged | done; DAE NOT VALIDATED (1 of 2 criteria met) |
 | Last four families | `v2-ws1-phase3-families` | 12 captures (E-WS1-18..29), `identity_phase3b_*` splits, E-AUDIT-7 (passes, max 0.631 against 0.7), E-QC-4, E-TB-3 | done, not merged |
-| Time-bin TCN on the phase-3 splits | - | rerun E-TB-2 | not started |
+| Time-bin TCN on the phase-3 splits | `v2-ws3-m3-tcn` | E-M3-TCN-1..7 on the phase3b splits | done, not merged |
 
 ## Blockers (shared)
 
