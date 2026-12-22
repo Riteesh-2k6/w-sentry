@@ -165,7 +165,8 @@ def prepare(cfg):
     labels = [BENIGN] + sorted(set(flows.label) - {BENIGN})
     devices = {dev: i + 1 for i, dev in enumerate(sorted(set(parts["train"].device_id)))}  # 0 = unseen
     out = {"features": FEATURES, "labels": labels, "devices": devices, "scaler": scaler, "split": split,
-           "window": {"n": d["window_n"], "stride": d["window_stride"]}, "splits": {}}
+           "window": {"n": d["window_n"], "stride": d["window_stride"]},
+           "schema_version": SCHEMA["version"], "splits": {}}  # SCHEMA = the file FEATURES is derived from
     for name, df in parts.items():
         F = scaler.transform(df[FEATURES].values.astype(np.float64)).astype(np.float32) if len(df) else np.zeros((0, len(FEATURES)), np.float32)
         X, y, dev, exp, fids = build_windows(df, F, d["window_n"], d["window_stride"], d.get("pad_short", True), d.get("label_mode", "last"))
