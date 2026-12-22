@@ -1,0 +1,11 @@
+# Override for the independent-evaluation conditions (docs/handover/ws1-independent.md). The
+# orchestrator adds it only for scenarios with "compose_override"; the base file alone renders
+# as it did for phase 3.
+services:
+  gateway:
+    environment:
+      LAN_PREFIX: ${LAN_PREFIX:-10.10.1}
+      NETEM_DELAY_MS: ${NETEM_DELAY_MS:-}
+      NETEM_JITTER_MS: ${NETEM_JITTER_MS:-}
+  attacker-01:
+    mac_address: ${ATTACKER_MAC:-}

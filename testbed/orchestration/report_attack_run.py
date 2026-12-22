@@ -11,6 +11,7 @@ import csv
 import datetime as dt
 import json
 import re
+import socket
 import sys
 from collections import Counter
 from pathlib import Path
@@ -18,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_benign_run as V  # noqa: E402
+import flowmeter  # noqa: E402  (V puts feature-extractor/python on sys.path)
 
 NOT_APPLICABLE = {"no_label_windows", "only_benign_flows"}
 ABUSE = ("mqtt_auth_abuse", "mqtt_topic_abuse")
@@ -32,6 +34,32 @@ def denials(log, begin, end):
             ts = dt.datetime.fromisoformat(m.group(0)).replace(tzinfo=dt.timezone.utc).timestamp()
             n["inside" if begin - 1 <= ts <= end + 1 else "outside"] += 1
     return {k: n[k] for k in ("inside", "outside")}
+
+
+FLOODS = {"flood_tcp": (6, lambda l4: l4[13] == 0x02), "flood_udp": (17, lambda l4: True), "flood_icmp": (1, lambda l4: l4[0] == 8)}
+RATE_TOLERANCE = 0.05
+
+
+def wire_packets(pcap, src, dst, family):
+    """Flood packets src -> dst in the gateway capture (SYN only / UDP / echo request) and the source MACs of src."""
+    proto, mine = FLOODS.get(family, (None, None))
+    n, macs, a, b = 0, set(), socket.inet_aton(src), socket.inet_aton(dst.split("/")[0])
+    for _, _, d, _ in flowmeter.read_pcap(pcap):
+        if d[12:14] == b"\x08\x00" and d[26:30] == a:
+            macs.add(d[6:12].hex(":"))
+            if d[30:34] == b and d[23] == proto and mine(d[14 + (d[14] & 15) * 4:]):
+                n += 1
+    return n, sorted(macs)
+
+
+def flood_rates(events, window_s):
+    """Requested against achieved rate from the attacker's own log (older logs carry only sent)."""
+    begin = next(e for e in events if e["event"] == "flood_begin")
+    end = next(e for e in events if e["event"] == "flood_end")
+    requested = begin["rate_pps"]
+    achieved = end.get("achieved_pps", end["sent"] / window_s)
+    return {"requested_pps": requested, "achieved_pps": round(achieved, 3), "requested": round(requested * begin["duration_s"]),
+            "sent": end["sent"], "within_5pct": abs(achieved / requested - 1) <= RATE_TOLERANCE}
 
 
 def report(manifest_path):
@@ -49,7 +77,8 @@ def report(manifest_path):
     side = lambda r: r["port_b"] if r["ip_a"] == atk else r["port_a"]
     pkts = lambda rs: sum(int(r["fwd_pkts"]) if r["ip_a"] == atk else int(r["bwd_pkts"]) for r in rs)
     proto = lambda p: [r for r in att if r["proto"] == str(p)]
-    broker_pair = [r for r in mine if "10.10.2.10" in (r["ip_a"], r["ip_b"])]
+    broker_ip = next((d["ip"] for d in man["devices"] if d["role"] == "mqtt_broker"), "10.10.2.10")
+    broker_pair = [r for r in mine if broker_ip in (r["ip_a"], r["ip_b"])]
     refused = denials(raw / "broker.log", w["start_ts"], w["end_ts"])
     by = lambda rs: {k: sum(r["label"] == k for r in rs) for k in ("attack", "benign")}
     rep["attack"] = {
@@ -78,6 +107,14 @@ def report(manifest_path):
         "mqtt_auth_abuse": lambda: len(proto(6)) == end["tried"] == end["refused"],
         "mqtt_topic_abuse": lambda: len(proto(6)) == end["rounds"],
     }[family]()
+    captured, macs = wire_packets(ROOT / man["pcap"]["path"], atk, w["target_ip"], family)
+    rep["attack"]["attacker_macs_on_wire"] = macs
+    if family in FLOODS:
+        rates = flood_rates(evs, w["end_ts"] - w["start_ts"])
+        rep["attack"]["flood"] = {**rates, "captured_at_gateway": captured,
+                                  "kernel_drops": rep["info"]["capture"]["tcpdump_dropped_by_kernel"]}
+        rep["checks"]["achieved_rate_within_5pct"] = rates["within_5pct"]
+        rep["checks"]["sent_equals_captured"] = rates["sent"] == captured
     rep["pass"] = all(rep["checks"].values())
     return rep
 

@@ -10,6 +10,10 @@
 #   iot_lan (10.10.1.x):  temp-sensor .11  smart-plug .12  plc .21  coap-sensor .31  attacker .66
 #   upstream (10.10.2.x): broker .10  plc-poller .22  coap-client .32
 #
+# Addresses, attacker identity are environment variables with these values as defaults
+# (LAN_PREFIX, UP_PREFIX, GW_HOST_ID, BROKER_HOST_ID, ATTACKER_HOST_ID, ATTACKER_ID); attacker MAC and
+# gateway netem are in docker-compose.independent.yml, loaded only by scenarios that ask for it.
+#
 # Run through testbed/orchestration/run_experiment.py, which sets EXP_ID and scenario env and
 # starts only the services named in the scenario's device list.
 name: iotv2
@@ -26,28 +30,28 @@ services:
     volumes:
       - captures:/captures
     networks:
-      iot_lan: {ipv4_address: 10.10.1.254}
-      upstream: {ipv4_address: 10.10.2.254}
+      iot_lan: {ipv4_address: "${LAN_PREFIX:-10.10.1}.${GW_HOST_ID:-254}"}
+      upstream: {ipv4_address: "${UP_PREFIX:-10.10.2}.${GW_HOST_ID:-254}"}
 
   broker:
     build: ../brokers
     cap_add: [NET_ADMIN]
     # MQTT_ALT_PORT (default empty) adds a second anonymous listener with the same ACL, for the
     # benign-port control of the port-variation runs (E-PORT-*); 1883 stays open in every run.
-    entrypoint: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && cp /mosquitto/config/mosquitto.conf /tmp/m.conf && if [ -n \"$$MQTT_ALT_PORT\" ]; then printf 'listener %s 0.0.0.0\\nallow_anonymous true\\nacl_file /mosquitto/config/acl_anonymous.conf\\n' \"$$MQTT_ALT_PORT\" >> /tmp/m.conf; fi && exec mosquitto -c /tmp/m.conf"]
+    entrypoint: ["sh", "-c", "ip route add ${LAN_PREFIX:-10.10.1}.0/24 via ${UP_PREFIX:-10.10.2}.${GW_HOST_ID:-254} && cp /mosquitto/config/mosquitto.conf /tmp/m.conf && if [ -n \"$$MQTT_ALT_PORT\" ]; then printf 'listener %s 0.0.0.0\\nallow_anonymous true\\nacl_file /mosquitto/config/acl_anonymous.conf\\n' \"$$MQTT_ALT_PORT\" >> /tmp/m.conf; fi && exec mosquitto -c /tmp/m.conf"]
     environment:
       MQTT_ALT_PORT: ${MQTT_ALT_PORT:-}
     depends_on: [gateway]
     networks:
-      upstream: {ipv4_address: 10.10.2.10}
+      upstream: {ipv4_address: "${UP_PREFIX:-10.10.2}.${BROKER_HOST_ID:-10}"}
 
   temp-sensor-01:
     build: ../devices
     cap_add: [NET_ADMIN]
-    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u temp_sensor.py"]
+    command: ["sh", "-c", "ip route replace default via ${LAN_PREFIX:-10.10.1}.${GW_HOST_ID:-254} && exec python -u temp_sensor.py"]
     environment:
       DEVICE_ID: temp-sensor-01
-      BROKER_HOST: 10.10.2.10
+      BROKER_HOST: ${UP_PREFIX:-10.10.2}.${BROKER_HOST_ID:-10}
       BROKER_PORT: ${BROKER_PORT:-1883}
       PERIOD_S: ${SENSOR_PERIOD_S:-2.0}
       JITTER: ${SENSOR_JITTER:-0.3}
@@ -57,7 +61,7 @@ services:
       SEED: ${SENSOR_SEED:-1}
     depends_on: [gateway, broker]
     networks:
-      iot_lan: {ipv4_address: 10.10.1.11}
+      iot_lan: {ipv4_address: "${LAN_PREFIX:-10.10.1}.11"}
 
   # MQTT smart plug: state reports + command/response, all via the broker (crosses gateway).
   smart-plug-01:
@@ -65,19 +69,19 @@ services:
     cap_add: [NET_ADMIN, NET_RAW]
     # PLUG_ATTACK_FAMILY (default empty = normal plug) also starts the bounded attack code under this
     # device's identity (ADR-009); attack.py is mounted read-only from the attacker directory.
-    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$DISCOVERY_CIDR\" ]; then python -u discovery.py & fi; if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u smart_plug.py"]
+    command: ["sh", "-c", "ip route replace default via ${LAN_PREFIX:-10.10.1}.${GW_HOST_ID:-254} && if [ -n \"$$DISCOVERY_CIDR\" ]; then python -u discovery.py & fi; if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u smart_plug.py"]
     volumes:
       - ../attackers/attack.py:/app/attack.py:ro
     environment:
       DEVICE_ID: smart-plug-01
       ATTACK_FAMILY: ${PLUG_ATTACK_FAMILY:-}
-      TARGET_IP: ${PLUG_ATTACK_TARGET_IP:-10.10.2.22}
+      TARGET_IP: ${PLUG_ATTACK_TARGET_IP:-${UP_PREFIX:-10.10.2}.22}
       TARGET_PORT: ${PLUG_ATTACK_TARGET_PORT:-8080}
       START_OFFSET_S: ${PLUG_ATTACK_START_OFFSET_S:-20}
       ATTACK_DURATION_S: ${PLUG_ATTACK_DURATION_S:-20}
       RATE_PPS: ${PLUG_ATTACK_RATE_PPS:-50}
       MAX_PPS: ${PLUG_ATTACK_MAX_PPS:-200}
-      BROKER_HOST: 10.10.2.10
+      BROKER_HOST: ${UP_PREFIX:-10.10.2}.${BROKER_HOST_ID:-10}
       BROKER_PORT: ${BROKER_PORT:-1883}
       PERIOD_S: ${PLUG_PERIOD_S:-3.0}
       JITTER: ${PLUG_JITTER:-0.3}
@@ -87,18 +91,18 @@ services:
       ATTACK_SPORTS: ${PLUG_ATTACK_SPORTS:-}
       # Benign host discovery at start-up (devices/discovery.py, ADR-009 control); empty = off.
       DISCOVERY_CIDR: ${PLUG_DISCOVERY_CIDR:-}
-      OWN_IP: 10.10.1.12
+      OWN_IP: ${LAN_PREFIX:-10.10.1}.12
       SEED: ${PLUG_SEED:-2}
     depends_on: [gateway, broker]
     networks:
-      iot_lan: {ipv4_address: 10.10.1.12}
+      iot_lan: {ipv4_address: "${LAN_PREFIX:-10.10.1}.12"}
 
   # PLC: Modbus TCP server on iot_lan (port 502). Its poller sits upstream so the 502
   # request/response exchange routes through the gateway and is captured.
   plc-01:
     build: ../devices
     cap_add: [NET_ADMIN]
-    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u plc_server.py"]
+    command: ["sh", "-c", "ip route replace default via ${LAN_PREFIX:-10.10.1}.${GW_HOST_ID:-254} && exec python -u plc_server.py"]
     environment:
       DEVICE_ID: plc-01
       MODBUS_PORT: ${MODBUS_PORT:-502}
@@ -106,20 +110,20 @@ services:
       SEED: ${PLC_SEED:-3}
     depends_on: [gateway]
     networks:
-      iot_lan: {ipv4_address: 10.10.1.21}
+      iot_lan: {ipv4_address: "${LAN_PREFIX:-10.10.1}.21"}
 
   # POLLER_SERVE=1 also runs a Modbus server here (a SCADA endpoint upstream, so attacker-01's benign
   # reads cross the gateway). POLLER_ATTACK_FAMILY runs the bounded attack code under this identity.
   plc-poller-01:
     build: ../devices
     cap_add: [NET_ADMIN]
-    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && if [ -n \"$$SERVE\" ]; then python -u plc_server.py & fi; if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u plc_poller.py"]
+    command: ["sh", "-c", "ip route add ${LAN_PREFIX:-10.10.1}.0/24 via ${UP_PREFIX:-10.10.2}.${GW_HOST_ID:-254} && if [ -n \"$$SERVE\" ]; then python -u plc_server.py & fi; if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u plc_poller.py"]
     volumes:
       - ../attackers/attack.py:/app/attack.py:ro
     environment:
       SERVE: ${POLLER_SERVE:-}
       ATTACK_FAMILY: ${POLLER_ATTACK_FAMILY:-}
-      TARGET_IP: ${POLLER_ATTACK_TARGET_IP:-10.10.1.21}
+      TARGET_IP: ${POLLER_ATTACK_TARGET_IP:-${LAN_PREFIX:-10.10.1}.21}
       START_OFFSET_S: ${POLLER_ATTACK_START_OFFSET_S:-20}
       ATTACK_DURATION_S: ${POLLER_ATTACK_DURATION_S:-20}
       RATE_PPS: ${POLLER_ATTACK_RATE_PPS:-50}
@@ -128,7 +132,7 @@ services:
       ATTACK_SPORTS: ${POLLER_ATTACK_SPORTS:-}
       P_RECONNECT: ${POLLER_P_RECONNECT:-0}
       DEVICE_ID: plc-poller-01
-      PLC_HOST: 10.10.1.21
+      PLC_HOST: ${LAN_PREFIX:-10.10.1}.21
       MODBUS_PORT: ${MODBUS_PORT:-502}
       PERIOD_S: ${POLLER_PERIOD_S:-2.0}
       JITTER: ${POLLER_JITTER:-0.3}
@@ -136,13 +140,13 @@ services:
       SEED: ${POLLER_SEED:-4}
     depends_on: [gateway, plc-01]
     networks:
-      upstream: {ipv4_address: 10.10.2.22}
+      upstream: {ipv4_address: "${UP_PREFIX:-10.10.2}.22"}
 
   # CoAP device: aiocoap observable server on iot_lan (UDP 5683). Its client sits upstream.
   coap-sensor-01:
     build: ../devices
     cap_add: [NET_ADMIN]
-    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u coap_device.py"]
+    command: ["sh", "-c", "ip route replace default via ${LAN_PREFIX:-10.10.1}.${GW_HOST_ID:-254} && exec python -u coap_device.py"]
     environment:
       DEVICE_ID: coap-sensor-01
       COAP_PORT: ${COAP_PORT:-5683}
@@ -150,38 +154,38 @@ services:
       SEED: ${COAP_SEED:-5}
     depends_on: [gateway]
     networks:
-      iot_lan: {ipv4_address: 10.10.1.31}
+      iot_lan: {ipv4_address: "${LAN_PREFIX:-10.10.1}.31"}
 
   coap-client-01:
     build: ../devices
     cap_add: [NET_ADMIN]
     # COAP_CLIENT_SERVE=1 also runs a CoAP server here (cloud endpoint for attacker-01's benign GETs).
-    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && if [ -n \"$$SERVE\" ]; then python -u coap_device.py & fi; exec python -u coap_client.py"]
+    command: ["sh", "-c", "ip route add ${LAN_PREFIX:-10.10.1}.0/24 via ${UP_PREFIX:-10.10.2}.${GW_HOST_ID:-254} && if [ -n \"$$SERVE\" ]; then python -u coap_device.py & fi; exec python -u coap_client.py"]
     environment:
       SERVE: ${COAP_CLIENT_SERVE:-}
       FRESH: ${COAP_CLIENT_FRESH:-}
       DEVICE_ID: coap-client-01
-      COAP_HOST: 10.10.1.31
+      COAP_HOST: ${LAN_PREFIX:-10.10.1}.31
       COAP_PORT: ${COAP_PORT:-5683}
       PERIOD_S: ${COAP_CLIENT_PERIOD_S:-3.0}
       JITTER: ${COAP_CLIENT_JITTER:-0.3}
       SEED: ${COAP_CLIENT_SEED:-6}
     depends_on: [gateway, coap-sensor-01]
     networks:
-      upstream: {ipv4_address: 10.10.2.32}
+      upstream: {ipv4_address: "${UP_PREFIX:-10.10.2}.32"}
 
   # Attacker: iot_lan only, default-routes through the gateway to reach the broker. Rate and
   # window come from the scenario env; the attack is bounded (see testbed/attackers/attack.py).
   attacker-01:
     build: ../attackers
     cap_add: [NET_ADMIN, NET_RAW]
-    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$DISCOVERY_CIDR\" ]; then python -u discovery.py & fi; exec python -u attack.py"]
+    command: ["sh", "-c", "ip route replace default via ${LAN_PREFIX:-10.10.1}.${GW_HOST_ID:-254} && if [ -n \"$$DISCOVERY_CIDR\" ]; then python -u discovery.py & fi; exec python -u attack.py"]
     volumes:
       - ../devices/discovery.py:/app/discovery.py:ro
     environment:
-      DEVICE_ID: attacker-01
+      DEVICE_ID: ${ATTACKER_ID:-attacker-01}
       ATTACK_FAMILY: ${ATTACK_FAMILY:-flood_tcp}
-      TARGET_IP: ${ATTACK_TARGET_IP:-10.10.2.10}
+      TARGET_IP: ${ATTACK_TARGET_IP:-${UP_PREFIX:-10.10.2}.${BROKER_HOST_ID:-10}}
       TARGET_PORT: ${ATTACK_TARGET_PORT:-1883}
       START_OFFSET_S: ${ATTACK_START_OFFSET_S:-20}
       ATTACK_DURATION_S: ${ATTACK_DURATION_S:-20}
@@ -190,12 +194,12 @@ services:
       SCAN_PORT_LO: ${ATTACK_SCAN_PORT_LO:-1}
       SCAN_PORT_HI: ${ATTACK_SCAN_PORT_HI:-2000}
       SEED: ${ATTACK_SEED:-7}
-      BROKER_HOST: 10.10.2.10
+      BROKER_HOST: ${UP_PREFIX:-10.10.2}.${BROKER_HOST_ID:-10}
       AUTH_PORT: "1884"
       BENIGN_MQTT_PORT: ${BROKER_PORT:-1883}
-      SWEEP_CIDRS: ${ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
+      SWEEP_CIDRS: ${ATTACK_SWEEP_CIDRS:-${LAN_PREFIX:-10.10.1}.0/24,${UP_PREFIX:-10.10.2}.${BROKER_HOST_ID:-10}/32}
       SWEEP_ROUNDS: ${ATTACK_SWEEP_ROUNDS:-2}
-      OWN_IP: 10.10.1.66
+      OWN_IP: ${LAN_PREFIX:-10.10.1}.${ATTACKER_HOST_ID:-66}
       ATTACK_BENIGN_PHASE: ${ATTACK_BENIGN_PHASE:-0}
       BENIGN_AFTER_S: ${ATTACK_BENIGN_AFTER_S:-20}
       BENIGN_MIX: ${ATTACK_BENIGN_MIX:-0}
@@ -206,15 +210,15 @@ services:
       DISCOVERY_CIDR: ${ATTACK_DISCOVERY_CIDR:-}
     depends_on: [gateway, broker]
     networks:
-      iot_lan: {ipv4_address: 10.10.1.66}
+      iot_lan: {ipv4_address: "${LAN_PREFIX:-10.10.1}.${ATTACKER_HOST_ID:-66}"}
 
 networks:
   iot_lan:
     driver: bridge
-    ipam: {config: [{subnet: 10.10.1.0/24}]}
+    ipam: {config: [{subnet: "${LAN_PREFIX:-10.10.1}.0/24"}]}
   upstream:
     driver: bridge
-    ipam: {config: [{subnet: 10.10.2.0/24}]}
+    ipam: {config: [{subnet: "${UP_PREFIX:-10.10.2}.0/24"}]}
 
 volumes:
   captures: {}
