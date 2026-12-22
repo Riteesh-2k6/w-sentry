@@ -96,6 +96,8 @@ Every member updates their block at least weekly. Dates are absolute (YYYY-MM-DD
 
 ## Phase 3: identity-clean data
 
+Milestone check B003 (2026-12-22): PRs 14 and 15 merged; both extractors byte-identical on all 50 captures; phase-3 identity splits pass. Remaining for the milestone: phase-3 versions of flood_udp, scan_host, mqtt_auth_abuse, mqtt_topic_abuse.
+
 | Track | Branch | Scope | Status |
 |---|---|---|---|
 | Identity-clean captures | `v2-ws1-identity-clean` | 13 captures with the ADR-009 phase-3 controls (E-WS1-08..17, E-BV-5..7) | done, not merged |
