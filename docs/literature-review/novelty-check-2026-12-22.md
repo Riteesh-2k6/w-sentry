@@ -18,7 +18,7 @@ evaluates practical enforcement is true for the rows of its table but false for 
 | Reversible, time-limited, logged mitigation at the IoT edge | Tolay 2026 | Design only, states that it reports no measurements |
 | MQTT topic authorisation and per-client rate limits in the network | Binh et al. 2026 | Rules only, no learned detector; software switch; learning is future work |
 | Gated multi-branch temporal models | TFPAG-Net 2026, TCH-Net 2026 | Flow features only, no MQTT content |
-| MQTT features by client id and topic with deep learning | Kouhi, York University thesis (TabNet) | Row split; client id and topic are used as flow keys, not compared with what the device may do |
+| MQTT features by client id and topic with deep learning | KouhiRonaghi 2025, York University thesis (TabNet) | Row split; client id and topic are used as flow keys, not compared with what the device may do |
 | Accumulating evidence before calling a host hostile | Jung et al. 2004 (sequential hypothesis testing) | Scans only |
 | Abstaining when unsure | Mohammadi and Yavari 2026 (conformal triage) | About ambiguous flows, not about devices absent from training; recommends, does not act |
 
@@ -40,6 +40,11 @@ elsewhere; it is reported as an observation in our captures, not as a discovery.
 ## Consequences for the paper
 1. Replace "none evaluates an enforcement path" and add the works above to the related work and the gap table.
 2. Do not claim novelty for graduated response, rollback, evidence accumulation, topic rules or gated fusion.
+   Proposed replacement in Section `sec:gap` (manuscript not edited here, it is being changed elsewhere): "Edge deployments
+   in the table measure inference but not enforcement. Outside the detection literature, automated enforcement has been
+   evaluated: graduated response with rollback in an emulated SDN \cite{gulomov2026sdn}, eviction of a single IoT device
+   \cite{korkmaz2026closing}, and isolation on a desktop computer \cite{liu2026isolation}. In the works we read, none
+   compares how the rule for counting evidence changes the number of benign devices restricted."
 3. Say "non-overlapping", not "independent": consecutive windows of one capture remain correlated.
 
 ## How each work was read
@@ -53,6 +58,6 @@ elsewhere; it is reported as an observation in our captures, not as a discovery.
 | Lei, Li S., Li W., Wang, Ni (TFPAG-Net) | Sensors 26(18):5865, doi 10.3390/s26185865 | full text page, partly through summaries |
 | Bhilwarawala et al. (TCH-Net) | arXiv 2604.11324 | full text page, partly through summaries |
 | Mohammadi, Yavari | arXiv 2612.31686 | abstract and keyword search of the full text |
-| Kouhi (York University, master's thesis) | yorkspace.library.yorku.ca, bitstream 16ea68d4 | keyword search of the full text; author name to be checked on the title page |
+| KouhiRonaghi, *An MQTT Application-Layer Traffic Analyzer ... Using TabNet* | MA thesis, York University, Toronto, August 2025 | title page, abstract and keyword search of the full text |
 | Jung, Paxson, Berger, Balakrishnan | IEEE Symposium on Security and Privacy 2004 | search result only |
 Not reached: PMC8588509 (blocked by a browser check). Found but not read: OpenTriIDS (PMC13709266), IETF quarantine drafts.
