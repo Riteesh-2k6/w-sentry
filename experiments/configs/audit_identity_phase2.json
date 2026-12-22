@@ -1,0 +1,17 @@
+{
+  "exp_id": "E-AUDIT-3",
+  "status": "audit",
+  "note": "ADR-009 item 3 / Decision 3.4 rerun on the phase-2 captures (approved decision 6): can device identity alone explain the training labels of the identity_phase2_* splits? Same method and threshold as E-AUDIT-1 (audit_identity.json); only the splits and the pooled captures differ.",
+  "seed": 0,
+  "max_identity_macro_f1": 0.7,
+  "threshold_reason": "Unchanged from E-AUDIT-1: a lookup that only knows who sent a flow should do no better than a weak classifier. 0.7 macro-F1 leaves room for class imbalance; above it, identity explains the labels and the split cannot separate behaviour from identity.",
+  "identity_views": {"device_id": ["device_id"], "ip_pair": ["ip_a", "ip_b"]},
+  "data": {"dataset_root": ".", "lan_prefix": "10.10.1.", "label_slack_s": 3.0, "split": "experiments/splits/identity_phase2_capture.json"},
+  "splits": ["experiments/splits/identity_phase2_capture.json", "experiments/splits/identity_phase2_device_held_out.json",
+             "experiments/splits/identity_phase2_family_held_out.json"],
+  "pooled": ["exp_20261221T103433Z_benign_temp_sensor", "exp_20261221T111528Z_benign_all_devices",
+             "exp_20261221T143210Z_attack_syn_flood", "exp_20261221T143914Z_attack_flood_udp",
+             "exp_20261221T144333Z_attack_flood_icmp", "exp_20261221T145833Z_attack_scan_host",
+             "exp_20261221T145001Z_attack_mqtt_auth_abuse", "exp_20261221T145255Z_attack_mqtt_topic_abuse",
+             "exp_20261221T145533Z_attack_from_plug_syn_flood"]
+}

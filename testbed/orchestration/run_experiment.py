@@ -74,6 +74,8 @@ def resolve_label_windows(scenario, logs_dir, capture_start):
                     continue
                 ev = json.loads(line[line.index("{"):])
                 name = ev.get("event", "")
+                if name.startswith("reconnect_"):  # a benign device's own cycle, not the attack window
+                    continue
                 if name.endswith("_begin") and begin is None:
                     begin = ev["ts"]
                 elif name.endswith("_end"):

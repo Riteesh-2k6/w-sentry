@@ -1,0 +1,14 @@
+{
+  "name": "identity_phase2_family_held_out",
+  "description": "Family-held-out split (ADR-004): flood_tcp is never in train or val. Test holds both phase-2 SYN floods, from attacker-01 (E-WS1-01) and from smart-plug-01 (E-WS1-07), plus E002 (phase-1 flood_tcp): an unseen family, once from a device seen only as benign in training. Train: E001 and the five other phase-2 families (flood_udp, flood_icmp, scan_host, mqtt_auth_abuse, mqtt_topic_abuse), all from attacker-01 with its benign phase. Val: E000 benign. flood_tcp is the held-out family because it is the only one with an attack from a benign device, so this split tests family and attacker-identity generalisation together.",
+  "schema_version": "0.1.1",
+  "window": {"n": 32, "stride": 8},
+  "splits": {
+    "train": {"exp_ids": ["exp_20261221T111528Z_benign_all_devices", "exp_20261221T143914Z_attack_flood_udp",
+                          "exp_20261221T144333Z_attack_flood_icmp", "exp_20261221T145833Z_attack_scan_host",
+                          "exp_20261221T145001Z_attack_mqtt_auth_abuse", "exp_20261221T145255Z_attack_mqtt_topic_abuse"], "device_ids": null},
+    "val": {"exp_ids": ["exp_20261221T103433Z_benign_temp_sensor"], "device_ids": null},
+    "test": {"exp_ids": ["exp_20261221T143210Z_attack_syn_flood", "exp_20261221T145533Z_attack_from_plug_syn_flood",
+                         "exp_20261221T111852Z_attack_syn_flood"], "device_ids": null}
+  }
+}

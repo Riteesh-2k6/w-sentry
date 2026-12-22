@@ -4,9 +4,10 @@ Interface follows docs/architecture/overview.md section 5 so Member 2's label jo
 sequence builder (v2-ws2-features) can replace it: a window is N chronological flows of
 one device, stride S, feature-role columns only; device id is passed separately.
 
-Labelling: a flow is an attack when it lies inside an attack window and its endpoints are
-the window's attacker_ip/target_ip. The window comes from the attacker log's absolute
-*_begin/*_end events (authoritative, see WS1 note); if the log is absent, from the
+Labelling (same rule as feature-extractor/python/label_join.py): a flow is an attack when it
+overlaps an attack window and its endpoints are the window's attacker_ip and a target_ip (one
+address or a CIDR list). The window comes from the attacker log's absolute *_begin/*_end events
+(authoritative, see WS1 note); if the log is absent, from the
 manifest offsets relative to the first captured packet, widened by label_slack_s.
 Manifest start_utc is the orchestrator wall clock, not the first packet, so it is not used.
 
@@ -16,6 +17,7 @@ capture by flow start_ts, fractions of the capture span). Windows are cut per sp
 after the split (ADR-004), so none straddles a boundary.
 """
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +25,9 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
 from .config import REPO_ROOT
+
+sys.path.insert(0, str(REPO_ROOT / "feature-extractor/python"))
+from label_join import pair_matches  # noqa: E402
 
 SCHEMA = json.loads((REPO_ROOT / "feature-extractor/schema/flow_schema_v0.1.0.json").read_text())
 FEATURES = [f["name"] for f in SCHEMA["fields"] if f["role"] == "feature"]
@@ -85,9 +90,9 @@ def load_flows(exp_id, root=REPO_ROOT, lan_prefix="10.10.1.", slack_s=3.0):
     df["device_id"] = [resolve_device(a, b, inventory, lan_prefix) for a, b in zip(df.ip_a, df.ip_b)]
     df["label"] = m.get("label_default", BENIGN)
     for w in attack_windows(m, root, first_ts=float(df.start_ts.min()), slack_s=slack_s):
-        hit = ((df.start_ts >= w["t_begin"]) & (df.start_ts <= w["t_end"])
-               & (((df.ip_a == w["attacker_ip"]) & (df.ip_b == w["target_ip"]))
-                  | ((df.ip_b == w["attacker_ip"]) & (df.ip_a == w["target_ip"]))))
+        # label_join's rule: pair match (target_ip may be comma-separated CIDRs, scan_host) and the flow overlaps the window
+        pair = np.array([pair_matches({a, b}, w) for a, b in zip(df.ip_a, df.ip_b)], bool)
+        hit = (df.start_ts <= w["t_end"]) & (df.end_ts >= w["t_begin"]) & pair
         df.loc[hit, "label"] = w["label"]
     return df.sort_values(["device_id", "start_ts", "flow_id"]).reset_index(drop=True)
 
@@ -152,6 +157,8 @@ def window_aggregate(X):
 def prepare(cfg):
     """Config -> dict of splits with scaled flows, windows, binary and multi-class targets."""
     d = cfg["data"]
+    if d.get("representation", "flows") == "timebins":
+        return prepare_timebins(cfg)
     root = REPO_ROOT / d.get("dataset_root", ".")
     split = load_split(REPO_ROOT / d["split"])
     exp_ids = sorted({e["exp_id"] for entries in split.values() for e in entries})
@@ -163,7 +170,8 @@ def prepare(cfg):
     labels = [BENIGN] + sorted(set(flows.label) - {BENIGN})
     devices = {dev: i + 1 for i, dev in enumerate(sorted(set(parts["train"].device_id)))}  # 0 = unseen
     out = {"features": FEATURES, "labels": labels, "devices": devices, "scaler": scaler, "split": split,
-           "window": {"n": d["window_n"], "stride": d["window_stride"]}, "splits": {}}
+           "window": {"n": d["window_n"], "stride": d["window_stride"]},
+           "schema_version": SCHEMA["version"], "splits": {}}  # SCHEMA = the file FEATURES is derived from
     for name, df in parts.items():
         F = scaler.transform(df[FEATURES].values.astype(np.float64)).astype(np.float32) if len(df) else np.zeros((0, len(FEATURES)), np.float32)
         X, y, dev, exp, fids = build_windows(df, F, d["window_n"], d["window_stride"], d.get("pad_short", True), d.get("label_mode", "last"))
@@ -178,8 +186,74 @@ def prepare(cfg):
     return out
 
 
+def bin_windows(rows, feats, scaler, n, stride, label_mode="last"):
+    """Per (exp_id, device_id) bin sequence -> windows of n bins ending at every stride-th bin, last bin always.
+
+    Features are scaled with the train scaler, then empty bins are zeroed again and the mask is
+    appended as the last channel, so a masked zero is distinguishable from a scaled zero.
+    The first n-1 windows of a sequence are left-padded with masked zeros.
+    Returns X (W, n, F+1), mask (W, n), family label per window, device ids, exp ids, last bin index.
+    """
+    Xs, masks, labs, devs, exps, last = [], [], [], [], [], []
+    seqs = {}
+    for r in rows:  # builder order: exp, device, bin_index
+        seqs.setdefault((r["exp_id"], r["device_id"]), []).append(r)
+    for (exp, dev), seq in seqs.items():
+        m = np.array([r["active"] for r in seq], np.float32)
+        F = scaler.transform(np.array([[r[f] for f in feats] for r in seq], np.float64)).astype(np.float32) * m[:, None]
+        Z = np.vstack([np.zeros((n - 1, F.shape[1] + 1), np.float32), np.hstack([F, m[:, None]])])
+        fam = [r["attack_family"] if r["label"] else BENIGN for r in seq]
+        for end in sorted(range(len(seq) - 1, -1, -stride)):
+            Xs.append(Z[end:end + n]); masks.append(Z[end:end + n, -1])
+            win = fam[max(0, end - n + 1):end + 1]
+            att = [f for f in win if f != BENIGN]
+            labs.append(fam[end] if label_mode == "last" else (max(set(att), key=att.count) if att else BENIGN))
+            devs.append(dev); exps.append(exp); last.append(seq[end]["bin_index"])
+    if not Xs:
+        return np.zeros((0, n, len(feats) + 1), np.float32), np.zeros((0, n), np.float32), np.array([], str), np.array([], str), np.array([], str), np.array([], int)
+    return np.stack(Xs), np.stack(masks), np.array(labs), np.array(devs), np.array(exps), np.array(last)
+
+
+def prepare_timebins(cfg):
+    """Time-bin representation (ADR-008): same split-dict contract as prepare(), windows of n bins.
+
+    Reads a builder-format split manifest (experiments/splits/README.md) and calls
+    feature-extractor/python/timebins.py; the scaler is fit on active train bins only.
+    X has the timebin feature columns plus a trailing `active` mask channel.
+    """
+    import sys
+    sys.path.insert(0, str(REPO_ROOT / "feature-extractor/python"))
+    import timebins
+
+    d = cfg["data"]
+    split = json.loads((REPO_ROOT / d["split"]).read_text())
+    res = timebins.build(split, d["bin_s"], root=REPO_ROOT / d.get("dataset_root", "."))
+    feats = timebins.FEATURES
+    parts = {name: res["splits"][name]["rows"] if name in res["splits"] else [] for name in ("train", "val", "test")}
+    active = [[r[f] for f in feats] for r in parts["train"] if r["active"]]
+    scaler = StandardScaler().fit(np.array(active, np.float64))  # train, observed bins only
+    labels = [BENIGN] + sorted({r["attack_family"] for rows in parts.values() for r in rows if r["label"]})
+    devices = {dev: i + 1 for i, dev in enumerate(sorted({r["device_id"] for r in parts["train"]}))}  # 0 = unseen
+    n, stride = d["window_n"], d.get("window_stride", 1)
+    out = {"features": feats + ["active"], "labels": labels, "devices": devices, "scaler": scaler, "split": split,
+           "window": {"n": n, "stride": stride, "bin_s": d["bin_s"], "unit": "bins"}, "representation": "timebins",
+           "schema_version": f"timebin {res['schema_version']}", "splits": {}}
+    for name, rows in parts.items():
+        X, mask, y, dev, exp, last = bin_windows(rows, feats, scaler, n, stride, d.get("label_mode", "last"))
+        out["splits"][name] = {
+            "X": X, "mask": mask, "y": np.array([labels.index(l) for l in y], int), "bin": (y != BENIGN).astype(int),
+            "dev": np.array([devices.get(v, 0) for v in dev], int), "exp": exp, "last_bin": last,
+            "digest": res["splits"][name]["digest"] if name in res["splits"] else None,
+            "counts": {"bins": {str(k): int(v) for k, v in zip(*np.unique([r["attack_family"] if r["label"] else BENIGN for r in rows], return_counts=True))} if rows else {},
+                       "active_bins": int(sum(r["active"] for r in rows)),
+                       "windows": {str(k): int(v) for k, v in zip(*np.unique(y, return_counts=True))} if len(y) else {}},
+        }
+    return out
+
+
 def describe(data):
     lines = [f"features={len(data['features'])} labels={data['labels']} devices_in_train={len(data['devices'])} window n={data['window']['n']} stride={data['window']['stride']}"]
     for name, s in data["splits"].items():
-        lines.append(f"  {name}: flows={s['counts']['flows']} windows={s['counts']['windows']}")
+        unit = "flows" if "flows" in s["counts"] else "bins"
+        lines.append(f"  {name}: {unit}={s['counts'][unit]} windows={s['counts']['windows']}")
     return "\n".join(lines)

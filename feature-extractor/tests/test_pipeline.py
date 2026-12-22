@@ -73,5 +73,16 @@ def test_pipeline():
     run()
 
 
+def test_cidr_target_windows():
+    """scan_host windows list CIDRs: attacker to any address in them is attack, other pairs are not."""
+    w = {"attacker_ip": "10.10.1.66", "target_ip": "10.10.1.0/24,10.10.2.10/32"}
+    assert label_join.pair_matches({"10.10.1.66", "10.10.1.12"}, w)
+    assert label_join.pair_matches({"10.10.1.66", "10.10.2.10"}, w)
+    assert not label_join.pair_matches({"10.10.1.66", "10.10.2.22"}, w)
+    assert not label_join.pair_matches({"10.10.1.11", "10.10.1.12"}, w)
+    assert label_join.pair_matches({"10.10.1.66", "10.10.2.10"}, {"attacker_ip": "10.10.1.66", "target_ip": "10.10.2.10"})
+
+
 if __name__ == "__main__":
     run()
+    test_cidr_target_windows()

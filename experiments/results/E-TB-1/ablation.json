@@ -1,0 +1,461 @@
+{
+  "timebins_version": "0.1.0",
+  "schema_version": "0.1.0",
+  "split": "example_unseen_family",
+  "exp_ids": {
+    "train": [
+      "exp_20261221T111528Z_benign_all_devices",
+      "exp_20261221T111852Z_attack_syn_flood"
+    ],
+    "val": [
+      "exp_20261221T103433Z_benign_temp_sensor"
+    ],
+    "test": [
+      "exp_20261221T112217Z_attack_port_scan"
+    ]
+  },
+  "flow8_baseline": {
+    "n": 8,
+    "stride": 4,
+    "splits": {
+      "train": {
+        "windows": 108,
+        "attack_windows": 108,
+        "benign_windows": 0,
+        "sequences_with_a_window": 1,
+        "sequences_without_a_window": 14
+      },
+      "val": {
+        "windows": 0,
+        "attack_windows": 0,
+        "benign_windows": 0,
+        "sequences_with_a_window": 0,
+        "sequences_without_a_window": 2
+      },
+      "test": {
+        "windows": 499,
+        "attack_windows": 499,
+        "benign_windows": 0,
+        "sequences_with_a_window": 1,
+        "sequences_without_a_window": 7
+      }
+    }
+  },
+  "bins": {
+    "0.5": {
+      "train": {
+        "bins": 3652,
+        "sequences": 15,
+        "frac_active": 0.1528,
+        "frac_attack": 0.0112,
+        "attack_bins": 41,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 3465,
+        "benign_device_frac_active": 0.1483,
+        "device_frac_active": {
+          "attacker-01": 0.2353,
+          "coap-client-01": 0.3495,
+          "coap-sensor-01": 0.0121,
+          "gateway": 0.0384,
+          "plc-01": 0.0121,
+          "plc-poller-01": 0.2343,
+          "smart-plug-01": 0.1838,
+          "temp-sensor-01": 0.2081
+        },
+        "windows": [
+          {
+            "exp_id": "exp_20261221T111852Z_attack_syn_flood",
+            "label": "flood_tcp",
+            "window_s": 20.025,
+            "attack_bins": 41,
+            "coverage": 1.0,
+            "label_inflation": 1.0237
+          }
+        ],
+        "digest": "221a798f34e5444519c53b4bad0a1c049e774ade0209fe0db6338367688c26d9"
+      },
+      "val": {
+        "bins": 302,
+        "sequences": 2,
+        "frac_active": 0.1192,
+        "frac_attack": 0.0,
+        "attack_bins": 0,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 302,
+        "benign_device_frac_active": 0.1192,
+        "device_frac_active": {
+          "gateway": 0.0132,
+          "temp-sensor-01": 0.2252
+        },
+        "windows": [],
+        "digest": "618e52b1f7c35c4c439cb2fed8235490287fb5d82080c0895f729f39800d1201"
+      },
+      "test": {
+        "bins": 1456,
+        "sequences": 8,
+        "frac_active": 0.16,
+        "frac_attack": 0.0302,
+        "attack_bins": 44,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 1274,
+        "benign_device_frac_active": 0.146,
+        "device_frac_active": {
+          "attacker-01": 0.2582,
+          "coap-client-01": 0.3132,
+          "coap-sensor-01": 0.0165,
+          "gateway": 0.044,
+          "plc-01": 0.0165,
+          "plc-poller-01": 0.2253,
+          "smart-plug-01": 0.1868,
+          "temp-sensor-01": 0.2198
+        },
+        "windows": [
+          {
+            "exp_id": "exp_20261221T112217Z_attack_port_scan",
+            "label": "scan_port",
+            "window_s": 21.109,
+            "attack_bins": 44,
+            "coverage": 1.0,
+            "label_inflation": 1.0422
+          }
+        ],
+        "digest": "e07bbafbd23eef4e0aeed36b0054e29f729b74cad838a461d2a3369446d2920a"
+      }
+    },
+    "1": {
+      "train": {
+        "bins": 1830,
+        "sequences": 15,
+        "frac_active": 0.2809,
+        "frac_attack": 0.0115,
+        "attack_bins": 21,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 1736,
+        "benign_device_frac_active": 0.2823,
+        "device_frac_active": {
+          "attacker-01": 0.2553,
+          "coap-client-01": 0.625,
+          "coap-sensor-01": 0.0242,
+          "gateway": 0.0726,
+          "plc-01": 0.0242,
+          "plc-poller-01": 0.4677,
+          "smart-plug-01": 0.3629,
+          "temp-sensor-01": 0.3992
+        },
+        "windows": [
+          {
+            "exp_id": "exp_20261221T111852Z_attack_syn_flood",
+            "label": "flood_tcp",
+            "window_s": 20.025,
+            "attack_bins": 21,
+            "coverage": 1.0,
+            "label_inflation": 1.0487
+          }
+        ],
+        "digest": "d835d44f4a9cc5eeb0fa54b1cecca3379fa67463c054bc7d1614350253d817f1"
+      },
+      "val": {
+        "bins": 152,
+        "sequences": 2,
+        "frac_active": 0.2368,
+        "frac_attack": 0.0,
+        "attack_bins": 0,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 152,
+        "benign_device_frac_active": 0.2368,
+        "device_frac_active": {
+          "gateway": 0.0263,
+          "temp-sensor-01": 0.4474
+        },
+        "windows": [],
+        "digest": "ed18c92284063096c09d547d49127b76186e17cdb21ba37db84b684df295c1ef"
+      },
+      "test": {
+        "bins": 728,
+        "sequences": 8,
+        "frac_active": 0.2816,
+        "frac_attack": 0.0302,
+        "attack_bins": 22,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 637,
+        "benign_device_frac_active": 0.2826,
+        "device_frac_active": {
+          "attacker-01": 0.2747,
+          "coap-client-01": 0.5824,
+          "coap-sensor-01": 0.033,
+          "gateway": 0.0879,
+          "plc-01": 0.033,
+          "plc-poller-01": 0.4505,
+          "smart-plug-01": 0.3736,
+          "temp-sensor-01": 0.4176
+        },
+        "windows": [
+          {
+            "exp_id": "exp_20261221T112217Z_attack_port_scan",
+            "label": "scan_port",
+            "window_s": 21.109,
+            "attack_bins": 22,
+            "coverage": 1.0,
+            "label_inflation": 1.0422
+          }
+        ],
+        "digest": "cee3b9a40a54c9446a301f1a98d66cf36c98ce682f8413fe01d24246b6e4412e"
+      }
+    },
+    "2": {
+      "train": {
+        "bins": 915,
+        "sequences": 15,
+        "frac_active": 0.4667,
+        "frac_attack": 0.012,
+        "attack_bins": 11,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 868,
+        "benign_device_frac_active": 0.477,
+        "device_frac_active": {
+          "attacker-01": 0.2766,
+          "coap-client-01": 0.9516,
+          "coap-sensor-01": 0.0323,
+          "gateway": 0.129,
+          "plc-01": 0.0323,
+          "plc-poller-01": 0.8548,
+          "smart-plug-01": 0.6613,
+          "temp-sensor-01": 0.6774
+        },
+        "windows": [
+          {
+            "exp_id": "exp_20261221T111852Z_attack_syn_flood",
+            "label": "flood_tcp",
+            "window_s": 20.025,
+            "attack_bins": 11,
+            "coverage": 1.0,
+            "label_inflation": 1.0986
+          }
+        ],
+        "digest": "4913d5e934a7663876afe43a2d99240c36aa5653f492b578411fd3ac62490fd7"
+      },
+      "val": {
+        "bins": 76,
+        "sequences": 2,
+        "frac_active": 0.3553,
+        "frac_attack": 0.0,
+        "attack_bins": 0,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 76,
+        "benign_device_frac_active": 0.3553,
+        "device_frac_active": {
+          "gateway": 0.0263,
+          "temp-sensor-01": 0.6842
+        },
+        "windows": [],
+        "digest": "97353f4a74d3f3a30297a92810633c80b664fde85f28b79e950c92938511df6f"
+      },
+      "test": {
+        "bins": 368,
+        "sequences": 8,
+        "frac_active": 0.4348,
+        "frac_attack": 0.0299,
+        "attack_bins": 11,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 322,
+        "benign_device_frac_active": 0.4565,
+        "device_frac_active": {
+          "attacker-01": 0.2826,
+          "coap-client-01": 0.913,
+          "coap-sensor-01": 0.0435,
+          "gateway": 0.1522,
+          "plc-01": 0.0435,
+          "plc-poller-01": 0.7826,
+          "smart-plug-01": 0.6087,
+          "temp-sensor-01": 0.6522
+        },
+        "windows": [
+          {
+            "exp_id": "exp_20261221T112217Z_attack_port_scan",
+            "label": "scan_port",
+            "window_s": 21.109,
+            "attack_bins": 11,
+            "coverage": 1.0,
+            "label_inflation": 1.0422
+          }
+        ],
+        "digest": "259de363b2356cc7f371e89ab1bc6da5574773cf5527ec21dd205b0c0c39f611"
+      }
+    },
+    "5": {
+      "train": {
+        "bins": 369,
+        "sequences": 15,
+        "frac_active": 0.5637,
+        "frac_attack": 0.0136,
+        "attack_bins": 5,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 350,
+        "benign_device_frac_active": 0.5771,
+        "device_frac_active": {
+          "attacker-01": 0.3158,
+          "coap-client-01": 1.0,
+          "coap-sensor-01": 0.04,
+          "gateway": 0.26,
+          "plc-01": 0.04,
+          "plc-poller-01": 0.94,
+          "smart-plug-01": 0.94,
+          "temp-sensor-01": 0.82
+        },
+        "windows": [
+          {
+            "exp_id": "exp_20261221T111852Z_attack_syn_flood",
+            "label": "flood_tcp",
+            "window_s": 20.025,
+            "attack_bins": 5,
+            "coverage": 1.0,
+            "label_inflation": 1.2484
+          }
+        ],
+        "digest": "5c2fb202d960c702c8defc4ff6c58ccbd096c89551a5b0df156b6dbd9c998467"
+      },
+      "val": {
+        "bins": 32,
+        "sequences": 2,
+        "frac_active": 0.4688,
+        "frac_attack": 0.0,
+        "attack_bins": 0,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 32,
+        "benign_device_frac_active": 0.4688,
+        "device_frac_active": {
+          "gateway": 0.0625,
+          "temp-sensor-01": 0.875
+        },
+        "windows": [],
+        "digest": "e6aca5a6b827feb96613c1e3ee036a1c18f29023cdfe4655425d06a8cee3f0fc"
+      },
+      "test": {
+        "bins": 152,
+        "sequences": 8,
+        "frac_active": 0.5329,
+        "frac_attack": 0.0329,
+        "attack_bins": 5,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 133,
+        "benign_device_frac_active": 0.5639,
+        "device_frac_active": {
+          "attacker-01": 0.3158,
+          "coap-client-01": 1.0,
+          "coap-sensor-01": 0.0526,
+          "gateway": 0.2632,
+          "plc-01": 0.0526,
+          "plc-poller-01": 0.8947,
+          "smart-plug-01": 0.8947,
+          "temp-sensor-01": 0.7895
+        },
+        "windows": [
+          {
+            "exp_id": "exp_20261221T112217Z_attack_port_scan",
+            "label": "scan_port",
+            "window_s": 21.109,
+            "attack_bins": 5,
+            "coverage": 1.0,
+            "label_inflation": 1.1843
+          }
+        ],
+        "digest": "6abcdad04e4c950bbe433a368ec9452b30d1dd02a26178ea31b09c0ec53695ef"
+      }
+    },
+    "10": {
+      "train": {
+        "bins": 192,
+        "sequences": 15,
+        "frac_active": 0.5833,
+        "frac_attack": 0.0156,
+        "attack_bins": 3,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 182,
+        "benign_device_frac_active": 0.5934,
+        "device_frac_active": {
+          "attacker-01": 0.4,
+          "coap-client-01": 1.0,
+          "coap-sensor-01": 0.0769,
+          "gateway": 0.3462,
+          "plc-01": 0.0769,
+          "plc-poller-01": 0.9231,
+          "smart-plug-01": 0.9231,
+          "temp-sensor-01": 0.8077
+        },
+        "windows": [
+          {
+            "exp_id": "exp_20261221T111852Z_attack_syn_flood",
+            "label": "flood_tcp",
+            "window_s": 20.025,
+            "attack_bins": 3,
+            "coverage": 1.0,
+            "label_inflation": 1.4981
+          }
+        ],
+        "digest": "bb96a886069be17c25fd2dc742b7583555f1e4dfab40e90ae1b7351f600f458d"
+      },
+      "val": {
+        "bins": 16,
+        "sequences": 2,
+        "frac_active": 0.5,
+        "frac_attack": 0.0,
+        "attack_bins": 0,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 16,
+        "benign_device_frac_active": 0.5,
+        "device_frac_active": {
+          "gateway": 0.125,
+          "temp-sensor-01": 0.875
+        },
+        "windows": [],
+        "digest": "60a188e673552e1a1688ab8b416d6955f9a6e78c3a3eabf8d7e495afa7fff7b3"
+      },
+      "test": {
+        "bins": 80,
+        "sequences": 8,
+        "frac_active": 0.575,
+        "frac_attack": 0.0375,
+        "attack_bins": 3,
+        "attack_bins_without_attack_pkts": 0,
+        "attack_pkts_in_benign_bins": 0,
+        "benign_device_bins": 70,
+        "benign_device_frac_active": 0.6,
+        "device_frac_active": {
+          "attacker-01": 0.4,
+          "coap-client-01": 1.0,
+          "coap-sensor-01": 0.1,
+          "gateway": 0.4,
+          "plc-01": 0.1,
+          "plc-poller-01": 0.9,
+          "smart-plug-01": 0.9,
+          "temp-sensor-01": 0.8
+        },
+        "windows": [
+          {
+            "exp_id": "exp_20261221T112217Z_attack_port_scan",
+            "label": "scan_port",
+            "window_s": 21.109,
+            "attack_bins": 3,
+            "coverage": 1.0,
+            "label_inflation": 1.4212
+          }
+        ],
+        "digest": "096066a773d1aa4f0a4ba037a46b3e091758232fe09d5e14dddb90804ecfbf93"
+      }
+    }
+  }
+}

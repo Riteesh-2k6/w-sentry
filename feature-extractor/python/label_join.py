@@ -23,6 +23,7 @@ import hashlib
 import json
 import re
 import sys
+from ipaddress import ip_address, ip_network
 from collections import Counter
 from pathlib import Path
 
@@ -42,6 +43,8 @@ def log_window(exp_id, attacker_device, root=ROOT):
         if not m:
             continue
         ev = json.loads(m.group(0))
+        if ev.get("event", "").startswith("reconnect_"):
+            continue
         if ev.get("event", "").endswith("_begin"):
             begin = ev["ts"]
         elif ev.get("event", "").endswith("_end"):
@@ -72,11 +75,21 @@ def resolve_windows(manifest, capture_start, source="auto", root=ROOT):
     return out
 
 
+def pair_matches(ends, w):
+    """attacker_ip plus one target. target_ip is one address, or comma-separated CIDRs (scan_host sweeps)."""
+    if w["attacker_ip"] not in ends:
+        return False
+    if "/" not in w["target_ip"] and "," not in w["target_ip"]:
+        return ends == {w["attacker_ip"], w["target_ip"]}
+    other = (ends - {w["attacker_ip"]}) or {w["attacker_ip"]}
+    return any(ip_address(o) in ip_network(c.strip(), strict=False) for o in other for c in w["target_ip"].split(","))
+
+
 def label_flow(row, windows, default):
     ends = {row["ip_a"], row["ip_b"]}
     s, e = float(row["start_ts"]), float(row["end_ts"])
     for w in windows:
-        if ends == {w["attacker_ip"], w["target_ip"]} and s <= w["end_ts"] and e >= w["start_ts"]:
+        if pair_matches(ends, w) and s <= w["end_ts"] and e >= w["start_ts"]:
             w["flows"] += 1
             return "attack", w["label"]
     return default, "none"

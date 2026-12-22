@@ -27,6 +27,7 @@ SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schema"
 
 
 def feature_names(schema_version):
+    # icmp_* columns are missing from 0.1.x flows.csv and read as -1 (the 0.2.0 value for non-ICMP flows)
     schema = json.loads((SCHEMA_DIR / f"flow_schema_v{schema_version}.json").read_text())
     return [f["name"] for f in schema["fields"] if f["role"] == "feature"]
 
@@ -46,7 +47,7 @@ def windows_for(flows, n, stride, feats):
         assert len({r["exp_id"] for r in chunk}) == 1 and len({r["device_id"] for r in chunk}) == 1, "window straddles exp/device"
         fams = Counter(r["attack_family"] for r in chunk if r["label"] == "attack")
         ids = [int(r["flow_id"]) for r in chunk]  # emission order != chronological order, so keep min/max
-        yield ([[float(r[f]) for f in feats] for r in chunk],
+        yield ([[float(r.get(f) or -1) if f.startswith("icmp_") else float(r[f]) for f in feats] for r in chunk],
                {"device_id": chunk[0]["device_id"], "exp_id": chunk[0]["exp_id"],
                 "flow_id_min": min(ids), "flow_id_max": max(ids),
                 "start_ts": float(chunk[0]["start_ts"]), "end_ts": max(float(r["end_ts"]) for r in chunk),

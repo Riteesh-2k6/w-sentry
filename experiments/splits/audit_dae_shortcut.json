@@ -1,0 +1,22 @@
+{
+  "name": "audit_dae_shortcut",
+  "level": "capture (leave one capture out) and device (leave one benign device out)",
+  "note": "DAE shortcut audit (ADR-009 item 4). The DAE trains on benign flows of the train captures only (attack flows in train captures are dropped). loco_*: the test capture is unseen; E000 (earlier single-sensor session) is a second unseen benign session in every fold. dho_*: one benign device is removed from training everywhere and tested on its benign flows in every capture plus all attack flows. No time interval of a test capture is in training for loco; for dho the held-out device's flows never are.",
+  "captures": {"E000": "exp_20261221T103433Z_benign_temp_sensor", "E001": "exp_20261221T111528Z_benign_all_devices",
+               "E002": "exp_20261221T111852Z_attack_syn_flood", "E003": "exp_20261221T112217Z_attack_port_scan"},
+  "folds": {
+    "loco_E001": {"train": {"exp_ids": ["E002", "E003"]}, "test": {"exp_ids": ["E001", "E000"]}},
+    "loco_E002": {"train": {"exp_ids": ["E001", "E003"]}, "test": {"exp_ids": ["E002", "E000"]}},
+    "loco_E003": {"train": {"exp_ids": ["E001", "E002"]}, "test": {"exp_ids": ["E003", "E000"]}},
+    "dho_temp-sensor-01": {"train": {"exp_ids": ["E001", "E002", "E003"], "exclude_devices": ["temp-sensor-01"]},
+                           "test": {"exp_ids": ["E000", "E001", "E002", "E003"], "devices": ["temp-sensor-01"], "plus_attack_flows": true}},
+    "dho_smart-plug-01": {"train": {"exp_ids": ["E001", "E002", "E003"], "exclude_devices": ["smart-plug-01"]},
+                          "test": {"exp_ids": ["E001", "E002", "E003"], "devices": ["smart-plug-01"], "plus_attack_flows": true}},
+    "dho_plc-01": {"train": {"exp_ids": ["E001", "E002", "E003"], "exclude_devices": ["plc-01"]},
+                   "test": {"exp_ids": ["E001", "E002", "E003"], "devices": ["plc-01"], "plus_attack_flows": true}},
+    "dho_coap-sensor-01": {"train": {"exp_ids": ["E001", "E002", "E003"], "exclude_devices": ["coap-sensor-01"]},
+                           "test": {"exp_ids": ["E001", "E002", "E003"], "devices": ["coap-sensor-01"], "plus_attack_flows": true}},
+    "dho_gateway": {"train": {"exp_ids": ["E001", "E002", "E003"], "exclude_devices": ["gateway"]},
+                    "test": {"exp_ids": ["E000", "E001", "E002", "E003"], "devices": ["gateway"], "plus_attack_flows": true}}
+  }
+}
