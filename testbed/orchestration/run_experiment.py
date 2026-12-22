@@ -150,7 +150,8 @@ def main():
              for d in scenario["devices"] if d["role"] not in ("gateway", "mqtt_broker")}}
     services = list(names)
     try:
-        compose("up", "-d", "--build", *services, env=env)
+        build = [] if os.environ.get("IOTV2_NO_BUILD") else ["--build"]  # campaigns: one prebuilt image set, no registry calls
+        compose("up", "-d", *build, *services, env=env)
         print(f"recording {a.duration}s ...", flush=True)
         time.sleep(a.duration)
     finally:

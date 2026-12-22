@@ -73,6 +73,7 @@ def record(fam, sender, override, sid):
 sysctl -w net.bridge.bridge-nf-call-iptables=0 >/dev/null
 docker compose -f testbed/network/docker-compose.yml down -v --remove-orphans >/dev/null 2>&1
 export IOTV2_GIT_COMMIT={commit}
+export IOTV2_NO_BUILD=1
 {extra}
 python3 testbed/orchestration/run_experiment.py --scenario {sid} --duration {dur} > /tmp/rep.log 2>&1 < /dev/null
 rc=$?
