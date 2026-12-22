@@ -49,33 +49,18 @@ FLAGS = (("syn_cnt", flowmeter.TCP_SYN), ("ack_cnt", flowmeter.TCP_ACK), ("fin_c
 PROTO = {6: "tcp_pkts", 17: "udp_pkts", 1: "icmp_pkts", 2054: "arp_pkts"}
 
 
-class _Table(flowmeter.FlowTable):
-    """FlowTable that remembers the flow_id each Flow object was emitted with."""
-
-    def __init__(self, timeout, icmp_keying=True):
-        super().__init__(timeout, icmp_keying)
-        self.ids, self.last = {}, None
-
-    def _emit(self, key, reason):
-        self.last = self.active[key]
-        self.ids[self.last] = self.next_id
-        super()._emit(key, reason)
-
-
 def packets(pcap_path, timeout=120.0, icmp_keying=True):
     """[ts, flow_id, direction, frame_len, payload, flags, proto] per modelled packet, capture order."""
-    table, out = _Table(timeout, icmp_keying), []
+    table, out = flowmeter.FlowTable(timeout, icmp_keying), []
     for ts, linktype, data, origlen in flowmeter.read_pcap(pcap_path):
         p = flowmeter.parse_packet(linktype, data)
         if p is None:
             continue
-        key = table.key_of(p)
-        table.add(ts, p, origlen)
-        flow = table.active.get(key) or table.last  # a flow ended by RST is emitted at once
-        out.append([ts, flow, flow.dirs[-1], origlen, p["payload"], p["flags"], p["proto"]])
-    table.flush()
+        flow = table.add(ts, p, origlen)
+        out.append([ts, flow.created, flow.dirs[-1], origlen, p["payload"], p["flags"], p["proto"]])
+    ids = {created: flow_id for flow_id, created, _, _ in table.results()}
     for rec in out:
-        rec[1] = table.ids[rec[1]]
+        rec[1] = ids[rec[1]]
     return out
 
 
