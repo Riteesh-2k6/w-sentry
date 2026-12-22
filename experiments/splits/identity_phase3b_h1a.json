@@ -1,0 +1,57 @@
+{
+  "name": "identity_phase3b_h1a",
+  "description": "Confirmatory split for H1a' and H1b' (protocol experiments/configs/m3_tcn_h1a_protocol.md, E-M3-TCN-8). Train: the 15 train captures of identity_phase3b_capture plus the ICMP flood 043017Z. Val: the seven seed-13 captures, so early stopping sees attack families that are in train. Test: the eight seed-17 captures, one per family plus benign with attacker discovery. An exp_id of the form UNRESOLVED:<attack_family>:s17 is a placeholder for a capture that did not exist when the split was written; the loader refuses it. python -m models.tcn.h1a fills them from the manifests.",
+  "schema_version": "0.2.0",
+  "window": {
+    "n": 32,
+    "stride": 8
+  },
+  "splits": {
+    "train": {
+      "exp_ids": [
+        "exp_20261222T041848Z_benign_all_devices_v3",
+        "exp_20261222T043329Z_benign_all_devices_v3_s11",
+        "exp_20261222T040908Z_attack_syn_flood_v3",
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11",
+        "exp_20261222T041209Z_attack_from_plug_to_broker",
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11",
+        "exp_20261222T042225Z_attack_from_poller_scan",
+        "exp_20261222T054051Z_attack_flood_udp_v3",
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11",
+        "exp_20261222T055148Z_attack_scan_host_v3",
+        "exp_20261222T061632Z_attack_scan_host_v3_s11",
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3",
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11",
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3",
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11",
+        "exp_20261222T043017Z_attack_flood_icmp_v3"
+      ],
+      "device_ids": null
+    },
+    "val": {
+      "exp_ids": [
+        "exp_20261222T043639Z_benign_all_devices_v3_s13",
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13",
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13",
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13",
+        "exp_20261222T062001Z_attack_scan_host_v3_s13",
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13",
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13"
+      ],
+      "device_ids": null
+    },
+    "test": {
+      "exp_ids": [
+        "UNRESOLVED:none:s17",
+        "UNRESOLVED:flood_tcp:s17",
+        "UNRESOLVED:flood_udp:s17",
+        "UNRESOLVED:flood_icmp:s17",
+        "UNRESOLVED:scan_port:s17",
+        "UNRESOLVED:scan_host:s17",
+        "UNRESOLVED:mqtt_auth_abuse:s17",
+        "UNRESOLVED:mqtt_topic_abuse:s17"
+      ],
+      "device_ids": null
+    }
+  }
+}

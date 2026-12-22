@@ -110,14 +110,33 @@ def load_flows(exp_id, root=REPO_ROOT, lan_prefix="10.10.1.", slack_s=3.0):
     return df.sort_values(["device_id", "start_ts", "flow_id"]).reset_index(drop=True)
 
 
-def load_split(path):
+PLACEHOLDER = "UNRESOLVED:"  # UNRESOLVED:<attack_family>:s<seed>, a registered capture that does not exist yet
+
+
+def is_placeholder(exp_id):
+    return isinstance(exp_id, str) and exp_id.startswith(PLACEHOLDER)
+
+
+def read_split(path, parts=None):
+    """Split file as written, limited to `parts` (data.parts, e.g. a pilot without test); refuses placeholder captures."""
+    spec = json.loads(Path(path).read_text())
+    if "splits" in spec:
+        if parts:
+            spec["splits"] = {k: v for k, v in spec["splits"].items() if k in parts}
+        bad = {k: [e for e in v["exp_ids"] if is_placeholder(e)] for k, v in spec["splits"].items()}
+        if any(bad.values()):
+            raise ValueError(f"{path}: unresolved captures, refusing to train: {({k: v for k, v in bad.items() if v})}")
+    return spec
+
+
+def load_split(path, parts=None):
     """Split file -> {train, val, test: [entry]}, entry = {exp_id, from_frac?, to_frac?, device_ids?}.
 
     Two file formats: the smoke format (top-level train/val/test lists of exp_id or
     {exp_id, from_frac, to_frac}) and the builder format of experiments/splits/README.md
     ({"splits": {name: {"exp_ids", "device_ids"}}}, used by the identity splits).
     """
-    spec = json.loads(Path(path).read_text())
+    spec = read_split(path, parts)
     if "splits" in spec:
         return {name: [{"exp_id": e, "device_ids": s.get("device_ids", [])} for e in s["exp_ids"]]
                 for name, s in ((n, spec["splits"].get(n, {"exp_ids": []})) for n in ("train", "val", "test"))}
@@ -189,7 +208,7 @@ def prepare(cfg):
     if d.get("representation", "flows") == "timebins":
         return prepare_timebins(cfg)
     root = REPO_ROOT / d.get("dataset_root", ".")
-    split = load_split(REPO_ROOT / d["split"])
+    split = load_split(REPO_ROOT / d["split"], d.get("parts"))
     exp_ids = sorted({e["exp_id"] for entries in split.values() for e in entries})
     flows = pd.concat([load_flows(e, root, d.get("lan_prefix", "10.10.1."), d.get("label_slack_s", 3.0)) for e in exp_ids],
                       ignore_index=True)
@@ -264,7 +283,7 @@ def prepare_timebins(cfg):
     import timebins
 
     d = cfg["data"]
-    split = json.loads((REPO_ROOT / d["split"]).read_text())
+    split = read_split(REPO_ROOT / d["split"], d.get("parts"))
     res = timebins.build(split, d["bin_s"], root=REPO_ROOT / d.get("dataset_root", "."))
     feats = timebins.FEATURES
     parts = {name: res["splits"][name]["rows"] if name in res["splits"] else [] for name in ("train", "val", "test")}
