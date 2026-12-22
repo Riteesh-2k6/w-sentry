@@ -1,6 +1,6 @@
 # Protocol: frozen models on independent captures, and the architecture comparison (E-M3-CMP-2)
 
-Registered: commit and UTC time are added in the next commit.
+Registered: commit d295fceed3db8afa52e574f645a86f09e94c3998, 2026-12-22T12:38:45Z (pushed to origin/v2-ws3-m3-compare by 2026-12-22T12:38:50Z).
 
 Date: 2026-12-22. Owner: Member 3. Written before any capture of the campaign existed in the repository or in the shared capture store.
 Nothing below may change after this commit, except by a dated addendum at the end that says what was known when it was written.
