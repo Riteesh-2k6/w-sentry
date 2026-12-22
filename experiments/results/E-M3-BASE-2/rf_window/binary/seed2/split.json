@@ -1,0 +1,95 @@
+{
+  "name": "identity_phase3b_device_held_out",
+  "description": "Device-held-out split (ADR-004, ADR-009) on phase-3 captures only. smart-plug-01 never appears in train or val; test is every smart-plug-01 flow of the same captures, including its three floods of the broker. Same scheme as identity_phase3_device_held_out, with the four phase-2 captures replaced by the 12 _v3 ones. The same exp_id appears in train and test only with disjoint device lists (sequences.py asserts it). Val: benign seed 13 without the plug.",
+  "schema_version": "0.2.0",
+  "window": {
+    "n": 32,
+    "stride": 8
+  },
+  "splits": {
+    "train": {
+      "exp_ids": [
+        "exp_20261222T041848Z_benign_all_devices_v3",
+        "exp_20261222T043329Z_benign_all_devices_v3_s11",
+        "exp_20261222T040908Z_attack_syn_flood_v3",
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11",
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13",
+        "exp_20261222T041209Z_attack_from_plug_to_broker",
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11",
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13",
+        "exp_20261222T042225Z_attack_from_poller_scan",
+        "exp_20261222T042651Z_attack_port_scan_v3",
+        "exp_20261222T043017Z_attack_flood_icmp_v3",
+        "exp_20261222T054051Z_attack_flood_udp_v3",
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11",
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13",
+        "exp_20261222T055148Z_attack_scan_host_v3",
+        "exp_20261222T061632Z_attack_scan_host_v3_s11",
+        "exp_20261222T062001Z_attack_scan_host_v3_s13",
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3",
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11",
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13",
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3",
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11",
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13"
+      ],
+      "device_ids": [
+        "temp-sensor-01",
+        "plc-01",
+        "plc-poller-01",
+        "coap-sensor-01",
+        "coap-client-01",
+        "attacker-01",
+        "broker",
+        "gateway",
+        "unknown"
+      ]
+    },
+    "val": {
+      "exp_ids": [
+        "exp_20261222T043639Z_benign_all_devices_v3_s13"
+      ],
+      "device_ids": [
+        "temp-sensor-01",
+        "plc-01",
+        "plc-poller-01",
+        "coap-sensor-01",
+        "coap-client-01",
+        "attacker-01",
+        "broker",
+        "gateway",
+        "unknown"
+      ]
+    },
+    "test": {
+      "exp_ids": [
+        "exp_20261222T041848Z_benign_all_devices_v3",
+        "exp_20261222T043329Z_benign_all_devices_v3_s11",
+        "exp_20261222T040908Z_attack_syn_flood_v3",
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11",
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13",
+        "exp_20261222T041209Z_attack_from_plug_to_broker",
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11",
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13",
+        "exp_20261222T042225Z_attack_from_poller_scan",
+        "exp_20261222T042651Z_attack_port_scan_v3",
+        "exp_20261222T043017Z_attack_flood_icmp_v3",
+        "exp_20261222T054051Z_attack_flood_udp_v3",
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11",
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13",
+        "exp_20261222T055148Z_attack_scan_host_v3",
+        "exp_20261222T061632Z_attack_scan_host_v3_s11",
+        "exp_20261222T062001Z_attack_scan_host_v3_s13",
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3",
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11",
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13",
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3",
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11",
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13"
+      ],
+      "device_ids": [
+        "smart-plug-01"
+      ]
+    }
+  }
+}
