@@ -42,6 +42,9 @@ def windows(df, scaler, cols, rep):
     return {"X": np.ascontiguousarray(X[..., cols]), "bin": (y != D.BENIGN).astype(int), "label": y, "dev": dev, "exp": exp}
 
 
+_FITS = {}  # folds that share a training spec share the fit (fit is deterministic given the seed)
+
+
 def run_fold(flows, fold, captures, feats, rep, cfg, seed):
     tr = select(flows, fold["train"], captures)
     tr = tr[tr.label == D.BENIGN].reset_index(drop=True)  # anomaly detector: benign only
@@ -49,8 +52,11 @@ def run_fold(flows, fold, captures, feats, rep, cfg, seed):
     scaler = StandardScaler().fit(tr[D.FEATURES].values.astype(np.float64))  # train benign only
     cols = [D.FEATURES.index(f) for f in feats]  # per-column scaling, so slicing after scaling = scaling the subset
     Wtr, Wte = windows(tr, scaler, cols, rep), windows(te, scaler, cols, rep)
-    set_seed(seed)
-    model, _ = fit(Wtr["X"], cfg["model"], cfg["train"], seed)
+    key = json.dumps([fold["train"], feats, rep, seed], sort_keys=True)
+    if key not in _FITS:
+        set_seed(seed)
+        _FITS[key] = fit(Wtr["X"], cfg["model"], cfg["train"], seed)[0]
+    model = _FITS[key]
     thr = float(np.quantile(scores(model, Wtr["X"])[0], cfg["model"]["threshold_quantile"]))
     m = evaluate(model, Wte, thr, feats)
     s = scores(model, Wte["X"])[0]

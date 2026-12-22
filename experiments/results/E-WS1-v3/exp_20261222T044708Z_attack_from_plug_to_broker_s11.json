@@ -1,0 +1,113 @@
+{
+ "exp_id": "exp_20261222T044708Z_attack_from_plug_to_broker_s11",
+ "pass": false,
+ "checks": {
+  "every_device_logged_activity": true,
+  "zero_device_failures": true,
+  "mqtt_clients_connected_and_published": true,
+  "zero_broker_denials": true,
+  "one_event_per_log_line": true,
+  "sha256_matches": true,
+  "no_truncation": true,
+  "first_last_match_manifest": true,
+  "packets_match_extraction": true,
+  "tcpdump_stats_consistent": true,
+  "tcpdump_exit_0": true,
+  "no_label_windows": false,
+  "only_benign_flows": false,
+  "manifest_keys_present": true,
+  "first_packet_ts_set": true,
+  "extraction_matches_flows_csv": true
+ },
+ "info": {
+  "device_events": {
+   "coap-client-01": {
+    "start": 2,
+    "value_update": 75,
+    "get_ok": 104,
+    "notify": 75
+   },
+   "coap-sensor-01": {
+    "start": 1,
+    "value_update": 81,
+    "get": 185
+   },
+   "plc-01": {
+    "start": 1,
+    "register_write": 14
+   },
+   "plc-poller-01": {
+    "start": 2,
+    "poll": 253,
+    "write": 14
+   },
+   "smart-plug-01": {
+    "start": 2,
+    "state_report": 168,
+    "reconnect_begin": 159,
+    "connected": 159,
+    "disconnected": 159,
+    "reconnect_end": 158,
+    "discovery_start": 1,
+    "cmd_sent": 20,
+    "discovery_stop": 1,
+    "cmd_applied": 5,
+    "flood_begin": 1,
+    "flood_progress": 2,
+    "flood_end": 1,
+    "stop": 1
+   },
+   "temp-sensor-01": {
+    "start": 1,
+    "connected": 37,
+    "publish": 67,
+    "reconnect_begin": 37,
+    "disconnected": 37,
+    "reconnect_end": 36,
+    "idle_begin": 1,
+    "idle_end": 1
+   }
+  },
+  "broker": {
+   "connect": {
+    "temp-sensor-01": 37,
+    "smart-plug-01": 159
+   },
+   "publish": {
+    "temp-sensor-01": 67,
+    "smart-plug-01": 193
+   },
+   "denied": {},
+   "not_authorised": 0,
+   "listeners": [
+    "1883",
+    "1884"
+   ]
+  },
+  "device_failures": {
+   "coap-client-01": {},
+   "coap-sensor-01": {},
+   "plc-01": {},
+   "plc-poller-01": {},
+   "smart-plug-01": {},
+   "temp-sensor-01": {}
+  },
+  "log_defects": {},
+  "capture": {
+   "sha256": "34c640c43a3619f32df4985b843cd5165a32d6b755b8f5121eff074e78b1e654",
+   "packets": 6104,
+   "first_ts": 1797914839.570538,
+   "last_ts": 1797915001.243546,
+   "trailing_bytes": 0,
+   "tcpdump_captured": 6104,
+   "tcpdump_dropped_by_kernel": 0,
+   "gateway_exit_code": 0
+  },
+  "labels": {
+   "attack": 207,
+   "benign": 544
+  },
+  "flows": 751
+ },
+ "note": "attack run: no_label_windows and only_benign_flows do not apply"
+}

@@ -1,0 +1,202 @@
+{
+  "exp_id": "exp_20261222T042225Z_attack_from_poller_scan",
+  "scenario_id": "attack_from_poller_scan",
+  "description": "Phase-3 identity control (ADR-009), seed 7. No attacker container. The PLC poller scans PLC ports 400-599 (502 open) while it keeps polling. The target is the PLC, not the broker: poller and broker share the upstream subnet, so that traffic never crosses the capturing gateway. Run with --duration 140.",
+  "attack_family": "scan_port",
+  "label_default": "benign",
+  "label_windows": [
+    {
+      "label": "scan_port",
+      "attacker_ip": "10.10.2.22",
+      "target_ip": "10.10.1.21",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1797913441.793912,
+      "end_ts": 1797913446.579922,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        60,
+        70
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    }
+  ],
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-22T04:22:25.959162+00:00",
+  "end_utc": "2026-12-22T04:26:39.289795+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1797913373.199105,
+    "last_packet_ts": 1797913562.084872,
+    "duration_s": 188.885767
+  },
+  "requested_duration_s": 140,
+  "generator_config": {
+    "SENSOR_SEED": "71",
+    "PLUG_SEED": "72",
+    "PLC_SEED": "73",
+    "POLLER_SEED": "74",
+    "COAP_SEED": "75",
+    "COAP_CLIENT_SEED": "76",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "POLLER_ATTACK_FAMILY": "scan_port",
+    "POLLER_ATTACK_TARGET_IP": "10.10.1.21",
+    "POLLER_ATTACK_START_OFFSET_S": "60",
+    "POLLER_ATTACK_DURATION_S": "10",
+    "POLLER_ATTACK_RATE_PPS": "50",
+    "POLLER_ATTACK_SCAN_PORT_LO": "400",
+    "POLLER_ATTACK_SCAN_PORT_HI": "599",
+    "POLLER_ATTACK_SPORTS": "1024-32767"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "883a2b5de06f0bbe06da5b98b5ed2ba84508a44427f3501d694cde0e975b431b",
+  "git": {
+    "commit": "none",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261222T042225Z_attack_from_poller_scan/exp_20261222T042225Z_attack_from_poller_scan.pcap",
+    "sha256": "bb2346ba4444583f08b778446ba8ceeded27a49ecd3a9c0f03e1ab0454db1d89",
+    "bytes": 567590
+  },
+  "logs": [
+    "broker.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "temp-sensor-01.log"
+  ],
+  "services": {
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "coap-client-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "plc-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-poller-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.2.0",
+    "schema_version": "0.2.0",
+    "flow_timeout_s": 120.0,
+    "flows": 781,
+    "packets": 6264,
+    "ipv4": 6163,
+    "arp": 101,
+    "other": 0,
+    "tcp": 5754,
+    "udp": 407,
+    "icmp": 2
+  },
+  "processed": "dataset/processed/exp_20261222T042225Z_attack_from_poller_scan/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  }
+}

@@ -1,0 +1,267 @@
+{
+  "exp_id": "exp_20261222T044337Z_attack_syn_flood_v3_s13",
+  "scenario_id": "attack_syn_flood_v3_s13",
+  "description": "Phase-3 identity control (ADR-009), seed 13. SYN flood from attacker-01 to the broker 10.10.2.10:1883 between two heavy benign phases. Run with --duration 140.",
+  "attack_family": "flood_tcp",
+  "label_default": "benign",
+  "label_windows": [
+    {
+      "label": "flood_tcp",
+      "attacker_ip": "10.10.1.66",
+      "target_ip": "10.10.2.10",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1797914709.0496,
+      "end_ts": 1797914719.075136,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        60,
+        70
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    }
+  ],
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "attacker-01",
+      "role": "attacker",
+      "ip": "10.10.1.66",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-22T04:43:37.271134+00:00",
+  "end_utc": "2026-12-22T04:47:02.741136+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1797914642.18155,
+    "last_packet_ts": 1797914803.910437,
+    "duration_s": 161.728887
+  },
+  "requested_duration_s": 140,
+  "generator_config": {
+    "SENSOR_SEED": "131",
+    "PLUG_SEED": "132",
+    "PLC_SEED": "133",
+    "POLLER_SEED": "134",
+    "COAP_SEED": "135",
+    "COAP_CLIENT_SEED": "136",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "ATTACK_BENIGN_PHASE": "1",
+    "ATTACK_BENIGN_MIX": "1",
+    "ATTACK_BENIGN_PERIOD_S": "0.2",
+    "ATTACK_START_OFFSET_S": "60",
+    "ATTACK_DURATION_S": "10",
+    "ATTACK_BENIGN_AFTER_S": "60",
+    "ATTACK_RATE_PPS": "50",
+    "ATTACK_MAX_PPS": "200",
+    "ATTACK_TARGET_IP": "10.10.2.10",
+    "ATTACK_SEED": "13",
+    "ATTACK_FAMILY": "flood_tcp",
+    "ATTACK_TARGET_PORT": "1883",
+    "ATTACK_SPORTS": "1024-32767"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "883a2b5de06f0bbe06da5b98b5ed2ba84508a44427f3501d694cde0e975b431b",
+  "git": {
+    "commit": "none",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261222T044337Z_attack_syn_flood_v3_s13/exp_20261222T044337Z_attack_syn_flood_v3_s13.pcap",
+    "sha256": "c47c05499a9d1f1217ea93ba70d7bca5a908d99ced7c6f6ade4c25321db99326",
+    "bytes": 1170803
+  },
+  "logs": [
+    "attacker-01.log",
+    "broker.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "temp-sensor-01.log"
+  ],
+  "services": {
+    "attacker-01": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "coap-client-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "plc-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-poller-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.2.0",
+    "schema_version": "0.2.0",
+    "flow_timeout_s": 120.0,
+    "flows": 1330,
+    "packets": 12381,
+    "ipv4": 12275,
+    "arp": 106,
+    "other": 0,
+    "tcp": 11817,
+    "udp": 456,
+    "icmp": 2
+  },
+  "processed": "dataset/processed/exp_20261222T044337Z_attack_syn_flood_v3_s13/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  },
+  "labels": {
+    "label_join_version": "0.1.0",
+    "rule": "attack iff {ip_a, ip_b} == {attacker_ip, target_ip} and [start_ts, end_ts] overlaps the window (closed)",
+    "capture_start_ts": 1797914642.18155,
+    "windows": [
+      {
+        "label": "flood_tcp",
+        "attacker_ip": "10.10.1.66",
+        "target_ip": "10.10.2.10",
+        "start_ts": 1797914709.0496,
+        "end_ts": 1797914719.075136,
+        "attacker_port_range": [
+          1024,
+          32767
+        ],
+        "source": "manifest:attacker_log",
+        "declared_offset_s": [
+          60,
+          70
+        ],
+        "flows": 213
+      }
+    ],
+    "counts": {
+      "label": {
+        "attack": 213,
+        "benign": 1117
+      },
+      "attack_family": {
+        "flood_tcp": 213,
+        "none": 1117
+      },
+      "device_id": {
+        "attacker-01": 797,
+        "coap-client-01": 95,
+        "coap-sensor-01": 1,
+        "gateway": 3,
+        "plc-01": 1,
+        "plc-poller-01": 183,
+        "smart-plug-01": 209,
+        "temp-sensor-01": 41
+      }
+    },
+    "labelled": "dataset/processed/exp_20261222T044337Z_attack_syn_flood_v3_s13/flows_labelled.csv",
+    "labelled_sha256": "ab7bae0bceca3dc20b604eacd796ad1249f3034aa6e862ea0f94e3540e97625f",
+    "flows": 1330
+  }
+}

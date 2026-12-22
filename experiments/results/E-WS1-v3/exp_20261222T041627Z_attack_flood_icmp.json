@@ -1,0 +1,114 @@
+{
+ "exp_id": "exp_20261222T041627Z_attack_flood_icmp",
+ "pass": false,
+ "checks": {
+  "every_device_logged_activity": true,
+  "zero_device_failures": true,
+  "mqtt_clients_connected_and_published": true,
+  "zero_broker_denials": true,
+  "one_event_per_log_line": true,
+  "sha256_matches": true,
+  "no_truncation": true,
+  "first_last_match_manifest": true,
+  "packets_match_extraction": true,
+  "tcpdump_stats_consistent": true,
+  "tcpdump_exit_0": true,
+  "no_label_windows": false,
+  "only_benign_flows": false,
+  "manifest_keys_present": true,
+  "first_packet_ts_set": true,
+  "extraction_matches_flows_csv": true
+ },
+ "info": {
+  "device_events": {
+   "attacker-01": {
+    "start": 1,
+    "benign_phase_start": 2,
+    "benign_auth_publish": 2,
+    "benign_publish": 21,
+    "benign_phase_stop": 2,
+    "flood_begin": 1,
+    "flood_progress": 5,
+    "flood_end": 1,
+    "stop": 1
+   },
+   "coap-client-01": {
+    "start": 1,
+    "get_ok": 33,
+    "notify": 49
+   },
+   "coap-sensor-01": {
+    "start": 1,
+    "value_update": 56,
+    "get": 89
+   },
+   "plc-01": {
+    "start": 1,
+    "register_write": 5
+   },
+   "plc-poller-01": {
+    "start": 1,
+    "poll": 51,
+    "write": 5
+   },
+   "smart-plug-01": {
+    "start": 1,
+    "connected": 1,
+    "state_report": 38,
+    "cmd_sent": 2,
+    "cmd_applied": 2
+   },
+   "temp-sensor-01": {
+    "start": 1,
+    "connected": 1,
+    "publish": 46,
+    "idle_begin": 1,
+    "idle_end": 1
+   }
+  },
+  "broker": {
+   "connect": {
+    "temp-sensor-01": 1,
+    "smart-plug-01": 1,
+    "attacker-01": 23
+   },
+   "publish": {
+    "temp-sensor-01": 46,
+    "smart-plug-01": 42,
+    "attacker-01": 23
+   },
+   "denied": {},
+   "not_authorised": 0,
+   "listeners": [
+    "1883",
+    "1884"
+   ]
+  },
+  "device_failures": {
+   "attacker-01": {},
+   "coap-client-01": {},
+   "coap-sensor-01": {},
+   "plc-01": {},
+   "plc-poller-01": {},
+   "smart-plug-01": {},
+   "temp-sensor-01": {}
+  },
+  "log_defects": {},
+  "capture": {
+   "sha256": "594edb887d28cb6cfecb248cde893e9dc09dc35e0f84d246f10c302d8702eac2",
+   "packets": 1942,
+   "first_ts": 1797912997.046603,
+   "last_ts": 1797913107.345121,
+   "trailing_bytes": 0,
+   "tcpdump_captured": 1942,
+   "tcpdump_dropped_by_kernel": 0,
+   "gateway_exit_code": 0
+  },
+  "labels": {
+   "attack": 1,
+   "benign": 38
+  },
+  "flows": 39
+ },
+ "note": "attack run: no_label_windows and only_benign_flows do not apply"
+}

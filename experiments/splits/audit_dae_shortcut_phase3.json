@@ -1,0 +1,304 @@
+{
+  "name": "audit_dae_shortcut_phase3",
+  "level": "capture (each unseen test capture) and device (leave one benign device out)",
+  "note": "DAE shortcut audit (ADR-009 item 4) on the split that passes the identity test, identity_phase3_capture. Every fold trains on benign flows of that split's train captures only. loco_*: one unseen capture (its test captures, plus the benign val capture BEN13). dho_*: the same training without one benign device, tested on that device's benign flows in the same unseen captures plus all attack flows.",
+  "captures": {
+    "BEN13": "exp_20261222T043639Z_benign_all_devices_v3_s13",
+    "SYN13": "exp_20261222T044337Z_attack_syn_flood_v3_s13",
+    "PLUG13": "exp_20261222T045023Z_attack_from_plug_to_broker_s13",
+    "SCAN7": "exp_20261222T042651Z_attack_port_scan_v3",
+    "UDP": "exp_20261221T143914Z_attack_flood_udp",
+    "TOPIC": "exp_20261221T145255Z_attack_mqtt_topic_abuse",
+    "BEN7": "exp_20261222T041848Z_benign_all_devices_v3",
+    "BEN11": "exp_20261222T043329Z_benign_all_devices_v3_s11",
+    "SYN7": "exp_20261222T040908Z_attack_syn_flood_v3",
+    "SYN11": "exp_20261222T044005Z_attack_syn_flood_v3_s11",
+    "PLUG7": "exp_20261222T041209Z_attack_from_plug_to_broker",
+    "PLUG11": "exp_20261222T044708Z_attack_from_plug_to_broker_s11",
+    "POLL7": "exp_20261222T042225Z_attack_from_poller_scan",
+    "HOST": "exp_20261221T145833Z_attack_scan_host",
+    "AUTH": "exp_20261221T145001Z_attack_mqtt_auth_abuse"
+  },
+  "folds": {
+    "loco_BEN13": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "BEN13"
+        ]
+      }
+    },
+    "loco_SYN13": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "SYN13"
+        ]
+      }
+    },
+    "loco_PLUG13": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "PLUG13"
+        ]
+      }
+    },
+    "loco_SCAN7": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "SCAN7"
+        ]
+      }
+    },
+    "loco_UDP": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "UDP"
+        ]
+      }
+    },
+    "loco_TOPIC": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "TOPIC"
+        ]
+      }
+    },
+    "dho_temp-sensor-01": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ],
+        "exclude_devices": [
+          "temp-sensor-01"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "BEN13",
+          "SYN13",
+          "PLUG13",
+          "SCAN7",
+          "UDP",
+          "TOPIC"
+        ],
+        "devices": [
+          "temp-sensor-01"
+        ],
+        "plus_attack_flows": true
+      }
+    },
+    "dho_smart-plug-01": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ],
+        "exclude_devices": [
+          "smart-plug-01"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "BEN13",
+          "SYN13",
+          "PLUG13",
+          "SCAN7",
+          "UDP",
+          "TOPIC"
+        ],
+        "devices": [
+          "smart-plug-01"
+        ],
+        "plus_attack_flows": true
+      }
+    },
+    "dho_plc-01": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ],
+        "exclude_devices": [
+          "plc-01"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "BEN13",
+          "SYN13",
+          "PLUG13",
+          "SCAN7",
+          "UDP",
+          "TOPIC"
+        ],
+        "devices": [
+          "plc-01"
+        ],
+        "plus_attack_flows": true
+      }
+    },
+    "dho_coap-sensor-01": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ],
+        "exclude_devices": [
+          "coap-sensor-01"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "BEN13",
+          "SYN13",
+          "PLUG13",
+          "SCAN7",
+          "UDP",
+          "TOPIC"
+        ],
+        "devices": [
+          "coap-sensor-01"
+        ],
+        "plus_attack_flows": true
+      }
+    },
+    "dho_gateway": {
+      "train": {
+        "exp_ids": [
+          "BEN7",
+          "BEN11",
+          "SYN7",
+          "SYN11",
+          "PLUG7",
+          "PLUG11",
+          "POLL7",
+          "HOST",
+          "AUTH"
+        ],
+        "exclude_devices": [
+          "gateway"
+        ]
+      },
+      "test": {
+        "exp_ids": [
+          "BEN13",
+          "SYN13",
+          "PLUG13",
+          "SCAN7",
+          "UDP",
+          "TOPIC"
+        ],
+        "devices": [
+          "gateway"
+        ],
+        "plus_attack_flows": true
+      }
+    }
+  }
+}
