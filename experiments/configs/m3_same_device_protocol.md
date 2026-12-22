@@ -1,6 +1,6 @@
 # Protocol: attacks from devices that keep working, condition D (E-M3-CMP-4)
 
-Registered: commit and UTC time are added in the next commit.
+Registered: commit 204ed2f4b985f52929b5f928e2142d52046d5570, 2026-12-22T15:51:53Z (pushed to origin/v2-ws3-m3-compare by 2026-12-22T15:52:02Z).
 
 Date: 2026-12-22. Owner: Member 3. Separate from `m3_independent_protocol.md` (d295fce), which is unchanged; its sets A, B, C and its verdicts do not involve condition D.
 Written before any condition D capture existed. Known when written: everything up to E-M3-CMP-1 (seed 17); that a few captures of set A19 and two testbed smoke captures exist, none scored by
