@@ -119,6 +119,7 @@ with `metrics.json`; an allowlist entry that matches nothing is an error.
 | Firewall table lost (reboot) while a restriction is live | the engine thinks it is active and does not issue it again until it expires |
 | Forward clock jump up to 3600 s | taken as an outage: restrictions and holds end early in the engine; the kernel keeps its own timeout |
 | Larger forward jump | every record is refused (`R-CLOCK`) until the clock is right or a new log is started |
+| First record of a log with a wrong future time | accepted, as there is nothing to compare it with; all later records are then late. Start a new log |
 | Clock set back by more than 5 s | every record is late (`R-LATE`) until the clock has caught up: no detection meanwhile, and visible only in the log |
 | More than 2 devices look hostile | alert with severity high (`R-CAP`), an operator has to decide |
 

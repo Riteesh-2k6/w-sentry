@@ -33,8 +33,10 @@ def make(tmp_path, task="multiclass", ck_over=None, reg_over=None):
           "labels": LABELS, "devices": {"plc-01": 1, "temp-sensor-01": 2}, "scaler_mean": rng.uniform(0, 5, len(FEATS)).tolist(), "scaler_scale": rng.uniform(1, 9, len(FEATS)).tolist(), **(ck_over or {})}
     pt = tmp_path / "m.pt"
     torch.save(ck, pt)
+    reg_over = dict(reg_over or {})
+    data = {"features": FEATS + ["active"], "labels": LABELS, "window": {"n": 8, "stride": 1, "bin_s": 2}, **reg_over.pop("data", {})}
     reg = {"exp_id": "E-X", "model": "m_s0", "schema_version": SCHEMA_VERSION, "checkpoint": {"sha256": sha256(pt)},
-           "data": {"features": FEATS + ["active"], "labels": LABELS, "window": {"n": 8, "stride": 1, "bin_s": 2}, **(reg_over or {}).pop("data", {})}, **(reg_over or {})}
+           "data": data, **reg_over}
     (tmp_path / "metrics.json").write_text(json.dumps(reg))
     return tmp_path / "metrics.json", pt
 
@@ -82,10 +84,26 @@ def test_scaler_is_the_sklearn_one_from_training(tmp_path):
     ({}, {"checkpoint": {"sha256": "0" * 64}}), ({}, {"schema_version": "timebin 0.0.9"}),
     ({}, {"data": {"window": {"n": 8, "stride": 1, "bin_s": 1}}}),
     ({}, {"data": {"features": [FEATS[1], FEATS[0], *FEATS[2:], "active"]}}),        # the checkpoint fits the schema, the registration does not
-    ({}, {"data": {"labels": ["benign", "scan_port", "flood_tcp"]}}), ({"labels": ["benign", "scan_port", "flood_tcp"]}, {})])
+    ({}, {"data": {"labels": ["benign", "scan_port", "flood_tcp"]}}), ({"labels": ["benign", "scan_port", "flood_tcp"]}, {}),
+    ({"config": {"model": {"channels": [4, 4], "kernel_size": 3, "dropout": 0.0, "task": "multiclass", "device_dim": 4}, "data": {"representation": "timebins", "bin_s": 2, "window_n": 8}}}, {})])
 def test_refuses_a_checkpoint_that_does_not_match(tmp_path, ck, reg):
     with pytest.raises(CheckpointMismatch):
         TcnAdapter(*make(tmp_path, ck_over=ck, reg_over=reg))
+
+
+class Hostile:
+    def __init__(self, path):
+        self.path = str(path)
+
+    def __reduce__(self):
+        return open, (self.path, "w")
+
+
+def test_checkpoint_cannot_run_code(tmp_path):
+    paths = make(tmp_path, ck_over={"extra": Hostile(tmp_path / "ran")})
+    with pytest.raises(Exception):
+        TcnAdapter(*paths)
+    assert not (tmp_path / "ran").exists()
 
 
 def test_abstains_on_unknown_device_and_bad_input(tmp_path):

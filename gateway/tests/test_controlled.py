@@ -251,6 +251,11 @@ def test_forward_step_is_bounded():
     assert d["action"] == "rate_limit" and d["duration_s"] == 58     # the engine carries on where it was
     d = e.handle(ev("attacker-01", 18 + 61))                         # an accepted outage: time passes, evidence is dropped
     assert "outage" in d["reason"] and "expired" in d["reason"] and e.devices["attacker-01"].units == 1 and not e.restricted()
+    e = engine()
+    feed(e, [ev("attacker-01", 2 * i) for i in range(75)])           # more evidence than 62 s of silence takes back
+    assert e.devices["attacker-01"].units > 8
+    e.handle(ev("attacker-01", 148 + 62))
+    assert e.devices["attacker-01"].units == 1
 
 
 def test_cap_holds_in_the_kernel_despite_wrong_timestamps():
