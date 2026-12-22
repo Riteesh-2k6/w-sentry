@@ -1,0 +1,42 @@
+{
+  "exp_id": "E-M3-TCN-4",
+  "status": "m3",
+  "note": "Identity-risk feature exclusion. bins_*: the time-bin schema has no proto, dst_port_category or icmp_type, so its protocol group is removed instead; flows_*: the literal exclusion on eight-flow windows. Protocol: experiments/configs/m3_tcn_protocol.md",
+  "seed": 0,
+  "data": {
+    "representation": "flows",
+    "split": "experiments/splits/identity_phase3b_device_held_out.json",
+    "bin_s": 2,
+    "window_n": 8,
+    "window_stride": 4,
+    "label_mode": "last",
+    "flow_schema": "0.2.0",
+    "exclude_features": [
+      "proto",
+      "dst_port_category",
+      "icmp_type",
+      "icmp_code"
+    ]
+  },
+  "model": {
+    "family": "tcn",
+    "channels": [
+      16,
+      16,
+      16
+    ],
+    "kernel_size": 3,
+    "dropout": 0.1,
+    "device_dim": 0,
+    "class_weight": true,
+    "task": "multiclass"
+  },
+  "train": {
+    "epochs": 100,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 15,
+    "early_stopping": "if_val_has_attacks"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "exp_id": "E-M3-TCN-6",
+  "status": "m3",
+  "note": "Baseline representation: eight-flow windows, stride 4. Protocol: experiments/configs/m3_tcn_protocol.md",
+  "seed": 1,
+  "data": {
+    "representation": "flows",
+    "flow_schema": "0.2.0",
+    "split": "experiments/splits/identity_phase3b_family_held_out.json",
+    "window_n": 8,
+    "window_stride": 4,
+    "label_mode": "last"
+  },
+  "model": {
+    "family": "tcn",
+    "channels": [
+      16,
+      16,
+      16
+    ],
+    "kernel_size": 3,
+    "dropout": 0.1,
+    "device_dim": 0,
+    "class_weight": true,
+    "task": "multiclass"
+  },
+  "train": {
+    "epochs": 100,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 15,
+    "early_stopping": "if_val_has_attacks"
+  }
+}

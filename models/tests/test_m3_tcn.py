@@ -63,3 +63,16 @@ def test_every_m3_config_uses_feature_role_columns_only():
             feats, schema = m3.feature_list(d)
             assert feats == [f["name"] for f in schema["fields"] if f["role"] == "feature" and f["name"] not in d.get("exclude_features", [])]
             assert I.violations(feats, schema) == []
+
+
+def test_verdict_scores_from_counts():
+    from collections import Counter
+
+    from models.tcn.m3_verdicts import binary_scores, pooled, verdict
+    g = {"e1|a": {"benign>benign": 3, "attack>attack": 1}, "e1|b": {"benign>attack": 1}, "e2|a": {"attack>benign": 1}}
+    c = pooled(g, lambda e, d: d == "a")
+    assert c == Counter({"benign>benign": 3, "attack>attack": 1, "attack>benign": 1})
+    s = binary_scores(c)
+    assert s["recall"] == 0.5 and s["fpr"] == 0 and np.isclose(s["macro_f1"], (6 / 7 + 2 / 3) / 2)
+    ok = lambda x: x >= 0.9
+    assert [verdict(v, ok) for v in ([.9, 1, 1], [.85, 1, 1], [.5, 1, 1])] == ["supported", "supported, not in every seed", "not supported"]

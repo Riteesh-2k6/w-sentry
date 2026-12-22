@@ -1,0 +1,35 @@
+{
+  "exp_id": "E-M3-TCN-5",
+  "status": "m3",
+  "note": "Sensitivity: 1 s bins, 8 per window (8 s of history instead of 16 s). Protocol: experiments/configs/m3_tcn_protocol.md",
+  "seed": 0,
+  "data": {
+    "representation": "timebins",
+    "split": "experiments/splits/identity_phase3b_device_held_out.json",
+    "bin_s": 1,
+    "window_n": 8,
+    "window_stride": 1,
+    "label_mode": "last"
+  },
+  "model": {
+    "family": "tcn",
+    "channels": [
+      16,
+      16,
+      16
+    ],
+    "kernel_size": 3,
+    "dropout": 0.1,
+    "device_dim": 0,
+    "class_weight": true,
+    "task": "binary"
+  },
+  "train": {
+    "epochs": 100,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 15,
+    "early_stopping": "if_val_has_attacks"
+  }
+}
