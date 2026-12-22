@@ -16,9 +16,9 @@ def test_macro_f1_ignores_classes_with_no_support():
 
 
 def test_feature_columns_are_the_0_2_0_feature_role_only():
-    m3.use_schema("0.2.0")
-    assert "icmp_type" in D.FEATURES and len(D.FEATURES) == 27
-    check_features(D.FEATURES, D.SCHEMA)
+    feats = D.feature_names(D.load_schema("0.2.0"))
+    assert "icmp_type" in feats and len(feats) == 27
+    check_features(feats, D.load_schema("0.2.0"))
 
 
 @pytest.mark.skipif(not (REPO_ROOT / "dataset/processed").exists(), reason="flows not extracted")

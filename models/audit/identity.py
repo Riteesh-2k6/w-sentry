@@ -6,7 +6,8 @@ role-"feature" columns still carry identity-like information.
 """
 import json
 
-from models.common.config import REPO_ROOT
+from models.common.config import REPO_ROOT  # noqa: F401
+from models.common.data import load_schema  # noqa: F401  (one schema reader, here for its old importers)
 
 IDENTITY_ROLES = ("identifier", "time")
 # Never model inputs, whatever role a future schema gives them: addresses, ports, ids, clocks, labels.
@@ -19,10 +20,6 @@ CATEGORICAL_IDENTITY_RISK = {
     "proto": "IP protocol number (TCP/UDP/ARP): with one protocol per device role it names the device class",
     "dst_port_category": "service port class: with one service per device it names the device and its peer",
 }
-
-
-def load_schema(version="0.1.0"):
-    return json.loads((REPO_ROOT / f"feature-extractor/schema/flow_schema_v{version}.json").read_text())
 
 
 def identity_fields(schema):

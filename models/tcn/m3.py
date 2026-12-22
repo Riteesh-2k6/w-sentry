@@ -6,9 +6,6 @@ python -m models.tcn.m3 --config ... --summary                                  
 A config lists variants (overrides of its "data" block), tasks and seeds; each run goes through
 models/tcn/train.py and models/common/results.py into experiments/results/<exp_id>/<variant>_<task>_s<seed>/.
 
-The flow path lives here because models/common/data.prepare() reads the older split format and the
-0.1.0 feature list only; labels, windows and device attribution are its own functions (load_flows,
-build_windows), so rows match the E-AUDIT-7 audit.
 """
 import argparse
 import copy
@@ -18,11 +15,10 @@ from collections import defaultdict
 from types import SimpleNamespace
 
 import numpy as np
-import pandas as pd
-from sklearn.preprocessing import StandardScaler
 
 from models.audit import identity
 from models.common import data as D
+from models.common.data import check_disjoint  # noqa: F401  (ADR-004 guard, kept importable from here)
 from models.common.config import REPO_ROOT, load_config
 from models.tcn import train
 
@@ -40,17 +36,6 @@ def feature_list(d):
     return identity.check_features([f for f in feats if f not in drop], schema), schema
 
 
-def check_disjoint(pairs):
-    """{split: [(exp_id, device_id)]}: a pair spans its whole capture, so it may appear in one split only (ADR-004)."""
-    where = defaultdict(set)
-    for name, items in pairs.items():
-        for it in items:
-            where[tuple(it)].add(name)
-    bad = {k: sorted(v) for k, v in where.items() if len(v) > 1}
-    if bad:
-        raise ValueError(f"(capture, device) in more than one split: {bad}")
-
-
 def drop_features(data, names):
     """Remove columns after scaling; scaling is per column, so this equals never having had them."""
     if set(names) - set(data["features"]):
@@ -62,49 +47,15 @@ def drop_features(data, names):
             "splits": {n: {**s, "X": np.ascontiguousarray(s["X"][..., keep])} for n, s in data["splits"].items()}}
 
 
-def prepare_flows(cfg):
-    """Eight-flow windows for a builder-format split (exp_ids + device_ids), same contract as D.prepare()."""
-    d = cfg["data"]
-    feats, schema = feature_list({k: v for k, v in d.items() if k != "exclude_features"})
-    split = json.loads((REPO_ROOT / d["split"]).read_text())
-    parts = {}
-    for name in ("train", "val", "test"):
-        spec = split["splits"][name]
-        df = pd.concat([D.load_flows(e) for e in spec["exp_ids"]], ignore_index=True)
-        parts[name] = df[df.device_id.isin(spec["device_ids"])].reset_index(drop=True) if spec["device_ids"] else df
-    check_disjoint({n: set(zip(df.exp_id, df.device_id)) for n, df in parts.items()})
-    if any(df[feats].isna().any().any() for df in parts.values()):
-        raise ValueError("NaN in the feature matrix")
-    scaler = StandardScaler().fit(parts["train"][feats].values.astype(np.float64))
-    labels = [D.BENIGN] + sorted(set().union(*(set(df.label) for df in parts.values())) - {D.BENIGN})
-    devices = {v: i + 1 for i, v in enumerate(sorted(set(parts["train"].device_id)))}
-    out = {"features": feats, "labels": labels, "devices": devices, "scaler": scaler, "split": split,
-           "window": {"n": d["window_n"], "stride": d["window_stride"], "unit": "flows"},
-           "schema_version": f"flow {schema['version']}", "splits": {}}
-    for name, df in parts.items():
-        F = scaler.transform(df[feats].values.astype(np.float64)).astype(np.float32)
-        X, y, dev, exp, fids = D.build_windows(df, F, d["window_n"], d["window_stride"], True, d["label_mode"])
-        out["splits"][name] = {
-            "X": X, "y": np.array([labels.index(v) for v in y], int), "bin": (y != D.BENIGN).astype(int),
-            "dev": np.array([devices.get(v, 0) for v in dev], int), "exp": exp, "device": dev,
-            "counts": {"flows": {k: int(v) for k, v in df.label.value_counts().items()},
-                       "windows": {str(k): int(v) for k, v in zip(*np.unique(y, return_counts=True))}}}
-    return out
-
-
 def prepare(cfg):
+    """D.prepare, then the time-bin ablation (the loader drops flow features itself); asserts the feature list."""
     d = cfg["data"]
     want, _ = feature_list(d)
+    data = D.prepare(cfg)
     if d["representation"] == "timebins":
-        data = D.prepare(cfg)  # timebins.build() refuses a (capture, device) pair in two splits
-        names = {i: v for v, i in data["devices"].items()}
-        for s in data["splits"].values():
-            s["device"] = np.array([names.get(i, "unseen") for i in s["dev"]])
         want = want + ["active"]
-    else:
-        data = prepare_flows(cfg)
-    if d.get("exclude_features"):
-        data = drop_features(data, d["exclude_features"])
+        if d.get("exclude_features"):
+            data = drop_features(data, d["exclude_features"])
     assert data["features"] == want
     return data
 

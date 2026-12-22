@@ -17,6 +17,7 @@ capture by flow start_ts, fractions of the capture span). Windows are cut per sp
 after the split (ADR-004), so none straddles a boundary.
 """
 import json
+import functools
 import sys
 from pathlib import Path
 
@@ -29,8 +30,16 @@ from .config import REPO_ROOT
 sys.path.insert(0, str(REPO_ROOT / "feature-extractor/python"))
 from label_join import pair_matches, port_matches  # noqa: E402
 
-SCHEMA = json.loads((REPO_ROOT / "feature-extractor/schema/flow_schema_v0.1.0.json").read_text())
-FEATURES = [f["name"] for f in SCHEMA["fields"] if f["role"] == "feature"]
+def load_schema(version="0.1.0"):
+    return json.loads((REPO_ROOT / f"feature-extractor/schema/flow_schema_v{version}.json").read_text())
+
+
+def feature_names(schema):
+    return [f["name"] for f in schema["fields"] if f["role"] == "feature"]
+
+
+SCHEMA = load_schema()
+FEATURES = feature_names(SCHEMA)  # the 0.1.0 default; prepare() takes data.flow_schema (or a top-level schema_version)
 BENIGN = "benign"
 
 
@@ -80,6 +89,7 @@ def resolve_device(ip_a, ip_b, inventory, lan_prefix):
     return inventory[cands[0]]["device_id"]
 
 
+@functools.lru_cache(maxsize=None)
 def load_flows(exp_id, root=REPO_ROOT, lan_prefix="10.10.1.", slack_s=3.0):
     """flows.csv + manifest -> DataFrame with exp_id, device_id, label columns."""
     root = Path(root)
@@ -101,16 +111,32 @@ def load_flows(exp_id, root=REPO_ROOT, lan_prefix="10.10.1.", slack_s=3.0):
 
 
 def load_split(path):
+    """Split file -> {train, val, test: [entry]}, entry = {exp_id, from_frac?, to_frac?, device_ids?}.
+
+    Two file formats: the smoke format (top-level train/val/test lists of exp_id or
+    {exp_id, from_frac, to_frac}) and the builder format of experiments/splits/README.md
+    ({"splits": {name: {"exp_ids", "device_ids"}}}, used by the identity splits).
+    """
     spec = json.loads(Path(path).read_text())
-    out = {}
-    for name in ("train", "val", "test"):
-        out[name] = [e if isinstance(e, dict) else {"exp_id": e} for e in spec.get(name, [])]
-    return out
+    if "splits" in spec:
+        return {name: [{"exp_id": e, "device_ids": s.get("device_ids", [])} for e in s["exp_ids"]]
+                for name, s in ((n, spec["splits"].get(n, {"exp_ids": []})) for n in ("train", "val", "test"))}
+    return {name: [e if isinstance(e, dict) else {"exp_id": e} for e in spec.get(name, [])] for name in ("train", "val", "test")}
+
+
+def check_disjoint(pairs):
+    """{split: [(exp_id, device_id)]}: a pair spans its whole capture, so it may appear in one split only (ADR-004)."""
+    names = list(pairs)
+    bad = sorted({p for i, a in enumerate(names) for b in names[i + 1:] for p in set(pairs[a]) & set(pairs[b])})
+    if bad:
+        raise ValueError(f"(capture, device) in more than one split: {bad}")
 
 
 def select_entry(df, entry):
-    """Rows of one capture inside the entry's time slice (fractions of the capture span)."""
+    """Rows of one capture inside the entry's time slice (fractions of the capture span), and of its devices if listed."""
     sub = df[df.exp_id == entry["exp_id"]]
+    if entry.get("device_ids"):
+        sub = sub[sub.device_id.isin(entry["device_ids"])]
     lo, hi = entry.get("from_frac", 0.0), entry.get("to_frac", 1.0)
     if (lo, hi) == (0.0, 1.0):
         return sub
@@ -169,13 +195,21 @@ def prepare(cfg):
                       ignore_index=True)
     parts = {name: pd.concat([select_entry(flows, e) for e in entries], ignore_index=True) if entries
              else flows.iloc[0:0] for name, entries in split.items()}
-    feats = [f for f in FEATURES if f not in d.get("exclude_features", [])]  # feature ablation (E-PORT-3)
+    if not any("from_frac" in e or "to_frac" in e for entries in split.values() for e in entries):  # whole captures only
+        check_disjoint({name: set(zip(df.exp_id, df.device_id)) for name, df in parts.items()})
+    schema = load_schema(d.get("flow_schema", cfg.get("schema_version", SCHEMA["version"])))
+    drop = d.get("exclude_features", [])  # feature ablation (E-PORT-3, E-M3-*-4)
+    if set(drop) - set(feature_names(schema)):
+        raise ValueError(f"exclude_features not in schema {schema['version']}: {sorted(set(drop) - set(feature_names(schema)))}")
+    feats = [f for f in feature_names(schema) if f not in drop]
+    if any(df[feats].isna().any().any() for df in parts.values()):
+        raise ValueError("NaN in the feature matrix")
     scaler = StandardScaler().fit(parts["train"][feats].values.astype(np.float64))  # train only
-    labels = [BENIGN] + sorted(set(flows.label) - {BENIGN})
+    labels = [BENIGN] + sorted({l for df in parts.values() for l in df.label} - {BENIGN})
     devices = {dev: i + 1 for i, dev in enumerate(sorted(set(parts["train"].device_id)))}  # 0 = unseen
     out = {"features": feats, "labels": labels, "devices": devices, "scaler": scaler, "split": split,
            "window": {"n": d["window_n"], "stride": d["window_stride"]},
-           "schema_version": SCHEMA["version"], "splits": {}}  # SCHEMA = the file FEATURES is derived from
+           "schema_version": schema["version"], "splits": {}}  # the file feats are derived from
     for name, df in parts.items():
         F = scaler.transform(df[feats].values.astype(np.float64)).astype(np.float32) if len(df) else np.zeros((0, len(feats)), np.float32)
         X, y, dev, exp, fids = build_windows(df, F, d["window_n"], d["window_stride"], d.get("pad_short", True), d.get("label_mode", "last"))
@@ -183,7 +217,7 @@ def prepare(cfg):
             "flows": df, "F": F,
             "flow_y": np.array([labels.index(l) for l in df.label]), "flow_bin": (df.label.values != BENIGN).astype(int),
             "X": X, "y": np.array([labels.index(l) for l in y], int), "bin": (y != BENIGN).astype(int),
-            "dev": np.array([devices.get(v, 0) for v in dev], int), "exp": exp, "flow_ids": fids,
+            "dev": np.array([devices.get(v, 0) for v in dev], int), "device": np.asarray(dev), "exp": exp, "flow_ids": fids,
             "counts": {"flows": {k: int(v) for k, v in df.label.value_counts().items()},
                        "windows": {str(k): int(v) for k, v in zip(*np.unique(y, return_counts=True))} if len(y) else {}},
         }
@@ -246,7 +280,7 @@ def prepare_timebins(cfg):
         X, mask, y, dev, exp, last = bin_windows(rows, feats, scaler, n, stride, d.get("label_mode", "last"))
         out["splits"][name] = {
             "X": X, "mask": mask, "y": np.array([labels.index(l) for l in y], int), "bin": (y != BENIGN).astype(int),
-            "dev": np.array([devices.get(v, 0) for v in dev], int), "exp": exp, "last_bin": last,
+            "dev": np.array([devices.get(v, 0) for v in dev], int), "device": np.asarray(dev), "exp": exp, "last_bin": last,
             "digest": res["splits"][name]["digest"] if name in res["splits"] else None,
             "counts": {"bins": {str(k): int(v) for k, v in zip(*np.unique([r["attack_family"] if r["label"] else BENIGN for r in rows], return_counts=True))} if rows else {},
                        "active_bins": int(sum(r["active"] for r in rows)),
