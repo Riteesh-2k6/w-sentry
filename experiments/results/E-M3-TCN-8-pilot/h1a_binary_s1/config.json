@@ -1,0 +1,39 @@
+{
+  "exp_id": "E-M3-TCN-8-pilot",
+  "status": "pilot, not confirmatory",
+  "note": "PILOT, NOT CONFIRMATORY: same train and validation parts as E-M3-TCN-8, no test part. Checks only that early stopping ends at a trained model.",
+  "seed": 1,
+  "data": {
+    "representation": "timebins",
+    "split": "experiments/splits/identity_phase3b_h1a.json",
+    "bin_s": 2,
+    "window_n": 8,
+    "window_stride": 1,
+    "label_mode": "last",
+    "parts": [
+      "train",
+      "val"
+    ]
+  },
+  "model": {
+    "family": "tcn",
+    "channels": [
+      16,
+      16,
+      16
+    ],
+    "kernel_size": 3,
+    "dropout": 0.1,
+    "device_dim": 0,
+    "class_weight": true,
+    "task": "binary"
+  },
+  "train": {
+    "epochs": 100,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 25,
+    "early_stopping": "val_macro_f1"
+  }
+}

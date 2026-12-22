@@ -93,6 +93,12 @@ types on phase-3 captures only. The four phase-2 captures are replaced by the 12
 trains on seeds 7 and 11 and tests on seed 13. Identity-only macro-F1 is 0.457 / 0.602 / 0.631 (threshold 0.7). Use these for
 new work. For scan_host the IP pair is still informative (252 sweep pairs tied or attack-majority in training).
 
+H1a' (`identity_phase3b_h1a.json`, protocol `experiments/configs/m3_tcn_h1a_protocol.md`, E-M3-TCN-8): the confirmatory split.
+Train is the train part of `identity_phase3b_capture` plus the ICMP flood 043017Z (16 captures), validation is the seven seed-13
+captures, test is one seed-17 capture per family plus benign (8). The test captures did not exist when it was written, so each is a placeholder
+`UNRESOLVED:<attack_family>:s17`. `models/common/data.py` refuses to load a part with a placeholder; `python -m models.tcn.h1a` fills
+them from the manifests. Identity-only binary macro-F1 of its train part is 0.460. The port scan 042651Z is in no part.
+
 Phase-2 status (E-AUDIT-3, `experiments/configs/audit_identity_phase2.json`): identity still explains the
 training labels on all three (max identity-only binary macro-F1 0.849, 0.790, 0.777 > 0.7), because
 attack flows outnumber the attacking identities' benign flows about 19:1 and the plug's target pair
