@@ -6,7 +6,7 @@ uses numpy for `.npz` output when it is importable and falls back to JSON.
 
 | file | in | out |
 |---|---|---|
-| `python/flowmeter.py` | `dataset/raw/<exp>/<exp>.pcap` | `dataset/processed/<exp>/flows.csv` (schema `schema/flow_schema_v0.1.1.json`) |
+| `python/flowmeter.py` | `dataset/raw/<exp>/<exp>.pcap` | `dataset/processed/<exp>/flows.csv` (schema `schema/flow_schema_v0.2.0.json`) |
 | `python/label_join.py` | manifest + flows.csv | `flows_labelled.csv` (+ `device_id`, `label`, `attack_family`, `exp_id`, `scenario_id`); writes `labels` into the manifest |
 | `python/sequences.py` | split manifest (`experiments/splits/`) + labelled flows | `dataset/processed/sequences/<split>/{train,val,test}.npz`, `summary.json` |
 | `python/timebins.py` | split manifest + PCAP + labelled flows + manifests | per-device time bins (schema `schema/timebin_schema_v0.1.0.json`), `dataset/processed/timebins/<split>_bin<s>/{train,val,test}.npz`, `summary.json`; `--ablate` writes bin-size statistics (`docs/dataset-documentation/temporal-representation.md`) |
@@ -34,7 +34,7 @@ python feature-extractor/python/sequences.py experiments/splits/example_unseen_f
 python feature-extractor/python/quality_checks.py dataset/manifests/exp_20261221T111528Z_benign_all_devices.json dataset/manifests/exp_20261221T111852Z_attack_syn_flood.json dataset/manifests/exp_20261221T112217Z_attack_port_scan.json --split experiments/splits/example_unseen_family.json --report docs/dataset-documentation/quality_report_2026-12-21.md
 ```
 
-Expected (schema 0.1.1, extractor 0.1.1): flows.csv sha256 prefixes befcc1affdff (E000,
+Expected (schema 0.1.1, extractor 0.1.1; the 0.2.0 extractor adds five columns, so its files hash differently: 0f908090ef84, d3b3f3582477, ac31c60919e1, 5326b9aeec81 for E000-E003 with the same flow counts): flows.csv sha256 prefixes befcc1affdff (E000,
 4 flows), 1c29862f9d25 (E001, 13), 5854152c5227 (E002, 452), 77514f08e7b9 (E003, 2015);
 re-running is byte-identical. Label counts land in each manifest under `labels.counts`.
 
@@ -66,3 +66,30 @@ Effect on recorded counts: E003 has 2001 `scan_port` flows on 0.1.0 and 2000 on 
 final-ACK flow merged); E002 stays at 437. Registry rows E001-E003 were recorded on 0.1.0 and
 E004-E007 on 0.1.1; `models/tests/test_common.py` pins the 0.1.1 counts. Every experiment from
 2026-12-21 onward uses 0.1.1; a manifest's `extraction.schema_version` says which one a file has.
+
+0.1.1 -> 0.2.0 (ICMP): five columns added before `expiry_reason`: `icmp_type`, `icmp_code` (role
+feature) and `icmp_id`, `icmp_seq_first`, `icmp_seq_last` (role identifier: never a model input,
+attacker tools randomise them). They are -1 on every non-ICMP flow (never empty); `icmp_id` and the
+seq columns are also -1 on non-echo ICMP. ICMP flow keys, which had no ports and so merged every packet
+between two hosts into one flow: echo request/reply (types 8 and 0) -> `(ip pair, "echo", icmp_id)`, so
+a request and its reply are one bidirectional flow, one id is one flow however many requests use it, and
+distinct ids are distinct flows; every other ICMP type -> `(ip pair, icmp_type, icmp_code)`.
+`icmp_type`/`icmp_code` are the first packet's. Because the key follows the id, a tool that randomises the
+id per packet (the testbed's flood) yields one flow per id: the flood is no longer a rate in one flow but
+many two-packet flows, and its identifier collisions merge. Packet totals are conserved either way.
+`FlowTable(icmp_keying=False)` reproduces 0.1.x keying; `timebins.py` picks it from the manifest's
+`extraction.schema_version`, so existing 0.1.x flows.csv and manifests still load (timebins packet
+conservation checked on the ICMP flood under both). `sequences.py` reads missing `icmp_*` columns as -1, so
+a 0.2.0 split can use 0.1.1 flows. `models/common/data.py` still derives its features from the 0.1.0
+file, so model input is unchanged until the feature list is switched deliberately.
+
+Effect on counts (every PCAP in `dataset/raw/` re-extracted, 0.1.1 -> 0.2.0, 15 captures): only
+`exp_20261221T144333Z_attack_flood_icmp` changes, 40 -> 556 flows. Its ICMP traffic, 519 echo requests
+and 519 replies, was 1 flow (519 fwd, 519 bwd) and is now 517 flows (515 with 1+1 packets, 2 with 2+2
+where the random 16-bit id repeated): 519 fwd and 519 bwd in total, nothing lost. The 15 ICMP flows of
+the scan_host runs (one per target host) and the 1 ICMP unreachable flow of the UDP flood are unchanged, as
+is every non-ICMP flow (row-for-row identical apart from flow_id and the new columns). Manifests keep
+`extraction.schema_version` 0.1.1 until their flows are re-extracted; the label counts of the ICMP flood
+manifest (1 attack, 39 benign) therefore stay at their 0.1.1 values until `label_join` is rerun on 0.2.0
+flows.
+

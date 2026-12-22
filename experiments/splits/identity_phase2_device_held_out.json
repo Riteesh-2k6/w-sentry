@@ -1,0 +1,19 @@
+{
+  "name": "identity_phase2_device_held_out",
+  "description": "Device-held-out split (ADR-004, ADR-009). smart-plug-01 never appears in train or val; test is every smart-plug-01 flow of the same captures, including its SYN flood in E-WS1-07 (attack from a device the model has never seen, and benign flows of that device in every capture). Train: all other devices of E001 and the phase-2 captures, so attacker-01 still carries both labels (benign phase). The same exp_id appears in train and test only with disjoint device lists (sequences.py asserts it). Val: E000 (temp sensor only).",
+  "schema_version": "0.1.1",
+  "window": {"n": 32, "stride": 8},
+  "splits": {
+    "train": {"exp_ids": ["exp_20261221T111528Z_benign_all_devices", "exp_20261221T143210Z_attack_syn_flood",
+                          "exp_20261221T143914Z_attack_flood_udp", "exp_20261221T144333Z_attack_flood_icmp",
+                          "exp_20261221T145833Z_attack_scan_host", "exp_20261221T145001Z_attack_mqtt_auth_abuse",
+                          "exp_20261221T145255Z_attack_mqtt_topic_abuse", "exp_20261221T145533Z_attack_from_plug_syn_flood"],
+              "device_ids": ["temp-sensor-01", "plc-01", "plc-poller-01", "coap-sensor-01", "coap-client-01", "attacker-01", "broker", "gateway", "unknown"]},
+    "val": {"exp_ids": ["exp_20261221T103433Z_benign_temp_sensor"], "device_ids": null},
+    "test": {"exp_ids": ["exp_20261221T111528Z_benign_all_devices", "exp_20261221T143210Z_attack_syn_flood",
+                         "exp_20261221T143914Z_attack_flood_udp", "exp_20261221T144333Z_attack_flood_icmp",
+                         "exp_20261221T145833Z_attack_scan_host", "exp_20261221T145001Z_attack_mqtt_auth_abuse",
+                         "exp_20261221T145255Z_attack_mqtt_topic_abuse", "exp_20261221T145533Z_attack_from_plug_syn_flood"],
+             "device_ids": ["smart-plug-01"]}
+  }
+}

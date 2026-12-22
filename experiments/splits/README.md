@@ -69,3 +69,24 @@ training time, and every split is a separate capture session, so no time interva
 shared. With N=32 only `attacker-01` has enough flows per capture for a window (benign
 devices keep one long-lived session each, 1-3 flows per 60-120 s capture); see
 `docs/dataset-documentation/quality_report_2026-12-21.md`.
+
+## Identity-control splits (`identity_*.json`, ADR-009 item 3, approved decision 6)
+
+Phase-2 captures (registry E-WS1-01..07) in which an identity carries both labels: attacker-01
+sends benign MQTT before and after each window (E-WS1-01, -02, -03, -04, -05, -06), and
+smart-plug-01 launches a SYN flood next to its normal workload (E-WS1-07). E-WS1-04-fail (the
+truncated sweep) is left out of every split. The rationale is also in each file's `description`.
+
+| file | train | val | test | what it tests |
+|---|---|---|---|---|
+| `identity_phase2_capture.json` | E001, E-WS1-01, -02, -04, -05, -07 | E000, E-WS1-03 | E-WS1-06, E003, E002 | capture-level: both attacking identities with both labels in training; mqtt_topic_abuse and scan_port unseen |
+| `identity_phase2_device_held_out.json` | every device but smart-plug-01 of E001 and E-WS1-01..07 | E000 | smart-plug-01 in the same captures | an attack (and benign traffic) from a device never seen in training |
+| `identity_phase2_family_held_out.json` | E001, E-WS1-02, -03, -04, -05, -06 | E000 | E-WS1-01, E-WS1-07, E002 | flood_tcp unseen, once from a device seen only as benign |
+
+Status (E-AUDIT-3, `experiments/configs/audit_identity_phase2.json`): identity still explains the
+training labels on all three (max identity-only binary macro-F1 0.849, 0.790, 0.777 > 0.7), because
+attack flows outnumber the attacking identities' benign flows about 19:1 and the plug's target pair
+and the sweep pairs are attack-only. The splits are sound as capture/device/family splits (E-QC-2:
+no shared interval), but not yet identity-controlled; they need the captures listed in
+`docs/handover/ws3-identity-splits.md`. Validation yields 0 windows at N=32 (benign devices give
+about one flow per capture); use time bins or a smaller N.
