@@ -1,6 +1,6 @@
 # ADR-011: Model evidence counts once per disjoint window; enforcement stays dry run
 
-Date: 2026-12-22. Status: accepted. Refines ADR-005. Implementation: policy engine 0.4.0 (0.2.0 until the safety review of the same day), interface 0.2.
+Date: 2026-12-22. Status: accepted. Refines ADR-005. Implementation: policy engine 0.5.0 (0.2.0 until the safety review of the same day), interface 0.2.
 
 ## Context
 
@@ -23,8 +23,8 @@ called attacks (E-M3-TCN-2). mqtt_topic_abuse has precision 0.33 to 0.55 (E-M3-T
 4. A restriction has a fixed length and is not extended while it runs. At most 2 devices are restricted at once. Gateway, broker and management
    hosts never are. An operator rollback lifts everything and blocks new restrictions on model evidence for one hour.
    No restriction lasts longer than one hour, whatever the settings say.
-5. Live, engine time is the arrival time from the gateway's own clock, never the time in the record being judged. A run of rejected records raises a warning
-   that detection is impaired. Record time as the clock is for replay of files only.
+5. Live, engine time is the arrival time from the gateway's own clock, never the time in the record being judged. Too large a share of refused records raises a
+   warning that detection is impaired, again and again while it lasts. Record time as the clock is for replay of files only.
 6. No code path applies rules to a real firewall. Live enforcement needs a new ADR, explicit operator approval and the evidence below.
 
 The numbers were set before the replay and not tuned on it, except item 3, which follows from errors seen on seeds 13 and 17.

@@ -14,31 +14,28 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from policy.engine import PolicyEngine, __version__  # noqa: E402
+from policy.engine import PolicyEngine, __version__, log_lines  # noqa: E402
 from enforcement.nft_dryrun import apply  # noqa: E402
 
 
 def replay(path, render=False, out=sys.stdout):
-    with open(path, encoding="utf-8") as fh:
-        header = json.loads(fh.readline())
-        assert header.get("header"), "first line must be the engine header"
-        if header["engine_version"] != __version__:
-            raise SystemExit(f"{path} was written by engine {header['engine_version']}, this is {__version__}: check out that version to replay it")
-        eng = PolicyEngine.from_config(header["config"])
-        mismatches, counts = 0, Counter()
-        for n, line in enumerate(fh, 1):
-            rec = json.loads(line)
-            logged = rec["decision"]
-            new = eng.handle(rec["record"], rec.get("now"))
-            counts[new["action"]] += 1
-            if new != logged:
-                mismatches += 1
-                diff = {k: (logged.get(k), new.get(k)) for k in set(logged) | set(new) if logged.get(k) != new.get(k)}
-                print(f"MISMATCH line {n}: {diff}", file=out)
-            if render:
-                for c in apply(new, eng.allowlist)["commands"]:
-                    print(f"# {new['decision_id']} ts {new['ts']}: {c}", file=out)
-    return {"decisions": n if "n" in locals() else 0, "mismatches": mismatches, "by_action": dict(counts)}
+    entries = log_lines(path)
+    header = next(entries)[1]
+    if header["engine_version"] != __version__:
+        raise SystemExit(f"{path} was written by engine {header['engine_version']}, this is {__version__}: check out that version to replay it")
+    eng = PolicyEngine.from_config(header["config"])
+    mismatches, counts = 0, Counter()
+    for no, entry in entries:
+        logged, new = entry["decision"], eng.handle(entry["record"], entry.get("now"))
+        counts[new["action"]] += 1
+        if new != logged:
+            mismatches += 1
+            diff = {k: (logged.get(k), new.get(k)) for k in set(logged) | set(new) if logged.get(k) != new.get(k)}
+            print(f"MISMATCH line {no}: {diff}", file=out)
+        if render:
+            for c in apply(new, eng.allowlist)["commands"]:
+                print(f"# {new['decision_id']} ts {new['ts']}: {c}", file=out)
+    return {"decisions": sum(counts.values()), "mismatches": mismatches, "by_action": dict(counts)}
 
 
 def main(argv=None):

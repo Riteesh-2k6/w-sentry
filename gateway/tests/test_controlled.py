@@ -4,6 +4,7 @@ import ast
 import io
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -123,7 +124,7 @@ def test_rollback_after_restart(tmp_path):
     e = engine(log_path=log)
     restrict(e, "plc-01")
     left = e.restricted()
-    e.log.close()                                                    # the process dies; no clean shutdown
+    e.close()
     with open(log, "a") as fh:
         fh.write('{"decision": {"decision_id": "d000')               # torn last line
     e2 = engine(log_path=log)
@@ -133,16 +134,22 @@ def test_rollback_after_restart(tmp_path):
     assert e2.handle(rollback("plc-01", 19))["release"] and not e2.restricted()
     e2.close()
     assert replay(str(log), out=sys.stderr)["mismatches"] == 0
+    assert b'"d000 #incomplete\n{"decision"' in log.read_bytes()       # nothing was removed, and the reader steps over it
+    e3 = engine(log_path=log)
+    assert e3.n == 11 and not e3.restricted()
+    e3.close()
     with pytest.raises(ValueError, match="new log"):                 # another configuration must not reinterpret the state
         engine(log_path=log, max_restricted=5)
     good = log.read_text().splitlines(True)
     for name, lines in {"middle": good[:3] + ["garbage\n"] + good[3:], "last": good[:-1] + ["#" + good[-1][1:]], "number": good + ["5\n"], "empty object": good + ["{}\n"],
                         "second header": good + good[:1], "header": ["{\n"] + good[1:]}.items():
-        log.write_text("".join(lines))
+        log.write_text("".join(lines), newline="\n")
         with pytest.raises(ValueError, match="complete but damaged"):    # a whole line was a returned decision: never dropped
             engine(log_path=log)
         assert log.read_text() == "".join(lines), name                   # and the evidence of it stays
-    log.write_text("".join(good).replace('"action": "rate_limit"', '"action": "log_only"'))
+    log.write_text("".join(good), newline="\n")
+    engine(log_path=log).close()                                     # unchanged, it opens
+    log.write_text("".join(good).replace('"action": "rate_limit"', '"action": "log_only"'), newline="\n")
     with pytest.raises(ValueError, match="does not replay"):
         engine(log_path=log)
 
@@ -233,8 +240,8 @@ def test_late_records_cannot_hide_an_attack():
     e.handle(ev("temp-sensor-01", 4, 0.0))
     assert e.handle(ev("attacker-01", 2))["rule"] == "R-EVID-1" and e.now == 0
     e.handle(ev("attacker-01", 4))
-    d = e.handle(ev("attacker-01", 3, 0.0))
-    assert d["rule"] == "R-LATE" and e.devices["attacker-01"].hits == 2
+    d = e.handle(ev("attacker-01", 3))
+    assert d["rule"] == "R-EVID-ALERT" and e.devices["attacker-01"].hits == 3
 
 
 def test_forward_step_is_bounded():
@@ -294,9 +301,9 @@ def test_live_sensor_clock_that_is_always_off(off):
         out["plc-01"] += live(e, [(2 * i, ev("plc-01", 2 * i + off))])
         out["attacker-01"] += live(e, [(2 * i + 0.1, ev("attacker-01", 2 * i))])
     rules = [d["rule"] for d in out["plc-01"]]
-    assert rules.count("R-IMPAIRED") == 1 and rules[4] == "R-IMPAIRED" and set(rules) == {"R-IMPAIRED", "R-CLOCK" if off > 0 else "R-LATE"}
+    assert [i for i, r in enumerate(rules) if r == "R-IMPAIRED"] == [4, 34] and set(rules) == {"R-IMPAIRED", "R-CLOCK" if off > 0 else "R-LATE"}
     w = out["plc-01"][4]
-    assert w["severity"] == "high" and "DETECTION IMPAIRED for plc-01:" in w["reason"] and w["action"] == "allow" and not w["enforce"]
+    assert w["severity"] == "high" and "and plc-01 (5 of 5 records refused)" in w["reason"] and w["action"] == "allow" and not w["enforce"]
     assert "isolate_device" in {d["action"] for d in out["attacker-01"]} and e.devices.keys() == {"attacker-01"}   # the others are judged as usual
 
 
@@ -343,7 +350,7 @@ def test_live_engine_never_falls_back_to_record_time(tmp_path):
 
 def test_restart_with_arrival_times_gives_the_same_state(tmp_path):
     def state(e):
-        return (e.n, e.now, e.wall, e.live, e.rejected, e.restricted(),
+        return (e.n, e.now, e.wall, e.live, e.watch, e.restricted(),
                 {k: [list(getattr(s, a)) if a == "run" else getattr(s, a) for a in s.__slots__] for k, s in e.devices.items()})
     log = tmp_path / "d.jsonl"
     recs = [(2 * i + 0.3, ev("attacker-01", 2 * i)) for i in range(12)] + [(24, ev("plc-01", 624)), (25, ev("plc-01", 25)), (26, rollback("attacker-01", 9999))]
@@ -351,7 +358,10 @@ def test_restart_with_arrival_times_gives_the_same_state(tmp_path):
     e = engine(log_path=log)
     for k, r in enumerate(recs):
         live(e, [r])
-        assert state(engine(log_path=log)) == state(e), k                       # whenever it stops
+        copy = tmp_path / f"{k}.jsonl"
+        copy.write_bytes(log.read_bytes())
+        assert state(engine(log_path=copy)) == state(e), k                      # whenever it stops
+    e.close()
     lines = [json.loads(x) for x in log.read_text().splitlines()][1:]
     assert [x["now"] for x in lines] == [T0 + t for t, _ in recs] and {"R-IMPAIRED", "R-CLOCK", "R-LATE", "R-MALFORMED"} <= {x["decision"]["rule"] for x in lines}
     assert replay(str(log))["mismatches"] == 0
@@ -361,23 +371,144 @@ def test_restart_with_arrival_times_gives_the_same_state(tmp_path):
         engine(log_path=log)
 
 
-def test_run_of_rejected_records_gives_one_warning():
+def test_refused_share_gives_a_warning():
     # replay: one record 600 s ahead hides what follows, and now it shows
     e = engine()
     rules = [d["rule"] for d in feed(e, [ev("plc-01", 0, 0.01), ev("plc-01", 600, 0.01)] + [ev("attacker-01", 2 * i) for i in range(1, 61)])]
-    assert rules[2:] == ["R-LATE"] * 4 + ["R-IMPAIRED"] + ["R-LATE"] * 55
-    # records of no known device count together; an accepted one ends the run, an operator's command does not
+    assert rules[2:7] == ["R-LATE"] * 4 + ["R-IMPAIRED"] and set(rules[7:]) == {"R-LATE", "R-IMPAIRED"} and rules.count("R-IMPAIRED") == 2   # device, all input
+    # records of no known device count for all input; an operator's command counts for nothing
     e = engine()
     junk = ["x", {"ts": T0}, {"ts": T0, "device_id": "ghost", "src_ip": INV["plc-01"], "abstain": {"reason": "x"}}, None]
-    assert "R-IMPAIRED" not in {d["rule"] for d in feed(e, junk + [ev("plc-01", 0)] + junk + [rollback("plc-01", 1), rollback("ghost", 1)])}
+    assert "R-IMPAIRED" not in {d["rule"] for d in feed(e, [ev("plc-01", 0)] + junk + [rollback("plc-01", 1), rollback("ghost", 1)])}
     d = e.handle("x")
-    assert d["rule"] == "R-IMPAIRED" and "for all input:" in d["reason"] and "R-MALFORMED" in d["reason"]
-    assert "R-IMPAIRED" not in {d["rule"] for d in feed(e, junk * 5)}            # once per run
-    e.handle(ev("plc-01", 2))
-    assert [d["rule"] for d in feed(e, junk + ["x"])][-1] == "R-IMPAIRED"        # a new run, a new warning
-    for bad in (0, -1, 101, None, 2.5):
-        with pytest.raises(ValueError):
-            engine(impaired_after=bad)
+    assert d["rule"] == "R-IMPAIRED" and "for all input (5 of 6 records refused)," in d["reason"] and "R-MALFORMED" in d["reason"]
+    assert "R-IMPAIRED" not in {d["rule"] for d in feed(e, junk * 5)}            # once per window
+    # a few refused among many good ones are no reason
+    e = engine()
+    assert "R-IMPAIRED" not in {d["rule"] for i in range(1200) for d in live(e, [(i / 2, ev("plc-01", i / 2 - (9 if i % 20 == 0 else 0), 0.01))])}
+
+
+def warnings(e, recs):
+    return [round(t) for (t, _), d in zip(recs, live(e, recs)) if d["rule"] == "R-IMPAIRED"]
+
+
+def test_accepted_records_do_not_hide_refused_ones():
+    late = [x for i in range(300) for x in ((2 * i, ev("attacker-01", 2 * i, 0.01)), (2 * i + 0.5, proto("attacker-01", 2 * i - 5.5, modbus_write={"function": 6})),
+                                            (2 * i + 0.6, proto("attacker-01", 2 * i - 5.5, modbus_write={"function": 6})))]
+    broken = [x for i in range(300) for x in [(2 * i, ev("plc-01", 2 * i, 0.01))] + [(2 * i, '{"device_id": "attacker-01", BROKEN')] * 4]
+    blind = [(2 * i, abstain("attacker-01", 2 * i, "malformed_input")) for i in range(300)]
+    slow = [(20 * i, ev("plc-01", 20 * i - 30)) for i in range(30)]              # fewer than five records a minute
+    for name, recs, most in (("late facts", late, 61), ("broken lines", broken, 61), ("blind adapter", blind, 71), ("slow device", slow, 101)):
+        w = warnings(engine(), recs)
+        assert w[0] <= 80 and max(b - a for a, b in zip(w, w[1:] + [600])) <= most, (name, w)   # soon, and again and again
+    normal = [(2 * i, abstain("plc-01", 2 * i, "no_active_bin_at_end")) for i in range(300)]
+    assert warnings(engine(), normal) == []
+
+
+def test_producers_with_different_clocks_are_both_heard():
+    for lag in (1, 4.9, -4.9):
+        e = engine()
+        ds = [d for i in range(30) for d in live(e, [(2 * i, ev("attacker-01", 2 * i)), (2 * i + 0.01, ev("attacker-01", 2 * i - lag))])]
+        assert "R-LATE" not in {d["rule"] for d in ds} and e.devices["attacker-01"].hits > 3
+        first = next(i for i, d in enumerate(ds) if d["action"] == "rate_limit")
+        assert first >= 16                                                       # two producers do not make the evidence come faster
+    e = engine()                                                                 # a benign-looking record dated ahead no longer silences the device
+    ds = [d for i in range(30) for d in live(e, ([(2 * i, ev("attacker-01", 2 * i + 4.9, 0.0))] if i % 10 == 0 else []) + [(2 * i + 0.1, ev("attacker-01", 2 * i))])]
+    assert {"R-EVID-ALERT", "R-EVID-LIMIT"} <= {d["rule"] for d in ds} and "R-LATE" not in {d["rule"] for d in ds}
+
+
+def test_wandering_clock_does_not_make_evidence_disjoint():
+    import random
+    rng = random.Random(5)
+    for _ in range(200):                                                         # any order, any clock error inside the tolerance
+        e, seen, t = engine(isolate_units=100), [], 0.0
+        for _ in range(40):
+            t += rng.uniform(0, 4)
+            before = e.devices["plc-01"].units if e.devices else 0
+            ts = t + rng.uniform(-4.9, 4.9)
+            live(e, [(t, ev("plc-01", ts))])
+            if e.devices["plc-01"].units > before:
+                seen.append((t, ts))
+        assert len(seen) > 1 and all(b[k] - a[k] >= 16 - 1e-6 for a, b in zip(seen, seen[1:]) for k in (0, 1))   # by arrival and by the records' own times
+    e = engine()
+    live(e, [(10, ev("plc-01", 10)), (10.1, ev("plc-01", 5.2)), (20, ev("plc-01", 20))])
+    assert e.devices["plc-01"].units == 1 and e.devices["plc-01"].hits == 3      # an older record does not make the silence look longer
+
+
+def test_second_engine_on_a_log_is_refused(tmp_path):
+    log = tmp_path / "d.jsonl"
+    a = engine(log_path=log)
+    feed(a, [ev("plc-01", 2 * i) for i in range(8)])
+    before = log.read_bytes()
+    with pytest.raises(ValueError, match="in use by another engine"):
+        engine(log_path=log)
+    assert a.handle(ev("plc-01", 16))["action"] == "rate_limit" and log.read_bytes().startswith(before)
+    code = f"import sys; sys.path.insert(0, {str(ROOT)!r}); from policy.engine import lock_log; lock_log({str(log.resolve())!r})"
+    run = lambda: subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert "in use by another engine" in run().stderr                            # another process too
+    a.close()
+    assert run().returncode == 0                                                 # free after a close, and after a process that just ended
+    b = engine(log_path=log)
+    assert b.n == 9 and "plc-01" in b.restricted()
+    b.close()
+    with pytest.raises(ValueError, match="different settings") as kept:
+        engine(log_path=log, max_restricted=3)
+    engine(log_path=log).close()                                                 # a refused start does not keep the lock
+    assert kept
+
+
+def test_log_is_never_truncated(tmp_path):
+    log = tmp_path / "d.jsonl"
+    log.write_bytes(b'{"header": tr')                                            # died while writing the header
+    e = engine(log_path=log)
+    e.handle(ev("plc-01", 0))
+    real = e.log
+    for room in (0, 1, 7, 13, 40):                                               # also cut inside the mark itself
+        e.log, before = Disk(real, room), log.read_bytes()
+        assert e.handle(ev("plc-01", 2))["rule"] == "R-LOG-FAILED" and log.read_bytes().startswith(before)
+    e.log = real
+    assert e.handle(ev("plc-01", 2))["decision_id"] == "d00000002"
+    assert log.read_bytes().startswith(b'{"header": tr #incomplete\n')
+    e.close()
+    e = engine(log_path=log)
+    assert e.n == 2 and replay(str(log)) == {"decisions": 2, "mismatches": 0, "by_action": {"log_only": 2}}
+    e.close()
+
+
+def test_live_flag_needs_its_line(tmp_path):
+    e = engine(log_path=tmp_path / "d.jsonl")
+    real, e.log = e.log, Disk(e.log, 0)
+    assert live(e, [(0, ev("plc-01", 0))])[0]["rule"] == "R-LOG-FAILED" and not e.live
+    e.log = real
+    assert e.handle(ev("plc-01", 2))["rule"] == "R-EVID-1"
+    e.close()
+
+
+def test_unknown_devices_do_not_accumulate():
+    e = engine()
+    restrict(e, "plc-01")
+    for i in range(3000):
+        e.handle(abstain(f"cam-{i}", 17))
+    assert len(e.devices) <= len(INV) + engine_module.MAX_UNKNOWN and "plc-01" in e.restricted() and "cam-2999" in e.devices
+
+
+def test_settings_have_limits():
+    nan = float("nan")
+    for k, values in {"max_restricted": (0, 17, 10 ** 6, 2.0, nan, True), "p_threshold": (0.0, -1, 1.01, nan, "0.9"), "rollback_hold_s": (0, nan, 1e9), "clock_jitter_s": (0, -1, nan, 1e9),
+                      "clock_jump_s": (nan, 1e12), "window_s": (nan, 1e9), "evidence_span_s": (0.001, nan), "isolate_units": (2.5, nan), "impaired_after": (0, -1, 101, None, 2.5),
+                      "impaired_share": (0, 1, nan), "impaired_window_s": (0, nan, 1e9), "mqtt_connect_rate_max": (0, nan)}.items():
+        for v in values:
+            with pytest.raises(ValueError):
+                engine(**{k: v})
+    assert engine_module.RANGES.keys() == {k for k, v in DEFAULTS.items() if isinstance(v, (int, float))}
+
+
+def test_arrival_clock_set_back_is_reported():
+    e = engine()
+    live(e, [(2 * i, ev("attacker-01", 2 * i)) for i in range(7)])
+    d = live(e, [(6, ev("plc-01", 6, 0.01))])[0]
+    assert d["severity"] == "high" and "ARRIVAL CLOCK SET BACK by 6.000 s, all evidence dropped" in d["reason"] and d["action"] == "allow"
+    assert e.devices["attacker-01"].units == 0 and live(e, [(8, ev("plc-01", 8, 0.01))])[0]["severity"] == "low"
 
 
 def test_cap_holds_in_the_kernel_despite_wrong_timestamps():
@@ -512,9 +643,6 @@ class Disk:
             raise OSError(28, "No space left on device")
         return self.f.write(b[:n])
 
-    def flush(self):
-        self.f.flush()
-
     def close(self):
         self.f.close()
 
@@ -525,13 +653,14 @@ def test_no_restriction_without_an_audit_line(room, tmp_path, capsys):
     e = engine(log_path=log)
     feed(e, [ev("plc-01", 2 * i) for i in range(8)])
     before, real = (e.n, e.now, e.wall, e.restricted(), e.devices["plc-01"].units), e.log
+    seen = e.watch
     e.log = Disk(real, room)
     d = e.handle(ev("plc-01", 16))
     assert d["rule"] == "R-LOG-FAILED" and d["action"] == "allow" and not d["enforce"] and "rate_limit by R-EVID-LIMIT was not taken" in d["reason"] and d["severity"] == "high"
     assert "AUDIT LOG NOT WRITTEN" in capsys.readouterr().err and nft_dryrun.apply(d)["commands"] == []
     assert (e.n, e.now, e.wall, e.restricted(), e.devices["plc-01"].units) == before
-    assert e.handle("junk")["rule"] == "R-LOG-FAILED" and not e.rejected   # an unlogged rejection is not counted, so a restart agrees
-    e.log = real                                                     # space again: half a line is removed, ids stay in order
+    assert e.handle("junk")["rule"] == "R-LOG-FAILED" and e.watch == seen   # an unlogged rejection is not counted, so a restart agrees
+    e.log = real                                                     # space again: half a line is marked and skipped, ids stay in order
     d = e.handle(ev("plc-01", 16))
     assert d["action"] == "rate_limit" and d["enforce"] and d["decision_id"] == "d00000009"
     e.log = Disk(real, room)
@@ -550,12 +679,13 @@ def test_state_changes_only_after_the_line_is_on_disk(tmp_path):
     old, flushed = e.devices["plc-01"], []
     real = e.log
     class Watch(Disk):
-        def flush(self):
-            super().flush()
+        def write(self, b):
+            n = super().write(b)
             flushed.append((old.sanction, old.units, len((tmp_path / "d.jsonl").read_text().splitlines())))
+            return n
     e.log = Watch(real, 10 ** 9)
     assert e.handle(ev("plc-01", 16))["action"] == "rate_limit" and flushed == [(None, 1, 10)] and old.sanction is None
-    real.close()
+    e.close()
 
 
 def test_settings_come_from_the_caller_never_from_the_log(tmp_path):
@@ -629,7 +759,7 @@ def test_renderer_command_line_shows_only_what_is_in_force(tmp_path, capsys):
     assert "ended before" in run(log, "--decision", late)[1]
     e.close()
     plain = tmp_path / "plain.jsonl"
-    plain.write_text(json.dumps({"decision": isolate and ds[-1]}) + "\n")
+    plain.write_text(json.dumps({"decision": ds[-1], "record": {}}) + "\n")
     assert "protected devices are unknown" in run(plain, "--decision", isolate)[1]
     lines = log.read_text().splitlines()                             # the protected list of the log is applied
     h = json.loads(lines[0])
@@ -647,7 +777,7 @@ def test_renderer_uses_arrival_times(tmp_path):
     e = engine(log_path=log)
     d = live(e, [(2 * i + 1, ev("plc-01", 2 * i)) for i in range(9)])[-1]        # limited at arrival second 17, for 60 s
     live(e, [(76, ev("temp-sensor-01", 9000))])                                  # a rejected record still shows that time has passed
-    assert nft_dryrun.current(log, d["decision_id"])[0] == d
+    assert nft_dryrun.current(log, d["decision_id"])[0] == {**d, "duration_s": 1}   # what is left, not the full 60 s
     live(e, [(77, ev("temp-sensor-01", 9000))])
     with pytest.raises(ValueError, match="ended before"):
         nft_dryrun.current(log, d["decision_id"])

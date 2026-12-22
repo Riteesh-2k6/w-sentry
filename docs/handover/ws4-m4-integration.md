@@ -2,7 +2,7 @@
 
 Date: 2026-12-22. Owner: Member 4. Registry: E-M4-1..4. Decision: ADR-011. Record formats: `gateway/INTERFACES.md`.
 
-**Safety review.** An independent review of `dd06ffa` (engine 0.2.0) reproduced eight defects. Engine 0.3.0 fixed them; 0.4.0 takes time from the arrival, because in 0.3.0 one record dated ahead could switch detection off. See "What the review found".
+**Safety review.** An independent review of `dd06ffa` (engine 0.2.0) reproduced eight defects. Engine 0.3.0 fixed them; 0.4.0 takes time from the arrival, because in 0.3.0 one record dated ahead could switch detection off; 0.5.0 closes five defects a second review found in those fixes. See "What the review found".
 
 **State.** Recorded captures run through bins, TCN, policy and nftables text in dry run. Nothing here can change a real firewall.
 Only attacking devices were restricted in 32 captures, and only during their attack. The policy is slow: model evidence needs about 17 s to rate limit, so attacks of 10 s only raise an alert.
@@ -105,8 +105,21 @@ Tests are in `gateway/tests/test_controlled.py`; each fails on `dd06ffa`.
 | 8. `--resume` took settings and allowlist from the log | flag removed, a mismatch is refused; no duration above 3600 s | `test_settings_come_from_the_caller_never_from_the_log`, `test_hard_limit_on_durations` |
 
 **Found in 0.3.0:** the records under judgement were also the clock, so one record dated less than an hour ahead made every correct record after it late, without
-an alert. Now `handle(record, now)` takes the arrival time, and five rejected records in a row give `R-IMPAIRED`. Tests: `test_live_*`,
-`test_restart_with_arrival_times_gives_the_same_state`, `test_run_of_rejected_records_gives_one_warning`. Replaying a file without `now` still has the weakness, but warns.
+an alert. Now `handle(record, now)` takes the arrival time, and refused records give `R-IMPAIRED`. Tests: `test_live_*`,
+`test_restart_with_arrival_times_gives_the_same_state`. Replaying a file without `now` still has the weakness, but warns.
+
+**Found in 0.4.0** (second review, of `8d3d47c`; every test fails there):
+
+| Defect | Now | Test |
+|---|---|---|
+| Any accepted record reset the count behind `R-IMPAIRED`, and it warned once only | share of refused records in 60 s, per device and over all input, abstentions for malformed input included, repeated each 60 s | `test_accepted_records_do_not_hide_refused_ones` |
+| Of two producers for one device, the one with the slower clock was not heard | any order inside the 5 s; a unit of evidence also needs 16 s of engine time, so clock errors do not count one stretch twice | `test_producers_with_different_clocks_are_both_heard`, `test_wandering_clock_does_not_make_evidence_disjoint` |
+| A second engine on the same log deleted lines of the first | lock file; a log is only ever appended to | `test_second_engine_on_a_log_is_refused`, `test_log_is_never_truncated` |
+| The switch to arrival times was kept although its line was not written | kept with the rest of the state, after the write | `test_live_flag_needs_its_line` |
+| Renderer showed the full duration; states of unknown devices piled up; settings without limits | time left at the end of the log; 256 unknown devices at most; `RANGES` | `test_renderer_uses_arrival_times`, `test_unknown_devices_do_not_accumulate`, `test_settings_have_limits` |
+
+Still true: a benign event of one producer takes back evidence of the other. If one of two models never sees the attack, the hits of the other are accepted
+but do not reach an alert. Run one scoring producer per device.
 
 Also: the command line needs `--manifest` or `--allow`; `nft_dryrun.py` prints one decision that is still in force, never a whole log; the adapter compares all labels
 with `metrics.json`; an allowlist entry that matches nothing is an error.
@@ -117,14 +130,15 @@ with `metrics.json`; an allowlist entry that matches nothing is an error.
 |---|---|
 | Wrong checkpoint, feature order, scaler, window or schema version | the adapter does not start (`CheckpointMismatch`) |
 | Unknown device, empty last bin, malformed or missing bin | abstention, logged; neither adds nor removes evidence |
-| Log cannot be written | `R-LOG-FAILED` and a message on stderr; no new restriction, no rollback, state unchanged; the next write removes a half-written line |
+| Log cannot be written | `R-LOG-FAILED` and a message on stderr; no new restriction, no rollback, state unchanged; a half-written line stays and is marked |
+| A second engine is started on the same log | it refuses to start |
 | Restart with the same settings | restrictions and holds come back; after more than 60 s without records evidence is dropped |
 | Restart with other settings, or a damaged log | refused; check the live restrictions by hand, then start a new log |
 | Firewall table lost (reboot) while a restriction is live | the engine thinks it is active and does not issue it again until it expires |
-| Live: a device clock is off by more than 5 s | its records are refused; `R-IMPAIRED` after five; the other devices are judged as usual |
+| Live: a device clock is off by more than 5 s | its records are refused; `R-IMPAIRED` after five and then every 60 s; the other devices are judged as usual |
 | Live: the gateway's clock jumps forward | taken as an outage: evidence is dropped, restrictions and holds end early in the engine; the kernel keeps its own timeout |
-| Live: the gateway's clock is set back | evidence is dropped, engine time stands still for the step and goes on; restrictions are not shortened |
-| Live: the gateway's clock and the capture's clock disagree by more than 5 s | every record is refused; `R-IMPAIRED` after five |
+| Live: the gateway's clock is set back by more than 5 s | evidence of all devices is dropped, reported with severity high (`ARRIVAL CLOCK SET BACK`); engine time stands still for the step and goes on; restrictions are not shortened |
+| Live: the gateway's clock and the capture's clock disagree by more than 5 s | every record is refused; `R-IMPAIRED` after five and then every 60 s |
 | Replay: forward jump up to 3600 s | taken as an outage, as above; correct records after a wrong one are late |
 | Replay: larger forward jump | every record is refused (`R-CLOCK`) until the clock is right or a new log is started |
 | Replay: first record of a log with a wrong future time | accepted, as there is nothing to compare it with; all later records are then late. Start a new log |
@@ -150,8 +164,8 @@ The `forward` hook sees only routed traffic: devices on the same LAN still reach
 2. Roll back. With a running engine, send the OperatorCommand on its input. With a stopped one:
    `echo '{"ts": <now>, "device_id": "plc-01", "operator": {"command": "rollback", "by": "<name>", "reason": "<why>"}}' | python gateway/policy/engine.py - --log LOG --manifest MANIFEST`,
    with the same flags the engine was started with. The answer must have `"release": true`; `R-ROLLBACK-FAILED` or `R-LOG-FAILED` means nothing was released.
-   Never let two engines write one log.
-3. `python gateway/enforcement/nft_dryrun.py LOG --decision ID` prints the commands of that decision, if it is still in force at the end of the log. In dry run nobody applies them.
+   Stop the running engine first: two engines cannot use one log.
+3. `python gateway/enforcement/nft_dryrun.py LOG --decision ID` prints the commands of that decision with the time that is left at the end of the log, if it is still in force there. In dry run nobody applies them.
    `gateway/monitoring/replay.py LOG --render` lists the whole history as comments.
 4. The hold ends after one hour. If the alerts are still false, put the device on the allowlist and start a new log: a changed configuration is refused on an old one.
 
@@ -161,7 +175,9 @@ None of these is built. Each is needed before a decision may reach a real firewa
 
 - An authenticated operator channel. Anyone who can write to the engine's input can send a rollback; `by` is only text.
 - A live entry point that passes `now`, the arrival time from the gateway's own clock, to `handle` for every record. The present command line does not and is for files only.
-  The limit of 5 s has to be checked against the real delay from the end of a bin to its score.
+- The delay from the end of a bin to its score, measured under attack load, against the limit of 5 s. A flood that slows scoring down would otherwise get every
+  record refused just while it runs. `R-IMPAIRED` would show it, but nothing would be detected.
+- A gateway clock that is not stepped while the engine runs (slewed instead). A step back of more than 5 s drops all evidence; it is reported, not prevented.
 - Reconciliation with the kernel: read the live sets at start and after each change, and report what was really applied.
 - A rate limit per address instead of one shared bucket.
 - The log on storage that survives a power cut (no `fsync` now), with rotation, and an alarm on `R-LOG-FAILED` and `R-IMPAIRED`.
@@ -172,6 +188,6 @@ None of these is built. Each is needed before a decision may reach a real firewa
 - `sh gateway/enforcement/check_nft.sh` on Linux, for the coordinator. Generated text is checked only by pattern so far; repeated add and delete in one transaction and the flushed chain are unproven on a kernel.
 - Producers for protocol facts (MQTT CONNECT rate, Modbus writes, ARP). Without them the fast deterministic rules never fire on recorded traffic.
 - Live capture to time bins. `timebins.py` reads a finished capture; the adapter already takes one bin at a time.
-- B001 measured engine 0.1.0. Engine 0.4.0 flushes every line and works on copies; measure again with the latency benchmarks.
+- B001 measured engine 0.1.0. Engine 0.5.0 writes every line unbuffered and works on copies; measure again with the latency benchmarks.
 - The adapter imports pandas and scikit-learn through `models/common/data.py`. Too heavy for the board; split `bin_windows` out before deployment.
 - The policy on the independent captures, after their registered test is scored.

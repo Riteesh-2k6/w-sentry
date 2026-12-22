@@ -10,12 +10,11 @@ Usage: python gateway/enforcement/nft_dryrun.py --bootstrap          the table, 
        python gateway/enforcement/nft_dryrun.py LOG --decision ID    one decision that is still in force
 """
 import argparse
-import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from policy.engine import MAX_DURATION_S, host_address  # noqa: E402
+from policy.engine import MAX_DURATION_S, host_address, log_lines  # noqa: E402
 
 TABLE = "inet iotv2"
 SETS = {"log_only": "logged", "rate_limit": "limited", "block_temp": "blocked",
@@ -84,12 +83,12 @@ def apply(decision, protected=(), dry_run=True):
 
 
 def current(path, decision_id):
-    """(decision, protected list) from an engine log. Raises ValueError unless the decision is still in force at the end of the log."""
-    with open(path, encoding="utf-8") as fh:
-        header = json.loads(fh.readline())
-        if not header.get("header"):
-            raise ValueError(f"{path} has no engine header, so the protected devices are unknown")
-        lines = [json.loads(line) for line in fh]
+    """(decision with the time that is left at the end of the log, protected list). Raises ValueError unless it is still in force there."""
+    entries = log_lines(path)
+    header = next(entries, (0, None))[1]
+    if header is None:
+        raise ValueError(f"{path} is empty")
+    lines = [entry for _, entry in entries]
     log = [x["decision"] for x in lines]
     # arrival time if there is one, else the time of a record the engine used
     times = [x["now"] if isinstance(x.get("now"), float) else x["decision"]["ts"] if x["decision"]["rule"] not in REFUSED else None for x in lines]
@@ -100,8 +99,10 @@ def current(path, decision_id):
     end = max((t for t in times if t is not None), default=0)
     if later:
         raise ValueError(f"{decision_id} is history: {later['decision_id']} changed {d['device_id']} after it")
-    if d["enforce"] and not d.get("release") and times[log.index(d)] + d["duration_s"] <= end:
-        raise ValueError(f"{decision_id} is history: it ended before the last record of the log")
+    if d["enforce"] and not d.get("release"):
+        d = {**d, "duration_s": times[log.index(d)] + d["duration_s"] - end}
+        if d["duration_s"] < 1:
+            raise ValueError(f"{decision_id} is history: it ended before the last record of the log")
     return d, set(header["config"]["allowlist"])
 
 

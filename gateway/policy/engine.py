@@ -43,7 +43,7 @@ import sys
 from collections import Counter, deque
 from pathlib import Path
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 IFACE_VERSION = "0.2"
 ACCEPTED_IFACE = ("0.1", "0.2")
 ACTIONS = ("allow", "log_only", "rate_limit", "block_temp", "isolate_device")
@@ -53,8 +53,10 @@ SEVERITY = {"allow": "low", "log_only": "low", "rate_limit": "medium",
 PROTECTED_ROLES = ("gateway", "mqtt_broker", "management")
 MAX_DURATION_S = 3600           # no restriction lasts longer, whatever the settings say; the renderer refuses more too
 MAX_TS = 4102444800             # 2100-01-01
-REJECTED = ("R-MALFORMED", "R-ADDRESS", "R-LATE", "R-CLOCK")   # the record was not used; a run of these becomes R-IMPAIRED
+REJECTED = ("R-MALFORMED", "R-ADDRESS", "R-LATE", "R-CLOCK")   # the record was not used; too many of these give R-IMPAIRED
 MAX_DEPTH, MAX_RECORD = 6, 65536   # nesting and characters of one record
+MAX_UNKNOWN = 256               # devices outside the inventory with a state of their own; the oldest goes first
+TORN = b" #incomplete\n"        # put behind what an interrupted write left, so nothing is ever removed from a log
 
 DEFAULTS = {
     "p_threshold": 0.85,        # p_attack at or above this is a confident hit
@@ -69,14 +71,20 @@ DEFAULTS = {
     "clock_jitter_s": 5.0,      # live: largest gap between ts and arrival time, either way; replay: how far a record may be behind the newest
     "clock_jump_s": 60.0,       # a larger forward step is a jump or an outage: evidence is dropped
     "clock_forward_max_s": 3600.0,  # replay only: a still larger one is refused; by then every restriction and hold has ended
-    "impaired_after": 5,        # rejected records in a row, of one device or of all, before the warning that detection is impaired
+    "impaired_after": 5,        # detection is impaired when this many records of one device, or of all input, were refused
+    "impaired_share": 0.1,      # and they are this share of its records
+    "impaired_window_s": 60.0,  # in such a stretch of time; one warning in each
     "duration_s": {"log_only": 30, "rate_limit": 60, "block_temp": 300, "isolate_device": 600},
     "mqtt_connect_rate_max": 10.0,
 }
+# what a caller may set; whole numbers where the limits are whole numbers
+RANGES = {"p_threshold": (0.5, 1.0), "window_s": (1.0, 600.0), "evidence_span_s": (1.0, 600.0), "alert_hits": (1, 100), "limit_units": (2, 100), "isolate_units": (3, 100),
+          "max_restricted": (1, 16), "rollback_hold_s": (60.0, 86400.0), "clock_jitter_s": (0.1, 30.0), "clock_jump_s": (10.0, 3600.0), "clock_forward_max_s": (60.0, 86400.0),
+          "impaired_after": (1, 100), "impaired_share": (0.01, 0.5), "impaired_window_s": (10.0, 600.0), "mqtt_connect_rate_max": (0.1, 1e6)}
 
 
 class DeviceState:
-    __slots__ = ("run", "hits", "units", "unit_end", "ref_ts", "seen_ts", "sanction", "logged_until", "hold_until")
+    __slots__ = ("run", "hits", "units", "unit_end", "unit_now", "ref_ts", "sanction", "logged_until", "hold_until")
 
     def __init__(self):
         self.sanction = None          # (action, engine time of expiry) while a restriction is live
@@ -89,8 +97,8 @@ class DeviceState:
         self.hits = 0                 # consecutive hits, overlapping windows included
         self.units = 0                # hits with disjoint windows
         self.unit_end = None          # end of the last counted window
+        self.unit_now = 0.0           # engine time when it was counted
         self.ref_ts = None            # last hit, moved forward as evidence decays
-        self.seen_ts = None           # newest model event of this device
 
     def copy(self):
         new = object.__new__(DeviceState)
@@ -204,16 +212,59 @@ def check_record(rec):
             _num(rec["window"]["start_ts"], "window.start_ts")
 
 
+def log_lines(path):
+    """(line number, entry) of every complete line, the header first. Raises ValueError at a damaged one."""
+    first = True
+    with open(path, "rb") as fh:
+        for no, line in enumerate(fh, 1):
+            if line.endswith(TORN) or not line.endswith(b"\n"):
+                continue                                 # an interrupted write: that decision was never returned
+            try:
+                entry = json.loads(line)
+                head = bool(entry.get("header"))
+                part, _ = (entry["config"], entry["engine_version"]) if head else (entry["decision"], entry["record"])
+                if not isinstance(part, dict) or (head and not first):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+                raise ValueError(f"{path}: line {no} is complete but damaged, so the state is unknown; "
+                                 "check the live restrictions by hand and start a new log") from None
+            if first and not head:
+                raise ValueError(f"{path} has no engine header, so the settings and the protected devices are unknown")
+            first = False
+            yield no, entry
+
+
+def lock_log(path):
+    """Open LOG.lock and hold it until closed or until the process ends. The file itself stays."""
+    fh = open(f"{path}.lock", "ab")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        raise ValueError(f"{path} is in use by another engine") from None
+    return fh
+
+
 class PolicyEngine:
+    STATE = ("n", "now", "wall", "devices", "watch", "live")   # what a decision may change; kept only once its line is written
+
     def __init__(self, allowlist=(), engineering_hosts=(), gateway_ip="10.10.1.254",
                  gateway_mac=None, inventory=None, log_path=None, **overrides):
         if set(overrides) - set(DEFAULTS):
             raise TypeError(f"unknown policy settings: {sorted(set(overrides) - set(DEFAULTS))}")
         self.cfg = {**DEFAULTS, **overrides}
-        if not 2 <= self.cfg["limit_units"] < self.cfg["isolate_units"] or self.cfg["evidence_span_s"] <= 0:
-            raise ValueError("one prediction must never restrict a device: need 2 <= limit_units < isolate_units and evidence_span_s > 0")
-        if self.cfg["impaired_after"] not in range(1, 101):
-            raise ValueError("impaired_after must be 1 to 100: a run of rejected records has to become visible")
+        for k, (lo, hi) in RANGES.items():
+            _num(self.cfg[k], k, lo, hi)
+            if isinstance(lo, int) and not isinstance(self.cfg[k], int):
+                raise ValueError(f"{k} must be a whole number")
+        if self.cfg["limit_units"] >= self.cfg["isolate_units"]:
+            raise ValueError("limit_units must be below isolate_units")
         if set(self.cfg["duration_s"]) != set(SEVERITY) - {"allow"} or not all(1 <= v <= MAX_DURATION_S for v in self.cfg["duration_s"].values()):
             raise ValueError(f"every restriction needs a duration of 1 to {MAX_DURATION_S} s")
         self.gateway_mac = gateway_mac.lower() if gateway_mac else None
@@ -229,55 +280,47 @@ class PolicyEngine:
         self.n = 0
         self.now = 0.0          # engine time: moves with arrival time (live) or record time (replay), never backwards
         self.wall = None        # the arrival or record time that engine time stands at
-        self.rejected = {}      # device of the inventory, or None for all records -> rejected in a row
+        self.watch = {}         # device of the inventory, or None for all input -> (window start, records, refused, warned)
         self.live = False       # an arrival time was given once: never fall back to record time
-        self.log = None
+        self.log = self.lock = None
         if log_path:
             self._open_log(Path(log_path))
 
     def _open_log(self, path):
-        """Start a log, or rebuild the state from an existing one (restart).
+        """Start a log, or rebuild the state from an existing one (restart). One engine per log.
 
         ponytail: replays the whole log; rotate logs or add a snapshot if start-up gets slow."""
-        self.path, self.good, self.dirty = path, 0, True
-        if path.exists():
-            with open(path, "rb") as fh:
-                for no, line in enumerate(fh, 1):
-                    if not line.endswith(b"\n"):
-                        break                            # crash while writing the last line: that decision was never returned
-                    try:
-                        entry = json.loads(line)
-                        if no == 1:
-                            version, cfg = entry["engine_version"], entry["config"]
-                        else:
-                            logged, rec, now = entry["decision"], entry["record"], entry.get("now")
-                    except (ValueError, KeyError, TypeError, RecursionError):
-                        raise ValueError(f"{path}: line {no} is complete but damaged, so the state is unknown; "
-                                         "check the live restrictions by hand and start a new log") from None
-                    if no == 1:
-                        mine = json.loads(json.dumps(self.config()))
-                        diff = sorted(k for k in {*mine, *cfg} if mine.get(k) != cfg.get(k))
-                        if version != __version__ or diff:
-                            raise ValueError(f"{path} was written by engine {version} (this is {__version__}), different settings: {diff}; start a new log")
-                    elif self.handle(rec, now) != logged:
-                        raise ValueError(f"{path}: line {no} does not replay; start a new log")
-                    self.good += len(line)
-        self.log = open(path, "ab", buffering=0)
-        if not self.good:
-            self._write({"header": True, "engine_version": __version__, "config": self.config()})
+        self.path = path = path.resolve()
+        self.lock = lock_log(path)
+        try:
+            header = None
+            for no, entry in log_lines(path) if path.exists() else ():
+                if header is None:
+                    header, mine = entry, json.loads(json.dumps(self.config()))
+                    version, cfg = header["engine_version"], header["config"]
+                    diff = sorted(k for k in {*mine, *cfg} if mine.get(k) != cfg.get(k))
+                    if version != __version__ or diff:
+                        raise ValueError(f"{path} was written by engine {version} (this is {__version__}), different settings: {diff}; start a new log")
+                elif self.handle(entry["record"], entry.get("now")) != entry["decision"]:
+                    raise ValueError(f"{path}: line {no} does not replay; start a new log")
+            self.log = open(path, "ab+", buffering=0)
+            self.log.seek(max(self.log.seek(0, os.SEEK_END) - 1, 0))
+            self.torn = self.log.read(1) not in (b"", b"\n")
+            if header is None:
+                self._write({"header": True, "engine_version": __version__, "config": self.config()})
+        except BaseException:
+            self.close()
+            raise
 
     def _write(self, obj):
-        """One whole line or OSError. handle() keeps a decision only after this returns.
+        """One whole line or OSError. handle() keeps a decision only after this returns. Only ever appends.
         ponytail: no fsync; a power cut can lose the last lines"""
-        if self.dirty:                                   # what an interrupted write left behind
-            os.truncate(self.path, self.good)
-        line = (json.dumps(obj) + "\n").encode()
-        self.dirty = True
-        done = self.log.write(line)
-        if done is not None and done != len(line):
+        line = (TORN if self.torn else b"") + (json.dumps(obj) + "\n").encode()
+        self.torn = True
+        done = self.log.write(line)                      # unbuffered: in the hands of the system when this returns
+        if done != len(line):
             raise OSError(f"only {done} of {len(line)} bytes written")
-        self.log.flush()
-        self.good, self.dirty = self.good + len(line), False
+        self.torn = False
 
     def config(self):
         return {"allowlist": sorted(self.allowlist), "engineering_hosts": sorted(self.engineering_hosts),
@@ -298,7 +341,7 @@ class PolicyEngine:
 
     def _tick(self, ts, now):
         """Advance engine time. Returns (rule, why) if the record is refused and nothing changed,
-        else "jump" (accepted, all evidence dropped) or None.
+        else what happened to the clock if all evidence was dropped for it, or None.
 
         Live (`now` given): only the caller's clock moves the time, and a record has to agree with it. If that clock
         is set back, engine time stands still for the step and goes on from there.
@@ -327,7 +370,7 @@ class PolicyEngine:
                     st.clear()
                 if st.hold_until == math.inf:
                     st.hold_until = self.now + self.cfg["rollback_hold_s"]
-        return "jump" if jump else None
+        return f"ARRIVAL CLOCK SET BACK by {-step:.3f} s, all evidence dropped" if back else "clock jump or outage, all evidence dropped" if jump else None
 
     # ---- rules -------------------------------------------------------------------
     def _deterministic(self, rec, src_ip):
@@ -356,9 +399,6 @@ class PolicyEngine:
         an = rec.get("anomaly") or {}
         confident = p >= c["p_threshold"]
         anomalous = bool(an) and float(an["score"]) > float(an["threshold"])
-        if st.seen_ts is not None and ts < st.seen_ts:
-            return "allow", "R-LATE", f"older than the last model event of this device by {st.seen_ts - ts:.3f} s, ignored", "low"
-        st.seen_ts = ts
         if st.ref_ts is not None and ts - st.ref_ts > c["window_s"]:
             k = int((ts - st.ref_ts) // c["window_s"])
             st.drop(k)
@@ -372,11 +412,12 @@ class PolicyEngine:
         # model, which is not validated (E-AUDIT-6), and events that do not say which time they cover.
         weak = (f"{fam} alone" if fam in c["alert_only_families"] else "an event without window times" if start is None else None) if confident else "the anomaly score alone"
         counts = weak is None
-        if counts and (st.unit_end is None or min(start, ts - c["evidence_span_s"]) >= st.unit_end - 1e-6):
+        if counts and (st.unit_end is None or min(start, ts - c["evidence_span_s"]) >= st.unit_end - 1e-6
+                       and self.now - st.unit_now >= c["evidence_span_s"] - 1e-6):   # a clock that wanders must not make one stretch count twice
             st.units += 1
-            st.unit_end = ts
+            st.unit_end, st.unit_now = ts, self.now
         st.hits += 1
-        st.ref_ts = ts
+        st.ref_ts = ts if st.ref_ts is None else max(st.ref_ts, ts)      # records may come in any order within clock_jitter_s
         st.run.append(event_id(rec))
         why = f"{st.hits} consecutive {fam} event(s) with p_attack>={c['p_threshold']}"
         if anomalous:
@@ -399,55 +440,67 @@ class PolicyEngine:
         `now` is the arrival time (Unix seconds) from the caller's own clock. Live input must have it. Without it the
         records are their own clock, which is only right for replaying a recorded file: see _tick.
 
-        A decision is worked out on copies. The engine keeps the new state only when the line is written and
-        flushed, so memory, log and returned decisions always agree."""
+        A decision is worked out on copies. The engine keeps the new state only when the line is written,
+        so memory, log and returned decisions always agree."""
         rec, refused = clean_record(rec)
         if now is not None:
-            self.live = True
             try:
                 now = _num(now, "now", 0, MAX_TS)
             except ValueError:
                 now, refused = "invalid", "the arrival time given by the caller is not a valid time"
-        saved = self.n, self.now, self.wall, self.devices, self.rejected
+        saved = {k: getattr(self, k) for k in self.STATE}
         try:
             if refused is None:
                 self.devices = dict(self.devices)        # states in it are replaced, never changed in place
                 try:
                     d = self._decide(rec, now)
                 except Exception as e:                   # a fault here must not stop the engine or leave half a change
-                    self.n, self.now, self.wall, self.devices, self.rejected = saved
+                    self.__dict__.update(saved)
                     refused = f"internal error {type(e).__name__}: {e}"[:300]
             if refused is not None:
                 d = self._refuse(rec, "R-MALFORMED", f"record refused: {refused}")
-            self._watch(d, rec)
+            self.live = self.live or now is not None
+            self._watch(d, rec, now)
             if self.log:
                 # ponytail: only the triggering record is stored; the other evidence ids point at
                 # earlier lines of the same log, which is all replay needs
                 self._write({"decision": d, "record": rec, **({} if now is None else {"now": now})})
         except OSError as e:
-            self.n, self.now, self.wall, self.devices, self.rejected = saved
+            self.__dict__.update(saved)
             why = f"AUDIT LOG NOT WRITTEN ({e}): {d['action']} by {d['rule']} was not taken, nothing has changed"
             print(f"{self.path}: {why}", file=sys.stderr)
             return {**self._refuse(rec, "R-LOG-FAILED", why, "high", count=False), "decision_id": None}
         except BaseException:
-            self.n, self.now, self.wall, self.devices, self.rejected = saved
+            self.__dict__.update(saved)
             raise
         return d
 
-    def _watch(self, d, rec):
-        """Count rejected records in a row, over all records and per device of the inventory, so that one bad clock among
-        good ones shows too. The record that fills a run carries the warning, once per run."""
+    def _watch(self, d, rec, now):
+        """Warn when too large a share of the records in the current window was refused, over all input and per device of the
+        inventory, so that one bad clock among good ones shows too. The refused record that shows it carries the warning, once
+        per window, so it comes again while the condition lasts. A window also needs impaired_after records, for slow devices.
+
+        Replay without arrival times: engine time stands still while everything is refused, so there it warns once."""
         if d["rule"] not in REJECTED and (rec.get("operator") or d["rule"] == "R-ROLLBACK-FAILED"):
             return                                       # an operator's command says nothing about the input
-        keys = [None] + [k for k in [d["device_id"]] if k in self.inventory]
-        if d["rule"] not in REJECTED:
-            self.rejected = {k: v for k, v in self.rejected.items() if k not in keys}
-            return
-        self.rejected = {**self.rejected, **{k: self.rejected.get(k, 0) + 1 for k in keys}}
-        full = [k or "all input" for k in keys if self.rejected[k] == self.cfg["impaired_after"]]
+        c, full = self.cfg, []
+        refused = d["rule"] in REJECTED or (d["rule"] == "R-ABSTAIN" and rec["abstain"].get("reason") == "malformed_input")
+        t = now if isinstance(now, float) else self.wall or 0.0
+        self.watch = dict(self.watch)
+        for k in (None, d["device_id"]):
+            if k is not None and k not in self.inventory:
+                continue
+            start, total, bad, warned = self.watch.get(k, (t, 0, 0, False))
+            if total >= c["impaired_after"] and not 0 <= t - start < c["impaired_window_s"]:
+                start, total, bad, warned = t, 0, 0, False
+            total, bad = total + 1, bad + refused
+            if refused and not warned and bad >= c["impaired_after"] and bad >= c["impaired_share"] * total:
+                warned = True
+                full.append(f"{k or 'all input'} ({bad} of {total} records refused)")
+            self.watch[k] = start, total, bad, warned
         if full:
-            d.update(rule="R-IMPAIRED", severity="high", reason=f"DETECTION IMPAIRED for {' and '.join(full)}: {self.cfg['impaired_after']} records in a row "
-                     f"rejected, so no alert does not mean no attack; check clocks and input. Last one, {d['rule']}: {d['reason']}")
+            d.update(rule="R-IMPAIRED", severity="high", reason=f"DETECTION IMPAIRED for {' and '.join(full)}, so no alert does not mean no attack; "
+                     f"check clocks and input. Last one, {d['rule']}: {d['reason']}")
 
     def _refuse(self, rec, rule, why, severity="low", count=True):
         """A decision that changes nothing."""
@@ -491,7 +544,9 @@ class PolicyEngine:
         if isinstance(moved, tuple):
             return self._refuse(rec, *moved, "medium" if moved[0] == "R-CLOCK" else "low")
         st = self.devices[dev] = self.devices[dev].copy() if dev in self.devices else DeviceState()
-        note = "; clock jump or outage, all evidence dropped" if moved else ""
+        if len(self.devices) > len(self.inventory) + MAX_UNKNOWN:
+            del self.devices[next(k for k in self.devices if k not in self.inventory)]
+        note = f"; {moved}" if moved else ""
         if st.sanction and self.now >= st.sanction[1]:
             note += f"; {st.sanction[0]} expired"
             st.sanction = None                           # restriction expired: recover
@@ -543,7 +598,11 @@ class PolicyEngine:
             enforce = True
         if rule not in ("R-NONE", "R-ABSTAIN", "R-ALLOWLIST", "R-LATE"):
             why += "; device on allowlist" if allowlisted else "; device not on allowlist"
-        return self._decision(ts, dev, src_ip, action, duration, severity if severity and action != "allow" else SEVERITY[action],
+        if note.startswith("; ARRIVAL"):
+            severity = "high"
+        elif not severity or action == "allow":
+            severity = SEVERITY[action]
+        return self._decision(ts, dev, src_ip, action, duration, severity,
                               why + note, evidence, rule, bool(det), enforce)
 
     def run(self, lines):
@@ -558,8 +617,9 @@ class PolicyEngine:
                 yield self.handle(rec)
 
     def close(self):
-        if self.log:
-            self.log.close()
+        for fh in (self.log, self.lock):
+            if fh:
+                fh.close()
 
 
 def inventory_from_manifest(path):

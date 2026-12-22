@@ -51,9 +51,10 @@ The engine answers every record:
 |---|---|---|
 | malformed, not JSON, too deep, too long, a number out of range | `R-MALFORMED` | none |
 | `src_ip` contradicts the inventory | `R-ADDRESS` | none |
-| live: more than 5 s behind its arrival; replay: more than 5 s older than the newest record; both: older than the last model event of its device | `R-LATE` | none |
+| live: more than 5 s behind its arrival; replay: more than 5 s older than the newest record. Inside the 5 s, records may come in any order | `R-LATE` | none |
 | live: more than 5 s ahead of its arrival, or without one; replay: more than 3600 s ahead of the newest record | `R-CLOCK` | none; in replay, after a real outage of that length, start a new log |
-| the fifth of these in a row (`impaired_after`), over all input or for one device of the inventory | `R-IMPAIRED`, severity high | none; warns once per run that detection is impaired. No alert does not mean no attack |
+| one of these, or an abstention for `malformed_input`, when within 60 s at least 5 records and 10% of all input, or of one device of the inventory, were refused | `R-IMPAIRED`, severity high | none; warns that detection is impaired, once in each 60 s while it lasts. No alert does not mean no attack. In replay without `now` time can stand still, and then it warns once |
+| arrival time more than 5 s before the previous one | the usual rule, severity high, `ARRIVAL CLOCK SET BACK` in the reason | all evidence is dropped, restrictions stay |
 | the decision cannot be written to the log | `R-LOG-FAILED`, `decision_id` null | none; says which action was not taken |
 
 ## L4 -> L5: PolicyDecision
@@ -75,7 +76,8 @@ input record, `allow` (rule `R-NONE`) when nothing fired, so the log is a comple
 `enforce` (0.2) is true when the firewall state changes; a repeat of a live restriction has `enforce: false` and the seconds left in `duration_s`.
 `release` (0.2) is present only on an operator rollback that releases an address. A record is written and flushed before the engine changes its state or returns the decision.
 Opening an existing log rebuilds the state from it. The configuration always comes from the caller; if the log was written by another engine version or with another
-configuration, or has a damaged complete line, it is refused. Only a last line without a line end, left by a crash, is dropped.
+configuration, or has a damaged complete line, it is refused. Nothing is ever removed from a log. A line left incomplete
+by a crash or a full disk stays, gets the mark ` #incomplete` before the next line is written, and is skipped when reading. An engine holds `LOG.lock` while it runs; a second engine on the same log does not start.
 Implementation: `gateway/policy/engine.py`; replay: `gateway/monitoring/replay.py`.
 
 ## L2/L3 -> L4: ProtocolObservation (deterministic rules input)
