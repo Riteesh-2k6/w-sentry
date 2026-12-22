@@ -1,6 +1,6 @@
 """Self-check for the reference extractor: builds a tiny Ethernet pcap in memory, runs the
 extractor twice and asserts flow assembly, direction handling, TCP flag counting, the
-schema 0.1.1 FIN hold (final ACK joins the closed flow, a new SYN on the same 5-tuple starts
+schema 0.1.1 FIN hold (kept in 0.2.0) (final ACK joins the closed flow, a new SYN on the same 5-tuple starts
 a new flow) and byte-identical reruns. Run: python feature-extractor/tests/test_flowmeter.py (or pytest)."""
 import hashlib
 import json
@@ -66,7 +66,7 @@ def run():
         s2 = flowmeter.extract(p, c2)
         assert c1.read_bytes() == c2.read_bytes(), "extractor is not deterministic"
         assert s1["packets"] == 11 and s1["arp"] == 1 and s1["udp"] == 1 and s1["tcp"] == 9, s1
-        assert s1["schema_version"] == flowmeter.__version__ == "0.1.1", s1
+        assert s1["schema_version"] == flowmeter.__version__ == "0.2.0", s1
         rows = list(__import__("csv").DictReader(c1.open()))
         assert [r["flow_id"] for r in rows] == ["0", "1", "2", "3", "4"], rows
         f = rows[0]  # TCP flow closed by FIN from both sides, held so the final ACK joins it

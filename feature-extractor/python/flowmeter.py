@@ -16,12 +16,13 @@ import struct
 import sys
 from pathlib import Path
 
-__version__ = "0.1.1"
-SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "flow_schema_v0.1.1.json"
+__version__ = "0.2.0"
+SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "flow_schema_v0.2.0.json"
 SCHEMA = json.loads(SCHEMA_PATH.read_text())
 FIELDS = [f["name"] for f in SCHEMA["fields"]]
 
 LINKTYPE_ETHERNET, LINKTYPE_SLL, LINKTYPE_SLL2 = 1, 113, 276
+ICMP_ECHO = (0, 8)  # echo reply, echo request
 TCP_FIN, TCP_SYN, TCP_RST, TCP_PSH, TCP_ACK = 0x01, 0x02, 0x04, 0x08, 0x10
 
 
@@ -78,7 +79,7 @@ def parse_packet(linktype, data):
     src, dst = socket.inet_ntoa(data[off + 12:off + 16]), socket.inet_ntoa(data[off + 16:off + 20])
     l4 = off + ihl
     rec = {"proto": proto, "src": src, "dst": dst, "sport": 0, "dport": 0, "flags": 0,
-           "payload": max(0, total_len - ihl)}
+           "payload": max(0, total_len - ihl), "icmp_type": -1, "icmp_code": -1, "icmp_id": -1, "icmp_seq": -1}
     if frag:  # non-first fragment: no L4 header
         return rec
     if proto == 6 and len(data) >= l4 + 20:
@@ -91,6 +92,9 @@ def parse_packet(linktype, data):
         rec["payload"] = max(0, total_len - ihl - 8)
     elif proto == 1 and len(data) >= l4 + 8:
         rec["payload"] = max(0, total_len - ihl - 8)
+        rec["icmp_type"], rec["icmp_code"] = data[l4], data[l4 + 1]
+        if data[l4] in ICMP_ECHO:  # id/seq exist only for echo request/reply
+            rec["icmp_id"], rec["icmp_seq"] = struct.unpack("!HH", data[l4 + 4:l4 + 8])
     return rec
 
 
@@ -106,7 +110,7 @@ def port_category(port):
 
 class Flow:
     __slots__ = ("key", "src", "sport", "dst", "dport", "proto", "ts", "dirs", "lens",
-                 "payload", "flags", "fin_dirs", "rst", "closing")
+                 "payload", "flags", "fin_dirs", "rst", "closing", "icmp")
 
     def __init__(self, key, pkt):
         self.key = key
@@ -116,6 +120,8 @@ class Flow:
         self.payload = [0, 0]
         self.flags = {"syn": 0, "ack": 0, "fin": 0, "rst": 0, "psh": 0}
         self.fin_dirs, self.rst = set(), False
+        # [type, code, id, seq_first, seq_last] of an ICMP flow; type/code are the first packet's
+        self.icmp = [pkt.get("icmp_type", -1), pkt.get("icmp_code", -1), pkt.get("icmp_id", -1), -1, -1]
         self.closing = False  # FIN seen from both sides; held open for the final ACK (schema 0.1.1)
 
     def add(self, ts, pkt, length):
@@ -123,6 +129,9 @@ class Flow:
         d = 0 if fwd else 1
         self.ts.append(ts); self.dirs.append(d); self.lens.append(length)
         self.payload[d] += pkt["payload"]
+        if pkt.get("icmp_seq", -1) >= 0:
+            self.icmp[3] = self.icmp[3] if self.icmp[3] >= 0 else pkt["icmp_seq"]
+            self.icmp[4] = pkt["icmp_seq"]
         f = pkt["flags"]
         if f & TCP_SYN: self.flags["syn"] += 1
         if f & TCP_ACK: self.flags["ack"] += 1
@@ -159,18 +168,26 @@ class Flow:
             "rst_cnt": self.flags["rst"], "psh_cnt": self.flags["psh"],
             "direction_changes": sum(1 for a, b in zip(dirs, dirs[1:]) if a != b),
             "dst_port_category": port_category(self.dport),
+            "icmp_type": self.icmp[0], "icmp_code": self.icmp[1], "icmp_id": self.icmp[2],
+            "icmp_seq_first": self.icmp[3], "icmp_seq_last": self.icmp[4],
             "expiry_reason": reason,
         }
 
 
 class FlowTable:
-    def __init__(self, timeout=120.0):
+    def __init__(self, timeout=120.0, icmp_keying=True):
+        # icmp_keying=False reproduces schema 0.1.x (ICMP keyed by IP pair only); timebins uses it
+        # to re-assemble flows of a 0.1.x flows.csv.
         self.timeout, self.active, self.records, self.next_id = timeout, {}, [], 0
+        self.icmp_keying = icmp_keying
 
-    @staticmethod
-    def key_of(pkt):
+    def key_of(self, pkt):
         a, b = (pkt["src"], pkt["sport"]), (pkt["dst"], pkt["dport"])
-        return (pkt["proto"],) + (a + b if a <= b else b + a)
+        key = (pkt["proto"],) + (a + b if a <= b else b + a)
+        if pkt["proto"] == 1 and self.icmp_keying:  # schema 0.2.0 ICMP rule
+            t = pkt.get("icmp_type", -1)
+            key += (("echo", pkt["icmp_id"]) if t in ICMP_ECHO else (t, pkt.get("icmp_code", -1)))
+        return key
 
     def _emit(self, key, reason):
         flow = self.active.pop(key)
@@ -200,8 +217,8 @@ class FlowTable:
         return self.records
 
 
-def extract(pcap_path, csv_path, timeout=120.0):
-    table = FlowTable(timeout)
+def extract(pcap_path, csv_path, timeout=120.0, icmp_keying=True):
+    table = FlowTable(timeout, icmp_keying)
     counts = {"packets": 0, "ipv4": 0, "arp": 0, "other": 0, "tcp": 0, "udp": 0, "icmp": 0}
     for ts, linktype, data, origlen in read_pcap(pcap_path):
         counts["packets"] += 1
