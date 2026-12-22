@@ -1,5 +1,7 @@
 # Protocol: confirmatory test of the 2 s time-bin TCN on the seed-17 captures (E-M3-TCN-8)
 
+Registered: commit 978418170c914abd18de108df539baeba13acec0, 2026-12-22T11:26:06Z (pushed to origin/v2-ws3-h1a at 11:26:11Z).
+
 Date: 2026-12-22. Owner: Member 3. Written and committed before any seed-17 capture existed in the repository or in any local
 worktree. Nothing below may change after this commit, except by a dated addendum at the end that says what was known when it was written.
 
