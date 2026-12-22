@@ -1,0 +1,213 @@
+{
+ "exp_id": "E-PORT",
+ "status": "pilot",
+ "note": "pilot, 3 seeds: flood_tcp only, per-flow classical baselines; not a generalisation result",
+ "seeds": [
+  7,
+  11,
+  13
+ ],
+ "models": [
+  "rf",
+  "lgbm",
+  "logreg"
+ ],
+ "params": {
+  "rf": {
+   "n_estimators": 200
+  },
+  "lgbm": {
+   "n_estimators": 200,
+   "min_child_samples": 2
+  },
+  "logreg": {
+   "C": 1.0
+  }
+ },
+ "conditions": {
+  "fixed": [
+   1883
+  ],
+  "multi": [
+   1883,
+   8080,
+   502
+  ]
+ },
+ "port_set_B": [
+  9999,
+  50000
+ ],
+ "feature_sets": {
+  "all": {
+   "exp_id": "E-PORT-1",
+   "exclude": []
+  },
+  "no_port": {
+   "exp_id": "E-PORT-3",
+   "exclude": [
+    "dst_port_category"
+   ]
+  },
+  "port_only": {
+   "exp_id": "E-PORT-3",
+   "exclude": [
+    "proto",
+    "duration",
+    "fwd_pkts",
+    "bwd_pkts",
+    "fwd_bytes",
+    "bwd_bytes",
+    "fwd_payload_bytes",
+    "bwd_payload_bytes",
+    "pkt_len_mean",
+    "pkt_len_std",
+    "pkt_len_min",
+    "pkt_len_max",
+    "iat_mean",
+    "iat_std",
+    "iat_min",
+    "iat_max",
+    "fwd_iat_mean",
+    "bwd_iat_mean",
+    "syn_cnt",
+    "ack_cnt",
+    "fin_cnt",
+    "rst_cnt",
+    "psh_cnt",
+    "direction_changes"
+   ]
+  }
+ },
+ "data": {
+  "dataset_root": ".",
+  "window_n": 8,
+  "window_stride": 4,
+  "pad_short": true,
+  "label_mode": "last",
+  "lan_prefix": "10.10.1.",
+  "label_slack_s": 3.0
+ },
+ "captures": [
+  {
+   "exp_id": "exp_20261221T155934Z_pv_flood_s7_p1883",
+   "seed": 7,
+   "attack_port": 1883,
+   "port_set": "A",
+   "target_port_open": true,
+   "benign_ports": "standard"
+  },
+  {
+   "exp_id": "exp_20261221T160211Z_pv_flood_s7_p8080",
+   "seed": 7,
+   "attack_port": 8080,
+   "port_set": "A",
+   "target_port_open": false,
+   "benign_ports": "alternate"
+  },
+  {
+   "exp_id": "exp_20261221T160430Z_pv_flood_s7_p502",
+   "seed": 7,
+   "attack_port": 502,
+   "port_set": "A",
+   "target_port_open": false,
+   "benign_ports": "standard"
+  },
+  {
+   "exp_id": "exp_20261221T160648Z_pv_flood_s7_p9999",
+   "seed": 7,
+   "attack_port": 9999,
+   "port_set": "B",
+   "target_port_open": false,
+   "benign_ports": "alternate"
+  },
+  {
+   "exp_id": "exp_20261221T160915Z_pv_flood_s7_p50000",
+   "seed": 7,
+   "attack_port": 50000,
+   "port_set": "B",
+   "target_port_open": false,
+   "benign_ports": "standard"
+  },
+  {
+   "exp_id": "exp_20261221T161341Z_pv_flood_s11_p1883",
+   "seed": 11,
+   "attack_port": 1883,
+   "port_set": "A",
+   "target_port_open": true,
+   "benign_ports": "alternate"
+  },
+  {
+   "exp_id": "exp_20261221T161601Z_pv_flood_s11_p8080",
+   "seed": 11,
+   "attack_port": 8080,
+   "port_set": "A",
+   "target_port_open": false,
+   "benign_ports": "standard"
+  },
+  {
+   "exp_id": "exp_20261221T161822Z_pv_flood_s11_p502",
+   "seed": 11,
+   "attack_port": 502,
+   "port_set": "A",
+   "target_port_open": false,
+   "benign_ports": "alternate"
+  },
+  {
+   "exp_id": "exp_20261221T162046Z_pv_flood_s11_p9999",
+   "seed": 11,
+   "attack_port": 9999,
+   "port_set": "B",
+   "target_port_open": false,
+   "benign_ports": "standard"
+  },
+  {
+   "exp_id": "exp_20261221T162309Z_pv_flood_s11_p50000",
+   "seed": 11,
+   "attack_port": 50000,
+   "port_set": "B",
+   "target_port_open": false,
+   "benign_ports": "alternate"
+  },
+  {
+   "exp_id": "exp_20261221T162529Z_pv_flood_s13_p1883",
+   "seed": 13,
+   "attack_port": 1883,
+   "port_set": "A",
+   "target_port_open": true,
+   "benign_ports": "standard"
+  },
+  {
+   "exp_id": "exp_20261221T162750Z_pv_flood_s13_p8080",
+   "seed": 13,
+   "attack_port": 8080,
+   "port_set": "A",
+   "target_port_open": false,
+   "benign_ports": "alternate"
+  },
+  {
+   "exp_id": "exp_20261221T163012Z_pv_flood_s13_p502",
+   "seed": 13,
+   "attack_port": 502,
+   "port_set": "A",
+   "target_port_open": false,
+   "benign_ports": "standard"
+  },
+  {
+   "exp_id": "exp_20261221T163226Z_pv_flood_s13_p9999",
+   "seed": 13,
+   "attack_port": 9999,
+   "port_set": "B",
+   "target_port_open": false,
+   "benign_ports": "alternate"
+  },
+  {
+   "exp_id": "exp_20261221T163444Z_pv_flood_s13_p50000",
+   "seed": 13,
+   "attack_port": 50000,
+   "port_set": "B",
+   "target_port_open": false,
+   "benign_ports": "standard"
+  }
+ ]
+}

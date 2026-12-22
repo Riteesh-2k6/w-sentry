@@ -1,0 +1,117 @@
+{
+  "scenario_id": "pv_flood_s11_p502",
+  "description": "Port variation (E-PORT-*): flood_tcp at 50 pps for 20 s from attacker-01 (benign MQTT phase before/after) against 10.10.2.10:502 (port set A, closed on the target); seed 11; benign services on alternate ports (MQTT 18830, Modbus 1502, CoAP 15683).",
+  "attack_family": "flood_tcp",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "attacker-01",
+      "role": "attacker",
+      "ip": "10.10.1.66",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "env": {
+    "SENSOR_SEED": "111",
+    "PLUG_SEED": "112",
+    "PLC_SEED": "113",
+    "POLLER_SEED": "114",
+    "COAP_SEED": "115",
+    "COAP_CLIENT_SEED": "116",
+    "ATTACK_FAMILY": "flood_tcp",
+    "ATTACK_TARGET_IP": "10.10.2.10",
+    "ATTACK_TARGET_PORT": "502",
+    "ATTACK_START_OFFSET_S": "20",
+    "ATTACK_DURATION_S": "20",
+    "ATTACK_RATE_PPS": "50",
+    "ATTACK_MAX_PPS": "200",
+    "ATTACK_SEED": "11",
+    "ATTACK_BENIGN_PHASE": "1",
+    "ATTACK_BENIGN_AFTER_S": "20",
+    "BROKER_PORT": "18830",
+    "MQTT_ALT_PORT": "18830",
+    "MODBUS_PORT": "1502",
+    "COAP_PORT": "15683"
+  },
+  "port_variation": {
+    "seed": 11,
+    "attack_port": 502,
+    "port_set": "A",
+    "target_port_open": false,
+    "benign_ports": "alternate"
+  },
+  "label_windows": [
+    {
+      "start_offset_s": 20,
+      "end_offset_s": 40,
+      "attacker_ip": "10.10.1.66",
+      "target_ip": "10.10.2.10",
+      "label": "flood_tcp"
+    }
+  ]
+}

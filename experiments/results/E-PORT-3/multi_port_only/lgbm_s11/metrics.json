@@ -1,0 +1,188 @@
+{
+  "exp_id": "E-PORT-3",
+  "model": "multi_port_only/lgbm_s11",
+  "seed": 11,
+  "status": "pilot",
+  "note": "pilot, 3 seeds: flood_tcp only, per-flow classical baselines; not a generalisation result",
+  "config_path": null,
+  "split_path": "experiments/splits/port_multi_s11.json",
+  "schema_version": "0.1.0",
+  "git_commit": "84d0e197b7644106d97db917161781da7afb5fb7",
+  "finished_utc": "2026-12-21T16:45:09Z",
+  "python": "3.12.11",
+  "data": {
+    "features": [
+      "dst_port_category"
+    ],
+    "labels": [
+      "benign",
+      "flood_tcp"
+    ],
+    "window": {
+      "n": 8,
+      "stride": 4
+    },
+    "counts": {
+      "train": {
+        "flows": {
+          "flood_tcp": 2698,
+          "benign": 221
+        },
+        "windows": {
+          "benign": 58,
+          "flood_tcp": 674
+        }
+      },
+      "val": {
+        "flows": {},
+        "windows": {}
+      },
+      "test": {
+        "flows": {
+          "flood_tcp": 2198,
+          "benign": 189
+        },
+        "windows": {
+          "benign": 48,
+          "flood_tcp": 551
+        }
+      }
+    }
+  },
+  "checkpoint": null,
+  "metrics": {
+    "test": {
+      "n": 2387,
+      "accuracy": 0.258902387934646,
+      "precision_macro": 0.5455410941256285,
+      "recall_macro": 0.5927526707781485,
+      "macro_f1": 0.2510768888054112,
+      "weighted_f1": 0.31550896975062726,
+      "per_class_f1": {
+        "benign": 0.17452169855342978,
+        "attack": 0.3276320790573926
+      },
+      "support": {
+        "benign": 189,
+        "attack": 2198
+      },
+      "confusion_matrix": {
+        "labels": [
+          "benign",
+          "attack"
+        ],
+        "rows_true_cols_pred": [
+          [
+            187,
+            2
+          ],
+          [
+            1767,
+            431
+          ]
+        ]
+      },
+      "pr_auc": 0.9529003332838784,
+      "roc_auc": 0.7097240877950615,
+      "brier": 0.2034656347694065,
+      "ece": 0.35483546321860293,
+      "ece_bins": 10,
+      "attack_recall": 0.19608735213830755,
+      "benign_recall": 0.9894179894179894,
+      "fpr": 0.010582010582010581,
+      "n_attack": 2198,
+      "n_benign": 189
+    },
+    "familiar_port": {
+      "macro_f1": 0.3509991621281944,
+      "attack_recall": 0.330521472392638,
+      "benign_recall": 0.9912280701754386,
+      "fpr": 0.008771929824561403,
+      "n_attack": 1304,
+      "n_benign": 114
+    },
+    "unseen_port": {
+      "macro_f1": 0.07094918504314478,
+      "attack_recall": 0.0,
+      "benign_recall": 0.9866666666666667,
+      "fpr": 0.013333333333333334,
+      "n_attack": 894,
+      "n_benign": 75
+    },
+    "port_set_B": {
+      "macro_f1": 0.07094918504314478,
+      "attack_recall": 0.0,
+      "benign_recall": 0.9866666666666667,
+      "fpr": 0.013333333333333334,
+      "n_attack": 894,
+      "n_benign": 75
+    },
+    "by_attack_port": {
+      "502": {
+        "macro_f1": 1.0,
+        "attack_recall": 1.0,
+        "benign_recall": 1.0,
+        "fpr": 0.0,
+        "n_attack": 431,
+        "n_benign": 39
+      },
+      "1883": {
+        "macro_f1": 0.07436399217221135,
+        "attack_recall": 0.0,
+        "benign_recall": 1.0,
+        "fpr": 0.0,
+        "n_attack": 435,
+        "n_benign": 38
+      },
+      "8080": {
+        "macro_f1": 0.07045009784735812,
+        "attack_recall": 0.0,
+        "benign_recall": 0.972972972972973,
+        "fpr": 0.02702702702702703,
+        "n_attack": 438,
+        "n_benign": 37
+      },
+      "9999": {
+        "macro_f1": 0.07017543859649122,
+        "attack_recall": 0.0,
+        "benign_recall": 0.972972972972973,
+        "fpr": 0.02702702702702703,
+        "n_attack": 440,
+        "n_benign": 37
+      },
+      "50000": {
+        "macro_f1": 0.07169811320754717,
+        "attack_recall": 0.0,
+        "benign_recall": 1.0,
+        "fpr": 0.0,
+        "n_attack": 454,
+        "n_benign": 38
+      }
+    },
+    "benign_standard_ports": {
+      "attack_recall": null,
+      "benign_recall": 0.972972972972973,
+      "fpr": 0.02702702702702703,
+      "n_attack": 0,
+      "n_benign": 74
+    },
+    "benign_alternate_ports": {
+      "attack_recall": null,
+      "benign_recall": 1.0,
+      "fpr": 0.0,
+      "n_attack": 0,
+      "n_benign": 115
+    },
+    "train_counts": {
+      "0": 221,
+      "1": 2698
+    }
+  },
+  "condition": "multi",
+  "feature_set": "port_only",
+  "train_ports": [
+    1883,
+    8080,
+    502
+  ]
+}

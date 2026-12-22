@@ -1,0 +1,97 @@
+{
+  "exp_id": "exp_20261221T164040Z_benign_temp_sensor",
+  "scenario_id": "benign_temp_sensor",
+  "description": "One MQTT temperature sensor publishing periodic telemetry with jitter, idle stretches and reconnects. No attack traffic.",
+  "attack_family": "none",
+  "label_default": "benign",
+  "label_windows": [],
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-21T16:40:40.911725+00:00",
+  "end_utc": "2026-12-21T16:42:18.090260+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1797871260.721359,
+    "last_packet_ts": 1797871330.625935,
+    "duration_s": 69.904576
+  },
+  "requested_duration_s": 60,
+  "generator_config": {
+    "SENSOR_PERIOD_S": "2.0",
+    "SENSOR_JITTER": "0.3",
+    "SENSOR_P_IDLE": "0.02",
+    "SENSOR_P_RECONNECT": "0.01",
+    "SENSOR_SEED": "1"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "8ea3ed8e5575bd78bb1e1be3879c24e8c76d4c743e744c82495d26b71fda21d5",
+  "git": {
+    "commit": "none",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261221T164040Z_benign_temp_sensor/exp_20261221T164040Z_benign_temp_sensor.pcap",
+    "sha256": "2c88fc9b4a726fc070a3fabd5ec124440faedb47e3a25341247ea903c9fbafb0",
+    "bytes": 9843
+  },
+  "logs": [
+    "broker.log",
+    "gateway.log",
+    "temp-sensor-01.log"
+  ],
+  "services": {
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.1.1",
+    "schema_version": "0.1.1",
+    "flow_timeout_s": 120.0,
+    "flows": 4,
+    "packets": 86,
+    "ipv4": 75,
+    "arp": 11,
+    "other": 0,
+    "tcp": 75,
+    "udp": 0,
+    "icmp": 0
+  },
+  "processed": "dataset/processed/exp_20261221T164040Z_benign_temp_sensor/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  }
+}

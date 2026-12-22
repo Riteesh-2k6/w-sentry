@@ -1,0 +1,213 @@
+{
+  "exp_id": "exp_20261221T155708Z_benign_all_devices_alt_ports",
+  "scenario_id": "benign_all_devices_alt_ports",
+  "description": "As benign_all_devices_with_attacker_idle, but every benign service on an alternate port: the broker adds an anonymous listener 18830 (same ACL; 1883 stays open) and the sensor, plug and the attacker's benign phase use it; Modbus on 1502, CoAP on 15683. Pure-benign validation of the benign-port control used by the E-PORT runs (E-BV-4).",
+  "attack_family": "none",
+  "label_default": "benign",
+  "label_windows": [],
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "attacker-01",
+      "role": "attacker",
+      "ip": "10.10.1.66",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-21T15:57:08.271798+00:00",
+  "end_utc": "2026-12-21T15:59:29.580839+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1797868643.508169,
+    "last_packet_ts": 1797868756.336156,
+    "duration_s": 112.827987
+  },
+  "requested_duration_s": 90,
+  "generator_config": {
+    "SENSOR_SEED": "1",
+    "PLUG_SEED": "2",
+    "PLC_SEED": "3",
+    "POLLER_SEED": "4",
+    "COAP_SEED": "5",
+    "COAP_CLIENT_SEED": "6",
+    "ATTACK_FAMILY": "none",
+    "ATTACK_BENIGN_PHASE": "1",
+    "ATTACK_START_OFFSET_S": "20",
+    "ATTACK_DURATION_S": "0",
+    "ATTACK_BENIGN_AFTER_S": "40",
+    "ATTACK_SEED": "7",
+    "BROKER_PORT": "18830",
+    "MQTT_ALT_PORT": "18830",
+    "MODBUS_PORT": "1502",
+    "COAP_PORT": "15683"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "8ea3ed8e5575bd78bb1e1be3879c24e8c76d4c743e744c82495d26b71fda21d5",
+  "git": {
+    "commit": "none",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261221T155708Z_benign_all_devices_alt_ports/exp_20261221T155708Z_benign_all_devices_alt_ports.pcap",
+    "sha256": "36ed6ec3410ae2fb366ef219de52e79114cb0d2bd5ed0413cc1782959d8f3c9f",
+    "bytes": 97399
+  },
+  "logs": [
+    "attacker-01.log",
+    "broker.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "temp-sensor-01.log"
+  ],
+  "services": {
+    "attacker-01": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "coap-client-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "plc-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-poller-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.1.1",
+    "schema_version": "0.1.1",
+    "flow_timeout_s": 120.0,
+    "flows": 48,
+    "packets": 1012,
+    "ipv4": 972,
+    "arp": 39,
+    "other": 1,
+    "tcp": 799,
+    "udp": 173,
+    "icmp": 0
+  },
+  "processed": "dataset/processed/exp_20261221T155708Z_benign_all_devices_alt_ports/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  },
+  "labels": {
+    "label_join_version": "0.1.0",
+    "rule": "attack iff {ip_a, ip_b} == {attacker_ip, target_ip} and [start_ts, end_ts] overlaps the window (closed)",
+    "capture_start_ts": 1797868644.049534,
+    "windows": [],
+    "counts": {
+      "label": {
+        "benign": 48
+      },
+      "attack_family": {
+        "none": 48
+      },
+      "device_id": {
+        "attacker-01": 35,
+        "coap-client-01": 1,
+        "coap-sensor-01": 1,
+        "gateway": 3,
+        "plc-01": 1,
+        "plc-poller-01": 1,
+        "smart-plug-01": 3,
+        "temp-sensor-01": 3
+      }
+    },
+    "labelled": "dataset/processed/exp_20261221T155708Z_benign_all_devices_alt_ports/flows_labelled.csv",
+    "labelled_sha256": "26db464b943c7f6d95bba1761ba96c06dc6ea687b0b9a11e75ac8009ae617f1b",
+    "flows": 48
+  }
+}
