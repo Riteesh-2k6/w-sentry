@@ -9,6 +9,7 @@ Every scenario shares one benign background (BACKGROUND): duty-cycled MQTT and M
 open many short sessions, and a slow benign ARP/ICMP discovery of 10.10.1.0/26 by the smart plug.
 Attacks stay bounded (50 pps nominal, 10 s, cap 200) and always hit a peer the attacking identity
 also has benign sessions with. Seed 7 keeps the plain name; other seeds get a `_s<seed>` suffix.
+Seed 17 is the confirmatory M3 test set (docs/handover/ws1-seed17.md).
 """
 import json
 from pathlib import Path
@@ -31,25 +32,25 @@ BROKER, PLC = "10.10.2.10", "10.10.1.21"
 
 # name: (family, attacker ip, target ip, attacker container present, extra env, seeds, sentence)
 SCENARIOS = {
-    "benign_all_devices_v3": ("none", None, None, True, {"ATTACK_FAMILY": "none", "ATTACK_DISCOVERY_CIDR": "10.10.1.0/24"}, [7, 11, 13],
+    "benign_all_devices_v3": ("none", None, None, True, {"ATTACK_FAMILY": "none", "ATTACK_DISCOVERY_CIDR": "10.10.1.0/24"}, [7, 11, 13, 17],
         "No attack. attacker-01 only runs its heavy benign phases and one slow benign discovery of 10.10.1.0/24, so sweep pairs are not attack-only."),
-    "attack_syn_flood_v3": ("flood_tcp", "10.10.1.66", BROKER, True, {"ATTACK_FAMILY": "flood_tcp", "ATTACK_TARGET_PORT": "1883", "ATTACK_SPORTS": SP}, [7, 11, 13],
+    "attack_syn_flood_v3": ("flood_tcp", "10.10.1.66", BROKER, True, {"ATTACK_FAMILY": "flood_tcp", "ATTACK_TARGET_PORT": "1883", "ATTACK_SPORTS": SP}, [7, 11, 13, 17],
         "SYN flood from attacker-01 to the broker 10.10.2.10:1883 between two heavy benign phases."),
-    "attack_port_scan_v3": ("scan_port", "10.10.1.66", BROKER, True, {"ATTACK_FAMILY": "scan_port", "ATTACK_SCAN_PORT_LO": "1700", "ATTACK_SCAN_PORT_HI": "1899", "ATTACK_SPORTS": SP}, [7],
+    "attack_port_scan_v3": ("scan_port", "10.10.1.66", BROKER, True, {"ATTACK_FAMILY": "scan_port", "ATTACK_SCAN_PORT_LO": "1700", "ATTACK_SCAN_PORT_HI": "1899", "ATTACK_SPORTS": SP}, [7, 17],
         "TCP connect() scan of broker ports 1700-1899 (1883 and 1884 open) from attacker-01 between two heavy benign phases."),
-    "attack_flood_icmp_v3": ("flood_icmp", "10.10.1.66", BROKER, True, {"ATTACK_FAMILY": "flood_icmp"}, [7],
+    "attack_flood_icmp_v3": ("flood_icmp", "10.10.1.66", BROKER, True, {"ATTACK_FAMILY": "flood_icmp"}, [7, 17],
         "ICMP echo flood (one echo id, incrementing sequence) from attacker-01 to the broker host between two heavy benign phases."),
     "attack_flood_udp_v3": ("flood_udp", "10.10.1.66", BROKER, True,
-        {"ATTACK_FAMILY": "flood_udp", "ATTACK_TARGET_PORT": "9999", "ATTACK_DURATION_S": "20", "ATTACK_RATE_PPS": "100", "ATTACK_SPORTS": SP}, [7, 11, 13],
+        {"ATTACK_FAMILY": "flood_udp", "ATTACK_TARGET_PORT": "9999", "ATTACK_DURATION_S": "20", "ATTACK_RATE_PPS": "100", "ATTACK_SPORTS": SP}, [7, 11, 13, 17],
         "UDP flood (64-byte datagrams, random source ports) from attacker-01 to the broker host 10.10.2.10:9999 (no listener) between two heavy benign phases. Rate, duration and target as in attack_flood_udp."),
     "attack_scan_host_v3": ("scan_host", "10.10.1.66", "10.10.1.0/24,10.10.2.10/32", True,
-        {"ATTACK_FAMILY": "scan_host", "ATTACK_SWEEP_CIDRS": "10.10.1.0/24,10.10.2.10/32", "ATTACK_SWEEP_ROUNDS": "2", "ATTACK_DURATION_S": "30", "ATTACK_RATE_PPS": "25"}, [7, 11, 13],
+        {"ATTACK_FAMILY": "scan_host", "ATTACK_SWEEP_CIDRS": "10.10.1.0/24,10.10.2.10/32", "ATTACK_SWEEP_ROUNDS": "2", "ATTACK_DURATION_S": "30", "ATTACK_RATE_PPS": "25"}, [7, 11, 13, 17],
         "Host sweep (broadcast ARP for 10.10.1.0/24, ICMP echo for the broker, two rounds) from attacker-01 between two heavy benign phases; the smart plug runs the benign discovery. Rate, bound and targets as in attack_scan_host. No attacker_port_range: ARP and ICMP have no ports. attacker-01 runs no benign discovery here: an ARP pair is one flow for up to 120 s of silence, so it would merge with the sweep."),
     "attack_mqtt_auth_abuse_v3": ("mqtt_auth_abuse", "10.10.1.66", BROKER, True,
-        {"ATTACK_FAMILY": "mqtt_auth_abuse", "ATTACK_TARGET_PORT": "1884", "ATTACK_DURATION_S": "20", "ATTACK_RATE_PPS": "10", "ATTACK_BENIGN_AUTH_EVERY": "2"}, [7, 11, 13],
+        {"ATTACK_FAMILY": "mqtt_auth_abuse", "ATTACK_TARGET_PORT": "1884", "ATTACK_DURATION_S": "20", "ATTACK_RATE_PPS": "10", "ATTACK_BENIGN_AUTH_EVERY": "2"}, [7, 11, 13, 17],
         "CONNECTs with wrong credentials (10 per second) from attacker-01 to the authenticated listener 10.10.2.10:1884 between two heavy benign phases in which every second session is a valid login on 1884. Rate, duration and target as in attack_mqtt_auth_abuse. No attacker_port_range: the tool uses kernel source ports, and it runs no benign session during the window."),
     "attack_mqtt_topic_abuse_v3": ("mqtt_topic_abuse", "10.10.1.66", BROKER, True,
-        {"ATTACK_FAMILY": "mqtt_topic_abuse", "ATTACK_TARGET_PORT": "1883", "ATTACK_DURATION_S": "20", "ATTACK_RATE_PPS": "3"}, [7, 11, 13],
+        {"ATTACK_FAMILY": "mqtt_topic_abuse", "ATTACK_TARGET_PORT": "1883", "ATTACK_DURATION_S": "20", "ATTACK_RATE_PPS": "3"}, [7, 11, 13, 17],
         "Anonymous sessions (3 per second) from attacker-01 to 10.10.2.10:1883 that subscribe and publish to topics the ACL denies, between two heavy benign phases that publish to its allowed topic on the same listener. Rate, duration and target as in attack_mqtt_topic_abuse. No attacker_port_range: the tool uses kernel source ports, and it runs no benign session during the window."),
     "attack_from_plug_to_broker": ("flood_tcp", "10.10.1.12", BROKER, False,
         {"PLUG_ATTACK_FAMILY": "flood_tcp", "PLUG_ATTACK_TARGET_IP": BROKER, "PLUG_ATTACK_TARGET_PORT": "1883", "PLUG_ATTACK_START_OFFSET_S": str(PRE),
