@@ -1,0 +1,91 @@
+"""Validate one phase-3 attack run and write the numbers its registry row quotes.
+
+    python testbed/orchestration/report_attack_run.py dataset/manifests/<exp>.json --out experiments/results/E-WS1-v3b
+
+Runs validate_benign_run (which also does the label join), drops the checks that cannot hold on an attack
+run, and adds the label-integrity numbers: attack flows and packets against the attacker's own log, benign
+flows of the attacker identity and of the attack IP pair, port 1884 by label, and whether every broker denial
+falls inside the attack window. Numbers come only from the run's files. Exit status 1 if a check fails.
+"""
+import csv
+import datetime as dt
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import validate_benign_run as V  # noqa: E402
+
+NOT_APPLICABLE = {"no_label_windows", "only_benign_flows"}
+ABUSE = ("mqtt_auth_abuse", "mqtt_topic_abuse")
+
+
+def denials(log, begin, end):
+    """Broker refusals inside and outside [begin, end], from docker's own line timestamps; 1 s of slack."""
+    n = Counter()
+    for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+        if re.search(r"Denied \w+ from|not authori[sz]ed", line):
+            m = re.search(r"\d{4}-\d\d-\d\dT[\d:]+\.\d{1,6}", line)
+            ts = dt.datetime.fromisoformat(m.group(0)).replace(tzinfo=dt.timezone.utc).timestamp()
+            n["inside" if begin - 1 <= ts <= end + 1 else "outside"] += 1
+    return {k: n[k] for k in ("inside", "outside")}
+
+
+def report(manifest_path):
+    rep = V.validate(manifest_path)
+    man = json.loads(Path(manifest_path).read_text())
+    w = man["label_windows"][0]
+    atk, family = w["attacker_ip"], w["label"]
+    raw = ROOT / "dataset/raw" / man["exp_id"] / "logs"
+    rows = list(csv.DictReader((ROOT / man["processed"]).with_name("flows_labelled.csv").open(newline="")))
+    att = [r for r in rows if r["label"] == "attack"]
+    mine = [r for r in rows if atk in (r["ip_a"], r["ip_b"])]
+    dev = next(d["device_id"] for d in man["devices"] if d["ip"] == atk)
+    evs, _, _ = V.events(raw / f"{dev}.log")
+    ends = [e for e in evs if e["event"].endswith("_end") and not e["event"].startswith("reconnect_")]
+    side = lambda r: r["port_b"] if r["ip_a"] == atk else r["port_a"]
+    pkts = lambda rs: sum(int(r["fwd_pkts"]) if r["ip_a"] == atk else int(r["bwd_pkts"]) for r in rs)
+    proto = lambda p: [r for r in att if r["proto"] == str(p)]
+    broker_pair = [r for r in mine if "10.10.2.10" in (r["ip_a"], r["ip_b"])]
+    refused = denials(raw / "broker.log", w["start_ts"], w["end_ts"])
+    by = lambda rs: {k: sum(r["label"] == k for r in rs) for k in ("attack", "benign")}
+    rep["attack"] = {
+        "family": family, "window_source": w["source"], "window_s": round(w["end_ts"] - w["start_ts"], 2),
+        "window_start_after_first_packet_s": round(w["start_ts"] - man["capture"]["first_packet_ts"], 2),
+        "attacker_port_range": w.get("attacker_port_range"),
+        "attacker_log_end": {k: v for k, v in ends[-1].items() if k not in ("ts", "device_id")},
+        "attack_flows_by_proto": dict(Counter(r["proto"] for r in att)),
+        "attack_packets_sent_by_attacker_by_proto": {p: pkts(proto(p)) for p in sorted({r["proto"] for r in att})},
+        "attacker_identity_flows": by(mine), "attacker_broker_pair_flows": by(broker_pair),
+        "attacker_flows_to_port_1884": by([r for r in mine if side(r) == "1884"]),
+        "benign_sessions_by_kind": dict(Counter(e["kind"] for e in evs if e["event"] == "benign_session")),
+        "broker_refusals_vs_window": refused}
+    end = rep["attack"]["attacker_log_end"]
+    sent = rep["attack"]["attack_packets_sent_by_attacker_by_proto"]
+    rep["checks"] = {k: v for k, v in rep["checks"].items() if k not in NOT_APPLICABLE}
+    if family in ABUSE:  # refusals are the attack here: they must exist, and only inside the window
+        del rep["checks"]["zero_broker_denials"]
+        rep["checks"]["broker_refusals_only_in_window"] = refused["inside"] > 0 and refused["outside"] == 0
+    rep["checks"]["attacker_log_matches_attack_traffic"] = {
+        "flood_udp": lambda: sent.get("17") == end["sent"],
+        "scan_host": lambda: sent.get("1") == end["icmp_probes"] and sent.get("2054", 0) >= end["arp_probes"],  # the sweep pairs also carry the attacker's own ARP
+        "mqtt_auth_abuse": lambda: len(proto(6)) == end["tried"] == end["refused"],
+        "mqtt_topic_abuse": lambda: len(proto(6)) == end["rounds"],
+    }[family]()
+    rep["pass"] = all(rep["checks"].values())
+    return rep
+
+
+if __name__ == "__main__":
+    rep = report(sys.argv[1])
+    if "--out" in sys.argv:
+        out = Path(sys.argv[sys.argv.index("--out") + 1])
+        out.mkdir(parents=True, exist_ok=True)
+        (out / f"{rep['exp_id']}.json").write_text(json.dumps(rep, indent=1) + "\n")
+    print(json.dumps({"exp_id": rep["exp_id"], "pass": rep["pass"], "failed": [k for k, v in rep["checks"].items() if not v],
+                      "labels": rep["info"]["labels"], "device_failures": {k: v for k, v in rep["info"]["device_failures"].items() if v},
+                      "attack": rep["attack"]}, indent=1))
+    sys.exit(0 if rep["pass"] else 1)
