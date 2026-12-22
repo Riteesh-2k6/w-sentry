@@ -14,6 +14,7 @@ import json
 
 import numpy as np
 import pandas as pd
+from joblib import Parallel, delayed
 from sklearn.preprocessing import StandardScaler
 
 from models.audit.identity import CATEGORICAL_IDENTITY_RISK, check_features, load_schema
@@ -72,12 +73,20 @@ def run_fold(flows, fold, captures, feats, rep, cfg, seed):
     return m
 
 
+def run_seed(flows, fset, captures, feats, rep, cfg, seed, single_thread):
+    """Every fold of one (representation, condition, seed); one unit of work for --jobs."""
+    if single_thread:  # small MLP batches: one torch thread per process is faster than many
+        import torch
+        torch.set_num_threads(1)
+    return {f: run_fold(flows, fold, captures, feats, rep, cfg, seed) for f, fold in fset.items()}
+
+
 def stat(vals):
     v = [x for x in vals if x is not None]
     return {"mean": float(np.mean(v)), "std": float(np.std(v)), "values": v} if v else None
 
 
-def main(cfg):
+def main(cfg, jobs=1):
     split = json.loads((REPO_ROOT / cfg["data"]["split"]).read_text())
     captures, folds = split["captures"], split["folds"]
     d = cfg["data"]
@@ -85,12 +94,16 @@ def main(cfg):
                       ignore_index=True)
     check_features(D.FEATURES, load_schema(D.SCHEMA["version"]))
     conds = {"full": [], "no_proto_port": list(CATEGORICAL_IDENTITY_RISK), **{f"no_{c}": [c] for c in cfg["categorical"]}}
+    feats_of = {c: [f for f in D.FEATURES if f not in drop] for c, drop in conds.items()}
+    fset_of = {c: {k: v for k, v in folds.items() if k.startswith("loco_") or c in cfg["device_heldout_conditions"]} for c in conds}
+    units = [(r, c, s) for r in cfg["representations"] for c in conds for s in cfg["seeds"]]
+    done = dict(zip(units, Parallel(n_jobs=jobs)(delayed(run_seed)(
+        flows, fset_of[c], captures, feats_of[c], cfg["representations"][r], cfg, s, jobs > 1) for r, c, s in units)))
     summary, quant_rows, dev_rows = {}, [], []
     for rname, rep in cfg["representations"].items():
         for cname, drop in conds.items():
-            feats = [f for f in D.FEATURES if f not in drop]
-            fset = {k: v for k, v in folds.items() if k.startswith("loco_") or cname in cfg["device_heldout_conditions"]}
-            runs = {f: {str(s): run_fold(flows, fold, captures, feats, rep, cfg, s) for s in cfg["seeds"]} for f, fold in fset.items()}
+            feats, fset = feats_of[cname], fset_of[cname]
+            runs = {f: {str(s): done[rname, cname, s][f] for s in cfg["seeds"]} for f in fset}
             summ = {f: {k: stat([r[k] for r in rs.values() if k in r]) for k in KEYS} for f, rs in runs.items()}
             for f, rs in runs.items():
                 for dev in rs[str(cfg["seeds"][0])]["fpr_by_device"]:
@@ -147,4 +160,6 @@ def decide(summary, cfg):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
-    main(load_config(ap.parse_args().config))
+    ap.add_argument("--jobs", type=int, default=1, help="processes, each with one torch thread; 1 = as E-AUDIT-2 ran")
+    a = ap.parse_args()
+    main(load_config(a.config), a.jobs)
