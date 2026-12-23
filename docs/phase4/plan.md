@@ -11,7 +11,7 @@ Make the system behave sensibly when it meets something unfamiliar. Not another 
 |---|---|---|---|
 | P4-1 | Unseen benign devices: observe, profile, then judge | no | 88 % false alarms on an unseen plug makes the detector unusable for a new device |
 | P4-2 | Unseen attack families: novelty score beside the classifier | no | six of seven families are found less than half of the time, five of them almost never |
-| P4-3 | MQTT facts (denied topic, failed login) as deterministic evidence | no | partly built on the local branch `v2-ws3-mqtt-aware`, not merged; what is missing is listed below |
+| P4-3 | MQTT facts (denied topic, failed login) as deterministic evidence | no | the topic rule is merged (PR 26, ADR-012, dry run); what is missing is listed below |
 | P4-4 | Pipeline replay: capture to extractor to model to policy engine to nftables in a namespace | no | the engine exists and its generated rules load in a throwaway namespace; the path from capture to rule and its failure cases do not. Needs a new ADR (see Decisions) |
 | P4-5 | ARM64 build of extractor and runtime | no | finds missing packages before the board arrives; emulated timings are not results |
 | P4-6 | IoT-23 as external test | no | waits for the licence decision |
@@ -33,11 +33,13 @@ P4-3, P4-4 and P4-5 are independent of each other and of P4-1. P4-2 should reuse
 ## Already in place
 In a dry-run replay the policy engine did not restrict a device absent from training (E-M4-2, one replay of used captures: 0 restrictions of the unseen plug; without the rule the binary head restricts it for about 2,870 of 3,438 benign seconds). The price is that such a device gets no model detection at all. P4-1 is about removing that price, not about preventing wrong blocks.
 
-## P4-3: what the branch `v2-ws3-mqtt-aware` already shows
-Read on 2026-12-23 at 501ef8e; not reviewed or merged here, all results exploratory on used captures.
+## P4-3: what is already there
+Merged on 2026-12-23 (PR 26), after two reviews; the last fixes were not reviewed again. All results are exploratory, on used captures, in a dry run.
 - A written topic rule on top of the frozen TCN removes its topic-abuse false positives (E-MQTT-1). A TCN trained with MQTT features becomes worse than the present one when MQTT cannot be read (E-MQTT-2). So MQTT stays a separate rule and does not become a model input.
-- The rule detects but does not contain: the attacker sends about 7 packets/s and the limit is 10 (ADR-012 on that branch).
-- Missing: failed logins, a live source of the facts, encrypted MQTT (needs the broker's log), new captures.
+- The rule blocks the device for 300 s (`R-MQTT-TOPIC`, policy engine 0.8.0). The first version limited it to 10 packets/s, above the attacker's 7. That the block contains the attack is not measured.
+- A topic counts only if the broker acknowledged it on a connection it accepted. A connection that cannot be read, encrypted ones included, raises an alert and restricts nobody (`R-MQTT-UNREADABLE`).
+- Open: with two devices restricted, a third is only logged (cap of ADR-011, ADR-012).
+- Missing: failed logins, a live source of the facts, the topics of encrypted MQTT (needs the broker's log), a check against a real broker, new captures.
 
 ## Data rule
 All captures up to 2026-12-23 are development data from now on for new models. Each P4 hypothesis needs captures recorded after its protocol is committed (proposal: seeds 29 and 31, new device types, two sets per condition as in M3). Tuning uses
@@ -52,7 +54,7 @@ training and validation captures only (seeds 7, 11, 13), not the scored sets of 
 | P4-1 | recall of an attack that starts inside the observation period | reported; the profile must not learn it as normal | not measured |
 | P4-2 | mean recall over held-out families at a benign FPR of at most 1 % | at least 70 % | about 18 % (mean of seven, FPR 0.1 %) |
 | P4-2 | gain over the maximum softmax score at the same FPR | at least 10 percentage points | not measured |
-| P4-3 | denied topics and failed logins reported, permitted ones not | all of them, in both sets | topics: 4 of 4 attacks, 0 restrictions in 27 other captures (E-MQTT-3, used captures, branch not merged); failed logins: not built |
+| P4-3 | denied topics and failed logins reported, permitted ones not | all of them, in both sets | topics: 4 of 4 attacks, 0 restrictions in 27 other captures (E-MQTT-3, used captures); failed logins: not built |
 | P4-4 | restrictions started by benign traffic in the test suite | 0 | 0 in 32 captures (dry run) |
 | P4-4 | model, extractor or nftables fails | no new restriction, old ones expire, operator alert | tested for the engine alone |
 
@@ -69,4 +71,4 @@ A missed limit is reported as a negative result. No limit is changed after its d
 3. Which new device types to add for P4-1. Taken as proposed, without an objection so far: a second plug with another schedule, a camera-like device with steady upload, a thermostat with rare messages.
 4. When the UNO Q is available.
 5. For P4-4: a new ADR that allows rules to be applied inside an isolated namespace. ADR-011 says that no code path applies rules; live enforcement stays excluded.
-6. For P4-3: whether a topic violation should be blocked for a time or limited harder (see below).
+6. Done 2026-12-23: a topic violation is blocked for 300 s (ADR-012).
