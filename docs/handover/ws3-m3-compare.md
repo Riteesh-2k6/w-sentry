@@ -1,6 +1,6 @@
 # Hand-over: matched comparison of frozen models (`v2-ws3-m3-compare`)
 
-Date: 2026-12-22, updated 2026-12-23. Owner: Member 3. Registry: E-M3-CMP-1 and -3 (done, exploratory), E-M3-CMP-2 and -4 (planned). Protocol: `experiments/configs/m3_independent_protocol.md`,
+Date: 2026-12-22, updated 2026-12-23. Owner: Member 3. Registry: E-M3-CMP-1 and -3 (done, exploratory), E-M3-CMP-2 and -4 (done, registered). Protocol: `experiments/configs/m3_independent_protocol.md`,
 commit `d295fce`, 2026-12-22T12:38:45Z.
 
 ## State
@@ -106,8 +106,10 @@ A linear model on the 2 s windows is 0.02 below the TCN in binary and close to L
 
 ## Cost
 
-Seed-0 models, binary latency (multi-class in `latency.json`), median and p95 of 200 calls after 20 warm-up calls, one thread. **Laptop CPU with other jobs running, not an edge device and no
-real-time claim.** Rerun on a quiet machine before quoting.
+Seed-0 models, binary latency (multi-class in `latency.json`), median and p95 of 200 calls after 20 warm-up calls, one thread. **Laptop CPU, not an edge device and no
+real-time claim.** The table was measured with other jobs running. Two runs on the quiet machine (2026-12-23, `latency_quiet_1.json`, `latency_quiet_2.json`) give, for batch 1 / one tick, median: `tcn_2s` 0.63, 0.64 / 1.02, 1.06 ms;
+`tcn_1s` 0.65, 0.63 / 1.25, 1.20; `tcn_flow8` 0.60, 0.62 / 1.28, 1.31; LightGBM 0.46 to 0.48 / 0.52 to 0.69; Random Forest 9.9 to 10.1 / 9.8 to 10.3. The TCN is a little slower than in the busy run, probably because of the balanced
+power plan; quote the quiet runs.
 
 | Model | File, KB (binary / multi) | Parameters or tree nodes | MACs or nodes visited per input | Inputs per 2 s tick, mean / p95 | Batch 1, ms | One tick (p95 batch), ms |
 |---|---|---|---|---|---|---|
@@ -239,6 +241,8 @@ What it shows:
 
 ## Run the campaign (E-M3-CMP-2)
 
+Scored once on 2026-12-22, 20:40Z: HA, HB and HC supported in both sets. Do not run it again.
+
 Member 1 lists the sets in `experiments/configs/m3_campaign_sets.json` (format in protocol section 1; names A19, A23, B19, B23, C19, C23), commits the manifests and puts each PCAP at
 `dataset/raw/<exp_id>/<exp_id>.pcap`. Then, from the root of a worktree that has the checkpoints and the phase-3 `dataset/processed`:
 
@@ -251,7 +255,9 @@ OMP_NUM_THREADS=1 PYTHONPATH=. <venv>/Scripts/python.exe -m models.compare.logre
 `E-M3-CMP-2/` holds `metrics_<set>.json`, `units_<set>.csv.gz` (every decision), `sensitivity_last_output_<set>.json` and `summary.json` with both variance components, HA, HB, HC and the architecture verdicts.
 Read it with `m3_testbed_addendum.md`: condition A differs from phase 3 in the flood sender too, not only in its seeds.
 
-## Condition D (E-M3-CMP-4), not captured yet
+## Condition D (E-M3-CMP-4)
+
+Scored once on 2026-12-23: passed. Numbers and limits are in the registry row and in `E-M3-CMP-4/summary.json`; the text below describes the scorer.
 
 Protocol `m3_same_device_protocol.md` (204ed2f) with `m3_testbed_addendum.md` (fc200b6) and `m3_same_device_addendum_logreg.md` (both logistic regressions beside the result, no verdict). Sets go into `experiments/configs/m3_same_device_sets.json`. The scorer is written and tested, nothing is scored:
 

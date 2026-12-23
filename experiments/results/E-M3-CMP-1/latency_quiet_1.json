@@ -1,0 +1,286 @@
+{
+ "machine": {
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "system": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.11",
+  "torch": "2.16.0+cpu",
+  "threads": 1
+ },
+ "note": "laptop CPU, not an edge device; seed-0 models; warm-up discarded",
+ "warmup": 20,
+ "repeats": 200,
+ "models": {
+  "tcn_2s": {
+   "input_shape": [
+    8,
+    24
+   ],
+   "outputs_per_2s_tick": {
+    "mean": 8.0,
+    "p95": 8,
+    "max": 8
+   },
+   "binary": {
+    "bytes": 30455,
+    "params": 5505,
+    "macs_per_input": 43024,
+    "batch_1": {
+     "median_ms": 0.629,
+     "p95_ms": 0.8587
+    },
+    "batch_8": {
+     "median_ms": 1.0238,
+     "p95_ms": 1.2883
+    }
+   },
+   "multiclass": {
+    "bytes": 30991,
+    "params": 5624,
+    "macs_per_input": 43136,
+    "batch_1": {
+     "median_ms": 0.6101,
+     "p95_ms": 0.7881
+    },
+    "batch_8": {
+     "median_ms": 0.9819,
+     "p95_ms": 1.2173
+    }
+   }
+  },
+  "tcn_1s": {
+   "input_shape": [
+    8,
+    24
+   ],
+   "outputs_per_2s_tick": {
+    "mean": 15.9,
+    "p95": 16,
+    "max": 16
+   },
+   "binary": {
+    "bytes": 30521,
+    "params": 5505,
+    "macs_per_input": 43024,
+    "batch_1": {
+     "median_ms": 0.6497,
+     "p95_ms": 0.8859
+    },
+    "batch_16": {
+     "median_ms": 1.2495,
+     "p95_ms": 1.5868
+    }
+   },
+   "multiclass": {
+    "bytes": 31057,
+    "params": 5624,
+    "macs_per_input": 43136,
+    "batch_1": {
+     "median_ms": 0.609,
+     "p95_ms": 0.7764
+    },
+    "batch_16": {
+     "median_ms": 1.1132,
+     "p95_ms": 1.4901
+    }
+   }
+  },
+  "tcn_flow8": {
+   "input_shape": [
+    8,
+    27
+   ],
+   "outputs_per_2s_tick": {
+    "mean": 16.02,
+    "p95": 30,
+    "max": 51
+   },
+   "binary": {
+    "bytes": 31547,
+    "params": 5697,
+    "macs_per_input": 44560,
+    "batch_1": {
+     "median_ms": 0.6012,
+     "p95_ms": 0.8433
+    },
+    "batch_30": {
+     "median_ms": 1.2812,
+     "p95_ms": 1.6129
+    }
+   },
+   "multiclass": {
+    "bytes": 32147,
+    "params": 5816,
+    "macs_per_input": 44672,
+    "batch_1": {
+     "median_ms": 0.6196,
+     "p95_ms": 0.8705
+    },
+    "batch_30": {
+     "median_ms": 1.2395,
+     "p95_ms": 1.5098
+    }
+   }
+  },
+  "rf_flow": {
+   "input_shape": [
+    27
+   ],
+   "outputs_per_2s_tick": {
+    "mean": 16.47,
+    "p95": 30,
+    "max": 51
+   },
+   "binary": {
+    "bytes": 1523719,
+    "nodes_visited_per_input": 1129.0874035989718,
+    "nodes_total": 10960,
+    "batch_1": {
+     "median_ms": 9.9889,
+     "p95_ms": 11.5996
+    },
+    "batch_30": {
+     "median_ms": 10.3178,
+     "p95_ms": 11.9874
+    }
+   },
+   "multiclass": {
+    "bytes": 1782967,
+    "nodes_visited_per_input": 1447.6529562982005,
+    "nodes_total": 9232,
+    "batch_1": {
+     "median_ms": 9.8498,
+     "p95_ms": 10.9403
+    },
+    "batch_30": {
+     "median_ms": 10.7141,
+     "p95_ms": 12.0512
+    }
+   }
+  },
+  "lgbm_flow": {
+   "input_shape": [
+    27
+   ],
+   "outputs_per_2s_tick": {
+    "mean": 16.47,
+    "p95": 30,
+    "max": 51
+   },
+   "binary": {
+    "bytes": 548579,
+    "nodes_visited_per_input": 1116.1362467866325,
+    "nodes_total": 9072,
+    "batch_1": {
+     "median_ms": 0.4698,
+     "p95_ms": 0.6594
+    },
+    "batch_30": {
+     "median_ms": 0.6907,
+     "p95_ms": 0.9549
+    }
+   },
+   "multiclass": {
+    "bytes": 2409619,
+    "nodes_visited_per_input": 6189.948586118252,
+    "nodes_total": 37008,
+    "batch_1": {
+     "median_ms": 0.5384,
+     "p95_ms": 0.7065
+    },
+    "batch_30": {
+     "median_ms": 2.3402,
+     "p95_ms": 2.7745
+    }
+   }
+  },
+  "rf_bin2s": {
+   "input_shape": [
+    192
+   ],
+   "outputs_per_2s_tick": {
+    "mean": 8.0,
+    "p95": 8,
+    "max": 8
+   },
+   "binary": {
+    "bytes": 1953096,
+    "nodes_visited_per_input": 1182.2592592592594,
+    "nodes_total": 13090,
+    "batch_1": {
+     "median_ms": 10.0657,
+     "p95_ms": 11.6172
+    },
+    "batch_8": {
+     "median_ms": 9.7901,
+     "p95_ms": 11.3896
+    }
+   },
+   "multiclass": {
+    "bytes": 2363224,
+    "nodes_visited_per_input": 1646.6084656084656,
+    "nodes_total": 11666,
+    "batch_1": {
+     "median_ms": 9.8694,
+     "p95_ms": 11.3421
+    },
+    "batch_8": {
+     "median_ms": 10.0534,
+     "p95_ms": 11.1841
+    }
+   }
+  },
+  "lgbm_bin2s": {
+   "input_shape": [
+    192
+   ],
+   "outputs_per_2s_tick": {
+    "mean": 8.0,
+    "p95": 8,
+    "max": 8
+   },
+   "binary": {
+    "bytes": 466612,
+    "nodes_visited_per_input": 927.4656084656085,
+    "nodes_total": 7518,
+    "batch_1": {
+     "median_ms": 0.457,
+     "p95_ms": 0.6657
+    },
+    "batch_8": {
+     "median_ms": 0.5242,
+     "p95_ms": 0.6597
+    }
+   },
+   "multiclass": {
+    "bytes": 2321940,
+    "nodes_visited_per_input": 5491.751322751323,
+    "nodes_total": 35334,
+    "batch_1": {
+     "median_ms": 0.5242,
+     "p95_ms": 0.6482
+    },
+    "batch_8": {
+     "median_ms": 0.9465,
+     "p95_ms": 1.1694
+    }
+   }
+  }
+ },
+ "feature_extraction": {
+  "captured_seconds": 326.8,
+  "bins_2s": {
+   "seconds": 0.551,
+   "ms_per_captured_second": 1.687
+  },
+  "bins_1s": {
+   "seconds": 0.459,
+   "ms_per_captured_second": 1.404
+  },
+  "flows": {
+   "seconds": 0.339,
+   "ms_per_captured_second": 1.038
+  },
+  "note": "offline Python reference extractor over whole captures, PCAP parsing included; bins also read flows_labelled.csv, flows also writes the CSV. Not part of any model latency below"
+ },
+ "wall_seconds": 28.0
+}
