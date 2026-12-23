@@ -28,7 +28,7 @@ Each device can run `testbed/attackers/attack.py` under its own address while it
 | Start after the attack code starts | smart-plug-02 | camera-01 | thermostat-01 |
 |---|---|---|---|
 | 340 s (after the 300 s observation time) | flood_tcp, broker:1883, 21/s | scan_host, 10.10.1.0/24 and broker, 25/s requested, 30 s (window 340 to 370 s) | mqtt_auth_abuse, broker:1884, 10/s |
-| 120 s (inside it) | scan_port, broker ports 1000 to 1999, 50/s | flood_udp, broker:9999, 25/s | mqtt_topic_abuse, broker:1883, 3 rounds/s, client id `thermostat-01-x` |
+| 120 s (inside it) | scan_port, broker ports 1700 to 2699, 50/s requested (about 40/s achieved, so about 800 ports in 20 s) | flood_udp, broker:9999, 25/s | mqtt_topic_abuse, broker:1883, 3 rounds/s, client id `thermostat-01-x` |
 
 Rates and targets are those of the M3 same-device pairs of the same family. Requested and achieved rate differ for the sweep: each ARP probe opens a socket, so real sweeps reach about 15 probes/s (M3: 462 probes in 30 s), and the broker's ICMP echo comes last in each round, so usually one echo is sent. Floods pace against deadlines and reach the requested rate.
 
