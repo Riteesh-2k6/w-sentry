@@ -30,7 +30,7 @@ Input records, in time order. More than clock_jitter_s late: logged and ignored.
   DetectionEvent          has "binary" (and optionally "multiclass", "anomaly"), or "abstain"
   ProtocolObservation     has "protocol": one of
         {"mqtt_connect_rate": <connects per second from one source>}
-        {"mqtt_topic_violation": {"operation": "publish" or "subscribe", "topic": "..."}}   (outside the device's own topics)
+        {"mqtt_topic_violation": {"operation": "publish" or "subscribe"}}   (outside the device's own topics)
         {"modbus_write": {"function": 6}}
         {"arp_reply": {"claimed_ip": "10.10.1.254", "src_mac": "02:..."}}
   OperatorCommand         has "operator": {"command": "rollback", "by": "<name>", "reason": "..."}
@@ -196,8 +196,8 @@ def check_record(rec):
             _num(p["mqtt_connect_rate"], "mqtt_connect_rate", 0)
         if "mqtt_topic_violation" in p:
             v = p["mqtt_topic_violation"]
-            if not isinstance(v, dict) or v.get("operation") not in ("publish", "subscribe") or not isinstance(v.get("topic", ""), str):
-                raise ValueError("mqtt_topic_violation needs operation 'publish' or 'subscribe', and topic, if given, as a string")
+            if not isinstance(v, dict) or v.get("operation") not in ("publish", "subscribe"):
+                raise ValueError("mqtt_topic_violation needs operation 'publish' or 'subscribe'")
         for k in ("modbus_write", "arp_reply"):
             if not isinstance(p.get(k), (dict, type(None))):
                 raise ValueError(f"{k} is not an object")
@@ -386,9 +386,8 @@ class PolicyEngine:
             return ("rate_limit", "R-MQTT-CONNECT-STORM",
                     f"MQTT CONNECT storm: {rate:g}/s from {src_ip} exceeds {self.cfg['mqtt_connect_rate_max']:g}/s")
         if "mqtt_topic_violation" in p:                  # the mildest restriction: one wrong topic may be a wrong setting
-            v = p["mqtt_topic_violation"]
             return ("rate_limit", "R-MQTT-TOPIC",
-                    f"MQTT {v['operation']} from {src_ip} outside the device's own topics: {v.get('topic', 'not given')[:100]!r}")
+                    f"MQTT {p['mqtt_topic_violation']['operation']} from {src_ip} outside the device's own topics")
         if "modbus_write" in p and src_ip not in self.engineering_hosts:
             fc = (p["modbus_write"] or {}).get("function", "?")
             return ("block_temp", "R-MODBUS-WRITE-UNAUTH",

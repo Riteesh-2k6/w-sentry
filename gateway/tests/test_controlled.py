@@ -817,8 +817,8 @@ def test_conflicting_rules():
     assert e.handle(proto("attacker-01", 17, modbus_write={"function": 6}))["duration_s"] == 600
 
 
-def violation(dev, t, operation="subscribe", topic="home/plc-01/#"):
-    return proto(dev, t, mqtt_topic_violation={"operation": operation, "topic": topic})
+def violation(dev, t, operation="subscribe"):
+    return proto(dev, t, mqtt_topic_violation={"operation": operation})
 
 
 def test_topic_violation_limits_at_once_and_is_not_extended(tmp_path):
@@ -826,7 +826,7 @@ def test_topic_violation_limits_at_once_and_is_not_extended(tmp_path):
     e = engine(log_path=log)
     d = e.handle(violation("attacker-01", 0))
     assert (d["action"], d["rule"], d["duration_s"], d["deterministic_only"], d["enforce"]) == ("rate_limit", "R-MQTT-TOPIC", 60, True, True)
-    assert "subscribe" in d["reason"] and "home/plc-01/#" in d["reason"]
+    assert "subscribe" in d["reason"]
     d = e.handle(violation("attacker-01", 10, "publish"))
     assert d["action"] == "rate_limit" and not d["enforce"] and d["duration_s"] == 50
     assert e.handle(violation("attacker-01", 61))["enforce"]         # expired: a new violation starts a new limit
@@ -866,7 +866,7 @@ def test_topic_facts_from_mqtt_packets_reach_the_rule():
 BAD = [ev("plc-01", 0, float("nan")), ev("plc-01", 0, float("inf")), ev("plc-01", 0, 1.7), *({**ev("plc-01", 0), "binary": {"p_attack": v}} for v in ("0.9", None, True)), ev("plc-01", float("nan")),
        {"ts": T0, "device_id": "plc-01"}, {"device_id": "plc-01"}, {**ev("plc-01", 0), "iface_version": "9"}, {**ev("plc-01", 0), "binary": [1]},
        {**ev("plc-01", 0), "device_id": ["x"]}, {**ev("plc-01", 0), "window": {"start_ts": "x"}}, {**ev("plc-01", 0), "anomaly": {"score": 1}},
-       proto("plc-01", 0, mqtt_connect_rate="many"), *(proto("plc-01", 0, mqtt_topic_violation=v) for v in (None, True, {}, {"operation": "delete"}, {"operation": ["publish"]}, {"operation": "publish", "topic": 5})), proto("plc-01", 0, arp_reply={"claimed_ip": "10.10.1.254", "src_mac": 5}),
+       proto("plc-01", 0, mqtt_connect_rate="many"), *(proto("plc-01", 0, mqtt_topic_violation=v) for v in (None, True, {}, {"operation": "delete"}, {"operation": ["publish"]})), proto("plc-01", 0, arp_reply={"claimed_ip": "10.10.1.254", "src_mac": 5}),
        {**rollback("plc-01", 0), "operator": {"command": "rollback"}}, {**rollback("plc-01", 0), "operator": {"command": "isolate", "by": "x"}}, [1, 2], "not json"]
 
 
