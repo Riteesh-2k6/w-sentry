@@ -84,7 +84,8 @@ Implementation: `gateway/policy/engine.py`; replay: `gateway/monitoring/replay.p
 Hard protocol facts do not come from the model. A record with a `protocol` object and
 the usual `ts`, `device_id`, `src_ip` carries one of: `{"mqtt_connect_rate": 25.0}`
 (CONNECTs per second from one source), `{"mqtt_topic_violation": {"operation": "publish" or "subscribe"}}`
-(a topic outside the device's own namespace; the topic text, which the sender chooses, is not passed on; rule `R-MQTT-TOPIC`, ADR-012), `{"modbus_write": {"function": 6}}`,
+(a topic outside the device's own namespace; the topic text, which the sender chooses, is not passed on; rule `R-MQTT-TOPIC`, ADR-012),
+`{"mqtt_unreadable": {"reason": "..."}}` (a connection whose topics cannot be checked; rule `R-MQTT-UNREADABLE`, alert only), `{"modbus_write": {"function": 6}}`,
 `{"arp_reply": {"claimed_ip": "10.10.1.254", "src_mac": "..."}}`.
 
 ## Operator -> L4: OperatorCommand (0.2)

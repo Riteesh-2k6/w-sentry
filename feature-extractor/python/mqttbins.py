@@ -3,7 +3,7 @@ Stdlib only.
 
 A client byte counts once the broker has acknowledged it. So forged, misplaced or decoy segments, which the broker's own
 TCP drops, change nothing, and reordered or repeated ones are put right. A connection that cannot be followed (bytes
-missing in the capture, two versions of the same bytes, not MQTT, opened before the capture) gives an UNREADABLE event:
+missing in the capture, two versions of the same bytes, IP fragments, urgent data, not MQTT, opened before the capture) gives an UNREADABLE event:
 silence never stands for "nothing wrong". Someone who can forge both directions of a connection is not detected here.
 
 The device is the client's inventory address. The client id is only compared with it: a rule keyed on the claimed id
@@ -30,7 +30,8 @@ NAMESPACE = {1883: ("home/{device}/",), 1884: ("home/{device}/",)}
 USER_NAMESPACE = {(1884, "operator"): ("ops/",)}   # only for listeners that check a password
 MAX_PACKET = 1 << 17       # bytes kept of one packet; more than the longest topic (65535)
 WINDOW = 1 << 18           # bytes a client may have in flight; a larger one ends as "missing bytes"
-MAX_CONNECTIONS = 1024     # followed at once, and as many not yet confirmed; the least recently used goes first
+MAX_CONNECTIONS = 256      # followed at once, and as many not yet confirmed; the source with the most loses its oldest.
+                           # ponytail: worst case about 0.3 GB, if every client keeps a full window open; count bytes if that matters
 MAX_ALIASES = 256
 CONNECT, CONNACK, PUBLISH, SUBSCRIBE, SUBACK = 1, 2, 3, 8, 9
 WILL, UNREADABLE = "will", "unreadable"   # event kinds that are no control packet; not counted in the bins
@@ -89,7 +90,7 @@ class Half:
         self.next = seq                                # sequence number of data[0]
         self.data, self.have = bytearray(), bytearray()    # received, not released; have[i] = 1 where data[i] is known
         self.released = 0                              # bytes released so far
-        self.marks = deque()                           # (stream position a segment reaches, its time)
+        self.marks = deque()                           # (stream position known without a hole, since when); both only grow
         self.buf, self.at, self.skip = bytearray(), 0, 0   # released, not parsed; stream position of buf[0]; rest of a long packet
         self.lost = None                               # why this direction cannot be followed any more
 
@@ -107,8 +108,10 @@ class Half:
         if self.have.find(1, off, end) >= 0 and any(h and a != b for h, a, b in zip(self.have[off:end], self.data[off:end], payload)):
             self.lost = "two versions of the same bytes"
             return
+        before = self.ready()
         self.data[off:end], self.have[off:end] = payload, b"\1" * len(payload)
-        self.marks.append((self.released + end, ts))
+        if self.ready() > before:
+            self.marks.append((self.released + self.ready(), ts))
 
     def ready(self):
         """Bytes at the front without a hole."""
@@ -149,9 +152,9 @@ class Half:
             head, body = buf[0], bytes(buf[start:kept])
             del buf[:kept]
             self.at, self.skip = self.at + kept, start + size - kept
-            yield min((t for p, t in self.marks if p >= self.at), default=0.0), head, body
-        while self.marks and self.marks[0][0] <= self.at:
-            self.marks.popleft()
+            while self.marks[0][0] < self.at:
+                self.marks.popleft()
+            yield self.marks[0][1], head, body
 
 
 class Connection:
@@ -234,6 +237,7 @@ def _parse(head, body, c, up):
 def events(pcap_path, ports=tuple(NAMESPACE)):
     """One Event per parsed control packet, plus WILL topics and one UNREADABLE per connection that cannot be followed.
     `ts` is the time of the packet; events come out when the broker acknowledges it, so times can step back a little."""
+    fragments = {}                                     # source -> when its fragments were last reported
     live, unconfirmed = OrderedDict(), OrderedDict()   # unconfirmed: no client byte acknowledged yet, so a flood stays in there
 
     def unreadable(ts, key, c, why):
@@ -257,10 +261,20 @@ def events(pcap_path, ports=tuple(NAMESPACE)):
 
     for ts, linktype, data, _ in flowmeter.read_pcap(pcap_path):
         p = flowmeter.parse_packet(linktype, data)
-        if p is None or p["proto"] != 6 or not {p["sport"], p["dport"]} & set(ports):
+        if p is None or p["proto"] != 6:
+            continue
+        ip = {flowmeter.LINKTYPE_ETHERNET: 18 if data[12:14] == b"\x81\x00" else 14, flowmeter.LINKTYPE_SLL: 16}.get(linktype, 20)  # as parse_packet
+        if struct.unpack("!H", data[ip + 6:ip + 8])[0] & 0x3FFF:
+            # not put together here, and only the first one has ports, so every TCP fragment counts: normal TCP sends none
+            if ts - fragments.get(p["src"], -60.0) >= 60:
+                if len(fragments) >= MAX_CONNECTIONS:
+                    fragments.clear()
+                fragments[p["src"]] = ts
+                yield Event(ts, p["src"], 0, True, UNREADABLE, "IP fragments", Connection())
+            continue
+        if not {p["sport"], p["dport"]} & set(ports):
             continue
         a, b, flags = (p["src"], p["sport"]), (p["dst"], p["dport"]), p["flags"]
-        ip = {flowmeter.LINKTYPE_ETHERNET: 18 if data[12:14] == b"\x81\x00" else 14, flowmeter.LINKTYPE_SLL: 16}.get(linktype, 20)  # as parse_packet
         tcp = ip + (data[ip] & 0x0F) * 4
         if len(data) < tcp + 20 or data[tcp + 12] >> 4 < 5:
             continue
@@ -274,21 +288,27 @@ def events(pcap_path, ports=tuple(NAMESPACE)):
         if up:
             if syn:
                 continue                               # counts when the broker answers it
-            if payload and (c is None or not c.seen_open and key in unconfirmed and (seq - c.up.next) & 0xFFFFFFFF > WINDOW):
+            if payload and not flags & flowmeter.TCP_RST and (c is None or not c.seen_open and key in unconfirmed and (seq - c.up.next) & 0xFFFFFFFF > WINDOW):
                 c = unconfirmed[key] = Connection(seq, seen_open=False)
             if c is None:
                 continue
             if payload and c.reset:
                 yield from unreadable(ts, key, c, "went on after a reset")
-            c.up.put(seq, payload, ts)
             if flags & flowmeter.TCP_RST:
                 # in the right place it means that the broker had all before it, though it will not acknowledge that any more
-                if (seq - c.up.next) & 0xFFFFFFFF == c.up.ready() and (c.seen_open or key in live):
+                at = (seq - c.up.next) & 0xFFFFFFFF
+                if at != c.up.ready() and c.up.ready() and at < WINDOW and c.seen_open:
+                    yield from unreadable(ts, key, c, "reset in an unexpected place")
+                elif at == c.up.ready() and (c.seen_open or key in live):
                     c.reset = True
                     yield from read(key, c, c.up, c.up.ready(), ts)
                     if c.used and c.seen_open and c.accepted is None:
                         yield from unreadable(ts, key, c, "no CONNACK")
                 continue
+            if payload and flags & 0x20 and (seq - c.up.next) & 0xFFFFFFFF < WINDOW:
+                c.up.lost = c.up.lost or "urgent data"     # a receiver may leave the urgent byte out of the stream
+                yield from read(key, c, c.up, 0, ts)
+            c.up.put(seq, payload, ts)
             if flags & flowmeter.TCP_FIN:
                 c.fin = (seq + len(payload) + 1) & 0xFFFFFFFF
             if c.accepted is None and c.down and flags & flowmeter.TCP_ACK and 0 < (ack - c.down.next) & 0xFFFFFFFF < WINDOW:
@@ -302,13 +322,10 @@ def events(pcap_path, ports=tuple(NAMESPACE)):
         elif c:
             if not flags & flowmeter.TCP_RST:
                 n = (ack - c.up.next) & 0xFFFFFFFF if flags & flowmeter.TCP_ACK else 0
-                n -= bool(n) and ack == c.fin
+                n -= n == c.up.ready() + 1 and ack == c.fin   # the FIN itself takes one number
                 if n >= 0x80000000:                    # an old acknowledgement
                     n = 0
-                if key in unconfirmed and n:
-                    if not c.seen_open and n > c.up.ready():   # not an answer to the segment we hold
-                        del unconfirmed[key]
-                        continue
+                if key in unconfirmed and (n or not c.seen_open):   # no reset, so the broker knows this connection
                     live[key] = unconfirmed.pop(key)
                     if not c.seen_open:
                         yield from unreadable(ts, key, c, "opened before the capture")
@@ -327,7 +344,9 @@ def events(pcap_path, ports=tuple(NAMESPACE)):
             if key in table:
                 table.move_to_end(key)
             if len(table) > MAX_CONNECTIONS:
-                old, gone = table.popitem(last=False)
+                most = Counter(k[0] for k in table).most_common(1)[0][0]
+                old = next(k for k in table if k[0] == most)
+                gone = table.pop(old)
                 if table is live and not gone.reset:
                     yield from unreadable(ts, old, gone, "too many connections")
 

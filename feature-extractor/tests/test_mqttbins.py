@@ -12,7 +12,7 @@ import mqttbins as M  # noqa: E402
 DEV, OTHER, BROKER = "10.10.1.11", "10.10.1.12", "10.10.2.10"
 INV = {DEV: "temp-sensor-01", OTHER: "smart-plug-01", BROKER: "broker"}
 OWN, FOREIGN = "home/temp-sensor-01/t", "home/plc-01/cmd"
-FIN, SYN, RST, ACK = 1, 2, 4, 16
+FIN, SYN, RST, ACK, URG = 1, 2, 4, 16, 32
 
 
 def s(t):
@@ -84,22 +84,28 @@ class Wire:
 
 
 @pytest.fixture
-def events(tmp_path):
+def stream(tmp_path):
+    """The events as they come, so that facts() sees each connection in the state it has at that moment."""
     def run(*wires):
         frames = sorted((f for fs in {id(w.frames): w.frames for w in wires}.values() for f in fs), key=lambda f: f[0])
         p = tmp_path / "x.pcap"
         p.write_bytes(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 262144, 1)
                       + b"".join(struct.pack("<IIII", int(t), round(t % 1 * 1e6), len(d), len(d)) + d for t, d in frames))
-        return list(M.events(p))
+        return M.events(p)
     return run
 
 
 @pytest.fixture
-def facts(events):
+def events(stream):
+    return lambda *wires: list(stream(*wires))
+
+
+@pytest.fixture
+def facts(stream):
     """[(device, 'violation' operation | 'unreadable')]; CONNECT rates are left out."""
     def run(*wires):
         out = []
-        for f in M.facts(events(*wires), INV):
+        for f in M.facts(stream(*wires), INV):
             p = f["protocol"]
             if "mqtt_topic_violation" in p:
                 out.append((f["device_id"], p["mqtt_topic_violation"]["operation"]))
@@ -163,6 +169,7 @@ def test_violations_are_caught(facts):
     assert facts(Wire().session().up(publish(FOREIGN))) == CAUGHT
     assert facts(Wire().session().up(subscribe("#"))) == [("temp-sensor-01", "subscribe")]
     assert facts(Wire().session(will=FOREIGN)) == CAUGHT                       # the broker would publish it later
+    assert facts(Wire().session(will=FOREIGN, level=5)) == CAUGHT and facts(Wire().session(will=OWN, level=5, user="x")) == []
     assert facts(Wire().session(level=0x84).up(publish(FOREIGN))) == CAUGHT    # bridge flag of Mosquitto
     assert facts(Wire(port=1884).session(user="operator").up(publish("ops/a"))) == []
     assert facts(Wire(port=1884).session(user="admin").up(publish("ops/a"))) == CAUGHT
@@ -173,7 +180,8 @@ def test_everything_sent_before_the_connack_still_counts(facts):
     w = Wire().open().up(connect() + publish(FOREIGN))
     assert facts(w) == []
     assert facts(w.down(CONNACK_OK)) == CAUGHT
-    assert facts(Wire().open().up(connect() + publish(FOREIGN)).down(pkt(2, b"\0\5"))) == []      # refused: never in effect
+    refused = Wire().open().up(connect() + publish(FOREIGN)).down(pkt(2, b"\0\5"))
+    assert facts(refused) == [] and facts(refused.down(CONNACK_OK).up(publish(FOREIGN))) == []   # never in effect; the first CONNACK decides
 
 
 def test_split_reordered_and_repeated_segments(events, facts):
@@ -251,22 +259,15 @@ def gap(w):
     return w.ack()
 
 
-def fragment(w):
-    p = publish(FOREIGN)
-    w.raw(True, w.c, p[:4], mf=0x2000)                                         # the rest is in later IP fragments
-    w.c += len(p)
-    return w.ack()
-
-
 def two_versions(w):
     a, b = publish("home/temp-sensor-01/x"), publish("home/plc-01/xxxxxxxxx")
     assert len(a) == len(b)
     return w.up(a, acked=False).raw(True, w.c - len(b), b).ack()
 
 
-@pytest.mark.parametrize("broken", [gap, fragment, two_versions, lambda w: w.up(connect(user="operator")), lambda w: w.up(b"\x30\xff\xff\xff\xff\xff"),
+@pytest.mark.parametrize("broken", [gap, two_versions, lambda w: w.up(connect(user="operator")), lambda w: w.up(b"\x30\xff\xff\xff\xff\xff"),
                                     lambda w: w.up(b"\x30\x05\xff\xffabc"), lambda w: w.up(b"\0" * 20)],
-                         ids=["gap", "fragment", "two versions", "second CONNECT", "bad length", "bad topic", "type 0"])
+                         ids=["gap", "two versions", "second CONNECT", "bad length", "bad topic", "type 0"])
 def test_lost_connection_is_reported_once_and_not_guessed_at(broken, facts):
     assert facts(broken(Wire().session()).up(publish(FOREIGN)).up(publish(FOREIGN))) == BLIND
 
@@ -281,7 +282,7 @@ def test_other_protocol_and_missing_connack_are_reported(facts):
 def test_connection_older_than_the_capture_is_read_but_restricts_nobody(events, facts):
     w = Wire(isn=5000).up(publish(FOREIGN)).up(publish(FOREIGN))
     assert len(used(events(w))) == 2 and facts(w) == BLIND
-    assert facts(w.up(b"x", acked=False)) == BLIND
+    assert facts(w.down(CONNACK_OK).up(publish(FOREIGN))) == BLIND              # these bytes may be the middle of something else
 
 
 def test_ethernet_padding_is_not_payload(events):
@@ -305,13 +306,103 @@ def test_facts_name_no_topic_and_no_user(events):
     assert "admin" not in out and "will/x" not in out and "secretuser" not in out
 
 
-def test_state_is_bounded_and_live_connections_survive_a_flood(monkeypatch, facts, events):
+def test_one_source_cannot_push_out_the_connections_of_another(monkeypatch, facts):
     monkeypatch.setattr(M, "MAX_CONNECTIONS", 50)
     w = Wire(t=100.0).session()
     flood = [Wire(src=OTHER, sport=20000 + i, t=101 + i / 1000).raw(True, 5, b"x") for i in range(300)]
     syns = [Wire(src=OTHER, sport=30000 + i, t=102 + i / 1000).open() for i in range(300)]
-    w.t = 105.0
-    assert facts(w, *flood, *syns) == [] and facts(w.up(publish(FOREIGN)), *flood, *syns) == CAUGHT
     many = [Wire(src=OTHER, sport=21000 + i, t=103 + i / 100).session() for i in range(60)]
     w.t = 108.0
-    assert ("temp-sensor-01", "unreadable") in facts(w, *many)                 # pushed out: said, not silent
+    assert facts(w, *flood, *syns) == []
+    assert facts(w.up(publish(FOREIGN)), *flood, *syns, *many) == [("smart-plug-01", "unreadable")] * 11 + CAUGHT   # said of the one who fills the table
+    monkeypatch.setattr(M, "MAX_CONNECTIONS", 1000)
+    assert facts(w, *many) == CAUGHT
+
+
+def test_unconfirmed_connections_are_bounded_too(monkeypatch, facts):
+    monkeypatch.setattr(M, "MAX_CONNECTIONS", 50)
+    first = Wire(t=100.0).open()
+    rest = [Wire(sport=30000 + i, t=101 + i / 1000).open() for i in range(50)]
+    first.t = 105.0
+    assert facts(first.up(connect()), *rest) == BLIND                          # forgotten, and said so when it speaks
+
+
+def test_repeats_cost_no_memory_and_marks_stay_ordered():
+    h = M.Half(0)
+    for i in range(1000):
+        h.put(5, b"abc", i)
+    h.put(0, b"0123", 2000)
+    assert len(h.marks) == 1 and h.ready() == 4                                # 4 of 0..3, then the hole at 4
+    h = M.Half(0)
+    h.put(M.WINDOW - 1, b"ab", 1)
+    assert not h.data                                                          # beyond the window: not stored
+
+
+def test_limits_are_reported(monkeypatch, facts):
+    monkeypatch.setattr(M, "MAX_ALIASES", 2)
+    w = Wire().session(level=5)
+    for i in range(3):
+        w.up(publish(OWN, props=alias(i + 1)))
+    assert facts(w) == BLIND
+    monkeypatch.setattr(M, "MAX_PACKET", 2 + 4 * (2 + 21 + 1))                  # cut exactly between two filters
+    assert facts(Wire().session().up(subscribe(*["home/temp-sensor-01/a"] * 9))) == BLIND   # its end would not be checked
+
+
+# ---- how connections end --------------------------------------------------------------------
+def test_fin(facts):
+    w = Wire().session().up(publish(FOREIGN), acked=False)
+    w.raw(True, w.c, flags=FIN | ACK, ack=w.b)
+    w.c += 1
+    assert facts(w.ack()) == CAUGHT                                            # one ACK for the data and the FIN: no byte is missing
+    w = Wire().session()
+    n = len(publish(FOREIGN))
+    w.raw(True, w.c + n - 1, flags=FIN | ACK, ack=w.b)                         # a FIN in the wrong place withholds no byte
+    assert facts(w.up(publish(FOREIGN))) == CAUGHT
+
+
+def test_reset_with_payload_or_in_the_wrong_place(facts):
+    w = Wire().session().up(publish(FOREIGN), acked=False)
+    assert facts(w.raw(True, w.c, b"bye", flags=RST)) == CAUGHT
+    w = Wire().session().up(publish(FOREIGN), acked=False)
+    assert facts(w.raw(True, w.c - 3, flags=RST)) == BLIND                     # how much the broker had is not known
+    w = Wire().session().raw(True, 1, flags=RST)                               # nothing held and far off: ignored
+    assert facts(w) == []
+
+
+def test_ports_used_again(facts):
+    w = Wire().session().raw(False, 5005, flags=FIN | ACK, ack=0)
+    again = Wire(t=101.0, isn=70_000).session(level=5).up(publish(FOREIGN, props=b"\0"))
+    assert facts(w, again) == CAUGHT
+    w = Wire().session()
+    w.raw(False, w.b, flags=FIN | ACK, ack=w.c)
+    assert facts(w.up(publish(FOREIGN))) == BLIND                              # closed by the broker: what follows is not that session
+    w = Wire()
+    w.open().up(connect()).down(CONNACK_OK)
+    w.raw(False, 5000, flags=SYN | ACK, ack=10)                                # the same SYN-ACK once more changes nothing
+    assert facts(w.up(publish(FOREIGN))) == CAUGHT
+
+
+# ---- traffic a receiver reads differently than we do --------------------------------------------
+def test_urgent_data_and_fragments_are_reported(facts):
+    w = Wire().session()
+    assert facts(w.up(publish(OWN), flags=ACK | URG)) == BLIND
+    assert facts(Wire().session().raw(True, 10, b"x", flags=ACK | URG)) == []    # old bytes: nothing to misread
+    for mf in (0x2000, 0x2001, 0x0002):                                          # first, middle, last
+        assert facts(Wire().session().raw(True, 99, b"x" * 8, mf=mf)) == BLIND, mf
+
+
+def test_older_connection_is_reported_even_if_it_does_not_fit(facts):
+    w = Wire(isn=5000)
+    w.raw(True, w.c + 40, b"later")                                             # its earlier bytes are not in the capture
+    assert facts(w.ack()) == BLIND                                              # acknowledges less than we hold
+    w.c += 45
+    assert facts(w.ack()) == BLIND
+    w = Wire(isn=5000).raw(True, 5040, b"later")
+    w.c += 45
+    assert facts(w.ack()) == BLIND
+
+
+def test_client_that_has_more_of_the_broker_than_we_do(facts):
+    w = Wire().open().up(connect() + publish(FOREIGN))
+    w.b += len(CONNACK_OK)                                                       # the CONNACK is not in the capture, but the client acknowledges it
+    assert facts(w.raw(True, w.c, ack=w.b)) == BLIND

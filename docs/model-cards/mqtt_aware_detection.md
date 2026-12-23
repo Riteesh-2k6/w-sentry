@@ -26,7 +26,7 @@ had been used before. Values are means over training seeds 0, 1, 2; 11 topic-abu
 - The missing information was the problem: the same 30 KB class of network loses most of its false alarms once it sees MQTT.
 - The rule does the same without training, and it says why it fired. It is the recommended form, with the TCN unchanged.
 - Hiding MQTT is dangerous for the MQTT-aware TCN: it falls well below the flow-only TCN, missing about 18 attack bins and
-  raising about 25 false alarms. It must not be used where MQTT may be encrypted. The hybrid only loses the rule.
+  raising 25 to 28 false alarms. It must not be used where MQTT may be encrypted. The hybrid only loses the rule.
 
 ## Limits
 - One attack script, 11 bins per part. It always leaves its namespace and always subscribes to a wildcard, which no benign
@@ -34,11 +34,12 @@ had been used before. Values are means over training seeds 0, 1, 2; 11 topic-abu
   behaviour in general.
 - Abuse inside the device's own namespace is invisible to the rule and untested for the models.
 - Seed 13 was used for early stopping of the TCN, which favours the TCN there.
-- After a lost TCP segment the parser stops reading that connection until the next SYN; TLS is not read at all.
+- A connection with lost TCP segments, and TLS, cannot be read. Since mqttbins 0.2.0 this is reported instead of passed over.
 
 ## Check of the parser
+mqttbins 0.2.0 gives the same bins as 0.1.0, which E-MQTT-1 and -2 used, in all 31 captures (6444 rows compared).
 In all 31 captures, CONNECTs parsed minus CONNACK refusals equals the broker log's count of connected clients. The rule
 fired 236 times, always from the attacker inside a topic-abuse window, and never on benign traffic.
 
 ## In the policy engine
-Engine 0.7.0 has the rule as `R-MQTT-TOPIC` (300 s block, dry run): ADR-012, E-MQTT-3.
+Engine 0.8.0 has the rule as `R-MQTT-TOPIC` (300 s block, dry run): ADR-012, E-MQTT-3.
