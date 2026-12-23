@@ -1,0 +1,338 @@
+{
+  "exp_id": "exp_20261223T165249Z_p4_s31_unseen_inside_mqtt_topic_abuse_thermostat-01",
+  "scenario_id": "p4_s31_unseen_inside_mqtt_topic_abuse_thermostat-01",
+  "description": "Phase 4 evaluation, seed 31: unseen device thermostat-01 runs mqtt_topic_abuse while its workload goes on, inside its observation time. Run with --duration 450.",
+  "attack_family": "mqtt_topic_abuse",
+  "label_default": "benign",
+  "label_windows": [
+    {
+      "label": "mqtt_topic_abuse",
+      "attacker_ip": "10.10.1.15",
+      "target_ip": "10.10.2.10",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1798044895.889136,
+      "end_ts": 1798044916.175209,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        120,
+        140
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    }
+  ],
+  "condition": "P4",
+  "capture_set": "P4-31",
+  "attacker_identity": {
+    "device_id": "thermostat-01",
+    "ip": "10.10.1.15",
+    "mqtt_client_id": "thermostat-01-x",
+    "mac": "docker-assigned"
+  },
+  "network_config": {
+    "iot_lan": "10.10.1.0/24",
+    "upstream": "10.10.2.0/24",
+    "gateway": [
+      "10.10.1.254",
+      "10.10.2.254"
+    ],
+    "broker": "10.10.2.10",
+    "netem_delay_ms": 0,
+    "netem_jitter_ms": 0
+  },
+  "pair": {
+    "role": "unseen",
+    "device_id": "thermostat-01",
+    "family": "mqtt_topic_abuse"
+  },
+  "p4_row": "unseen_inside",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "smart-plug-02",
+      "role": "smart_plug",
+      "ip": "10.10.1.13",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "camera-01",
+      "role": "camera",
+      "ip": "10.10.1.14",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "thermostat-01",
+      "role": "thermostat",
+      "ip": "10.10.1.15",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "media-sink-01",
+      "role": "media_sink",
+      "ip": "10.10.2.42",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-23T16:52:49.808595+00:00",
+  "end_utc": "2026-12-23T17:01:17.896274+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1798044772.799566,
+    "last_packet_ts": 1798045248.410677,
+    "duration_s": 475.611111
+  },
+  "requested_duration_s": 450,
+  "generator_config": {
+    "SENSOR_SEED": "6311",
+    "PLUG_SEED": "6312",
+    "PLC_SEED": "6313",
+    "POLLER_SEED": "6314",
+    "COAP_SEED": "6315",
+    "COAP_CLIENT_SEED": "6316",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "PLUG2_SEED": "6317",
+    "CAMERA_SEED": "6318",
+    "THERMO_SEED": "6319",
+    "THERMO_ATTACK_FAMILY": "mqtt_topic_abuse",
+    "THERMO_ATTACK_TARGET_IP": "10.10.2.10",
+    "THERMO_ATTACK_START_OFFSET_S": "120",
+    "THERMO_ATTACK_RATE_PPS": "3",
+    "THERMO_ATTACK_TARGET_PORT": "1883",
+    "THERMO_ATTACK_CLIENT_ID": "thermostat-01-x",
+    "THERMO_ATTACK_DURATION_S": "20",
+    "THERMO_ATTACK_SPORTS": "1024-32767",
+    "ATTACK_SEED": "31"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "573e2609951c541a95580ce2d99d47317a1235c6e8ff16f76a6810bc0cc04b27",
+  "compose_override_sha256": "574b2df49f9f7f5c230b711ecd171e8fb93400255f66fbf931b6b57a0eda70e5",
+  "git": {
+    "commit": "ff8ac9f51e1ca0f7bc51b1dee8f4e617f9a5bfe0",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261223T165249Z_p4_s31_unseen_inside_mqtt_topic_abuse_thermostat-01/exp_20261223T165249Z_p4_s31_unseen_inside_mqtt_topic_abuse_thermostat-01.pcap",
+    "sha256": "772ba7e2a753a7ce40c0930a6a0b5b55abb856bb866b254a4ed483574ed98940",
+    "bytes": 5658773
+  },
+  "logs": [
+    "broker.log",
+    "camera-01.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "media-sink-01.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "smart-plug-02.log",
+    "temp-sensor-01.log",
+    "thermostat-01.log"
+  ],
+  "services": {
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "camera-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-client-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "media-sink-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-poller-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-02": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "thermostat-01": {
+      "state": "exited",
+      "exit_code": 137
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.2.0",
+    "schema_version": "0.2.0",
+    "flow_timeout_s": 120.0,
+    "flows": 1512,
+    "packets": 19020,
+    "ipv4": 18787,
+    "arp": 232,
+    "other": 1,
+    "tcp": 17708,
+    "udp": 1077,
+    "icmp": 2,
+    "ipv6": 1,
+    "peak_open_flows": 493,
+    "forced_evictions": 0,
+    "late_packets": 0
+  },
+  "processed": "dataset/processed/exp_20261223T165249Z_p4_s31_unseen_inside_mqtt_topic_abuse_thermostat-01/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  },
+  "labels": {
+    "label_join_version": "0.1.0",
+    "rule": "attack iff {ip_a, ip_b} == {attacker_ip, target_ip} and [start_ts, end_ts] overlaps the window (closed)",
+    "capture_start_ts": 1798044773.241423,
+    "windows": [
+      {
+        "label": "mqtt_topic_abuse",
+        "attacker_ip": "10.10.1.15",
+        "target_ip": "10.10.2.10",
+        "start_ts": 1798044895.889136,
+        "end_ts": 1798044916.175209,
+        "attacker_port_range": [
+          1024,
+          32767
+        ],
+        "source": "manifest:attacker_log",
+        "declared_offset_s": [
+          120,
+          140
+        ],
+        "flows": 15
+      }
+    ],
+    "counts": {
+      "label": {
+        "attack": 15,
+        "benign": 1497
+      },
+      "attack_family": {
+        "mqtt_topic_abuse": 15,
+        "none": 1497
+      },
+      "device_id": {
+        "broker": 1,
+        "camera-01": 5,
+        "coap-client-01": 306,
+        "coap-sensor-01": 1,
+        "gateway": 4,
+        "plc-01": 1,
+        "plc-poller-01": 548,
+        "smart-plug-01": 507,
+        "smart-plug-02": 9,
+        "temp-sensor-01": 112,
+        "thermostat-01": 18
+      }
+    },
+    "labelled": "dataset/processed/exp_20261223T165249Z_p4_s31_unseen_inside_mqtt_topic_abuse_thermostat-01/flows_labelled.csv",
+    "labelled_sha256": "05559ad71957f754f5f1a87e48f7a7e99c8e28db00f0c776e69377c348e315e5",
+    "flows": 1512
+  }
+}

@@ -40,3 +40,22 @@ def test_one_attack_run_per_log():
     ev = lambda *names: [{"event": n} for n in names]
     assert report.one_run_per_log(ev("reconnect_begin", "scan_begin", "reconnect_begin", "idle_begin", "idle_begin", "scan_end"))
     assert not report.one_run_per_log(ev("scan_begin", "start", "scan_begin", "scan_end"))
+
+
+@pytest.mark.parametrize("family,sent,end", [
+    ("scan_host", {"2054": 241}, {"icmp_probes": 0, "arp_probes": 229}),  # exp_20261223T093400Z: too slow to reach the broker ping
+    ("flood_udp", {}, {"sent": 0}),
+    ("flood_icmp", {}, {"sent": 0}),
+])
+def test_a_protocol_nothing_was_sent_on_counts_as_zero(family, sent, end):
+    assert report.log_matches(family, sent, 0, end)
+
+
+@pytest.mark.parametrize("family,sent,end", [
+    ("scan_host", {"2054": 241}, {"icmp_probes": 1, "arp_probes": 229}),
+    ("scan_host", {}, {"icmp_probes": 0, "arp_probes": 229}),
+    ("flood_udp", {}, {"sent": 500}),
+    ("flood_icmp", {}, {"sent": 220}),
+])
+def test_traffic_the_log_claims_and_the_capture_lacks_still_fails(family, sent, end):
+    assert not report.log_matches(family, sent, 0, end)
