@@ -17,7 +17,7 @@ from ipaddress import ip_network
 DEVICE_ID = os.environ.get("DEVICE_ID", "device")
 OWN_IP = os.environ["OWN_IP"]
 CIDR = os.environ["DISCOVERY_CIDR"]
-PING = [h for h in os.environ.get("DISCOVERY_PING", "10.10.2.10").split(",") if h]
+PING = [h for h in (os.environ.get("DISCOVERY_PING") or os.environ.get("BROKER_HOST", "10.10.2.10")).split(",") if h]
 RATE = min(float(os.environ.get("DISCOVERY_RATE_PPS", "4")), 10.0)  # hard ceiling: discovery stays slow
 START_S = float(os.environ.get("DISCOVERY_START_S", "5"))
 MAX_HOSTS = 254

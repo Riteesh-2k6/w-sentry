@@ -46,7 +46,7 @@ def log_window(exp_id, attacker_device, root=ROOT):
         if not m:
             continue
         ev = json.loads(m.group(0))
-        if ev.get("event", "").startswith("reconnect_"):
+        if ev.get("event", "").startswith(("reconnect_", "idle_")):
             continue
         if ev.get("event", "").endswith("_begin"):
             begin = ev["ts"]
