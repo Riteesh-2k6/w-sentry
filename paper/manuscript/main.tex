@@ -35,7 +35,7 @@
 \maketitle
 
 \begin{abstract}
-\claim{PRELIMINARY} Intrusion detection for Internet of Things (IoT) networks is usually evaluated on benchmark datasets whose feature definitions, labels and splits differ, and prior work by this team found that detectors trained on one benchmark lose most of their accuracy on another \claim{FACT, V1}. We propose a software-defined IoT testbed that generates real protocol traffic (MQTT, CoAP, Modbus TCP) from virtual devices behind a virtual routing gateway, with ground truth derived from the experiment controller and the devices' own logs rather than from models \claim{FACT, testbed built}. From the captured packets a single versioned extractor builds bidirectional flow records and chronological per-device sequences, used both offline and on the gateway \claim{DESIGN}. We investigate a temporal convolutional network as the primary supervised detector, a denoising autoencoder as a complementary behavioural signal, and transformer-based self-supervised pretraining as an experimental branch, against Random Forest, gradient-boosted trees and logistic regression baselines, under capture-, device- and network-level splits \claim{HYP}. Detections feed a risk-aware policy engine that combines deterministic rules with accumulated model evidence before any nftables enforcement on an Arduino UNO Q gateway; the model never names an action and a single confident prediction never blocks \claim{FACT, policy engine built and tested without a model}. In a preliminary, pre-registered test on eight later captures from the same testbed, a 2~s time-bin network reached a binary macro-F1 of 0.975 on 64 attack bins; this covers one network and one attacker identity and is not evidence of generalization \claim{RESULT, preliminary, E-M3-TCN-8}. \pending{generalization, calibration and edge-cost results}.
+\claim{PRELIMINARY} Intrusion detection for Internet of Things (IoT) networks is usually evaluated on benchmark datasets whose feature definitions, labels and splits differ, and prior work by this team found that detectors trained on one benchmark lose most of their accuracy on another \claim{FACT, V1}. We propose a software-defined IoT testbed that generates real protocol traffic (MQTT, CoAP, Modbus TCP) from virtual devices behind a virtual routing gateway, with ground truth derived from the experiment controller and the devices' own logs rather than from models \claim{FACT, testbed built}. From the captured packets a single versioned extractor builds bidirectional flow records and chronological per-device sequences, used both offline and on the gateway \claim{DESIGN}. We investigate a temporal convolutional network as the primary supervised detector, a denoising autoencoder as a complementary behavioural signal, and transformer-based self-supervised pretraining as an experimental branch, against Random Forest, gradient-boosted trees and logistic regression baselines, under capture-, device- and network-level splits \claim{HYP}. Detections feed a risk-aware policy engine that combines deterministic rules with accumulated model evidence before any nftables enforcement on an Arduino UNO Q gateway; the model never names an action and a single confident prediction never blocks \claim{FACT, policy engine built and tested without a model}. In pre-registered tests on 66 new captures of the same testbed, a frozen 2~s time-bin network reached a binary macro-F1 of 0.94 to 0.97 with new recordings, a new attacker and a new network configuration, and of 0.86 to 0.88 when a device attacks while it works \claim{RESULT, E-M3-CMP-2, E-M3-CMP-4}. It is not shown to be better than a Random Forest on the same windows, and it misses most attack families that are absent from training \claim{RESULT, exploratory, E-M3-CMP-3}. \pending{calibration, cross-dataset and edge-cost results}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -235,21 +235,132 @@ Repeat, eight-class (registered) & $0.934 \pm 0.010$ & $0.003 \pm 0.001$ & 0.80,
 
 \paragraph{What the repeat does not show} The test holds 5455 benign bins but only 64 attack bins, between 3 and 16 per family, so one bin moves a per-family recall by 6 to 33 percentage points. The standard deviation covers training seeds only. All captures come from one network with one attacker identity. The result therefore supports the corrected stopping rule and separation of these families on later captures of the same testbed. It does not show generalization to another network, attacker or device.
 
-\paragraph{Attack intensity differs between seeds} The seed-17 UDP and ICMP floods contain 388 and 179 packets, against 492 to 510 and 220 in earlier captures. Sent and captured counts agree and the capture reported no kernel drops, so the difference arose at the sender. The sender adds a fixed pause to a send call of about 27~ms and has never reached its nominal rate; why it was slower still in these two captures is not known, and a controlled test attributes only about 3\% to processor load (E-QC-5). These floods are about 22\% and 19\% less intense than their earlier counterparts and are not treated as equal-intensity repeats.
+\paragraph{Attack intensity differs between seeds} The seed-17 UDP and ICMP floods contain 388 and 179 packets, against 492 to 510 and 220 in earlier captures. Sent and captured counts agree and the capture reported no kernel drops, so the difference arose at the sender. The sender adds a fixed pause to a send call of about 27~ms and has never reached its nominal rate; why it was slower still in these two captures is not known, and a controlled test attributes only about 3\% to processor load (E-QC-5). In 24 controlled repeats every packet sent was also captured, extracted and counted in a bin. The old sender produced 176 to 212 ICMP packets, which covers the seed-17 value. One UDP repeat fell to 374 packets, but through short stalls, whereas the seed-17 flood was slower throughout, so that slowdown was not reproduced. A new sender that works against deadlines reached the requested rate in all 12 of its runs (E-WS1-FR-1 to 8). These floods are about 22\% and 19\% less intense than their earlier counterparts and are not treated as equal-intensity repeats.
 
 \paragraph{MQTT topic abuse is over-predicted} The eight-class model finds all 11 topic-abuse bins in every seed, but its precision is only 0.33, 0.50 and 0.55. All false positives are benign bins of the attacker device. Of the 22 distinct bins, 19 lie at the end of a benign phase, 15 of them without any traffic, and 3 directly follow the attack (E-M3-ERR-1). The features contain neither topic names nor broker refusals. The attacker runs its benign and attack phases in sequence, so the model can use the fall in traffic between them. The recall for this class is therefore not evidence that topic abuse itself is recognised. The errors are not forced by the inputs, however: in an exploratory comparison on the same windows, Random Forest and LightGBM produced between zero and two such false positives (E-M3-CMP-1). The network makes the same errors on its own training bins, where the class-weighted loss counts one topic-abuse bin about 490 times as much as a benign one. Undoing the weights at the output removes every such false positive on the training and validation parts, but also loses six of the eleven true validation bins in each seed (E-M3-ERR-2). The weights thus choose which error is made, and the network does not separate the two groups. The model was not changed in response.
 
+\subsection{Matched comparison with classical models (exploratory)}\label{sec:results:cmp}
+\claim{RESULT, exploratory, registry row E-M3-CMP-1} Earlier tables of this project used different test samples per model type and cannot be ranked against each other. Here every model gives one decision for the same unit, a device in a 2~s interval. The captures are those of seed~17, which had already been scored once, so nothing in Table~\ref{tab:cmp} is a confirmatory test.
+
+\begin{table}[t]
+\caption{Seed-17 comparison on the 2620 units (54 attack) for which all seven registered models give an output. F1 is macro-F1, FPR the false-positive rate; means over three training seeds. Logistic regression was added later on the same units. RF: Random Forest; LGBM: LightGBM; LR: logistic regression.}
+\label{tab:cmp}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\hline
+Model & F1, binary & F1, 8-class & Benign FPR \\
+\hline
+TCN, 2~s bins & 0.970 & 0.950 & 0.0023 \\
+TCN, 1~s bins & 0.964 & 0.889 & 0.0018 \\
+TCN, eight flows & 0.937 & 0.696 & 0.0039 \\
+RF, 2~s bins & 0.990 & 0.907 & 0.0001 \\
+LGBM, 2~s bins & 0.957 & 0.878 & 0.0016 \\
+RF, per flow & 0.981 & 0.844 & 0.0004 \\
+LGBM, per flow & 0.976 & 0.844 & 0.0008 \\
+LR, 2~s bins & 0.950 & 0.886 & 0.0031 \\
+LR, per flow & 0.860 & 0.652 & 0.0070 \\
+\hline
+\end{tabular}
+\end{table}
+
+Given the TCN's own windows, Random Forest is ahead in the binary task in all three seeds, by 0.020. The capture-level bootstrap interval, $-0.004$ to $0.040$, includes zero, so we do not rank them. The TCN is ahead in the eight-class task and its file is about 60 times smaller (30~kB against 1.9~MB). Flow-based models give no output for about half of all units, because no flow ends in the interval. These data do not show that the deep model is better than a classical one with the same temporal input.
+
+\subsection{Independent captures: new recordings, attacker and network}\label{sec:results:ind}
+\claim{RESULT, pre-registered, registry row E-M3-CMP-2} The frozen models were scored once on 48 captures that did not exist when the protocol was committed (2026-12-22, 12:38:45~UTC). Each of three conditions has two sets of eight captures: (A)~new recordings of the known testbed; (B)~an attacker with a new name and address; (C)~a network with other address ranges and added link delay, changed together, so an effect in C has no single cause. A hypothesis counts as supported only if both sets meet its bound. No model was retrained or tuned. Checks that reject a damaged or overlong capture were added after registration and before scoring.
+
+\begin{table}[t]
+\caption{Frozen 2~s TCN on six independent capture sets, all units. Means over three training seeds. Bounds were registered before recording: 0.90, 0.80 and 0.005 for A and B; 0.80, 0.70 and 0.015 for C. All were met.}
+\label{tab:ind}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\hline
+Set & Attack units & F1, binary & F1, 8-class & Benign FPR \\
+\hline
+A, first & 64 & 0.942 & 0.908 & 0.0019 \\
+A, second & 64 & 0.968 & 0.915 & 0.0012 \\
+B, first & 64 & 0.974 & 0.932 & 0.0012 \\
+B, second & 65 & 0.974 & 0.916 & 0.0011 \\
+C, first & 67 & 0.958 & 0.879 & 0.0014 \\
+C, second & 66 & 0.962 & 0.888 & 0.0014 \\
+\hline
+\end{tabular}
+\end{table}
+
+All three hypotheses are supported (Table~\ref{tab:ind}). In each of the 42 attack captures, every training seed detects at least one attack unit. The standard deviation of the binary score is 0.012 over the six sets and has a median of 0.011 over training seeds; the two are not pooled. Two sets per condition allow no confidence interval and no estimate of the effect of a condition.
+
+\paragraph{Comparison} By the registered rule (mean difference above 0.02 with the same sign in all six sets), only the eight-flow TCN is worse than the 2~s TCN in the binary task. Random Forest on the same windows is ahead in all six sets, but by 0.017 on average, below the margin. In the eight-class task both flow-based classical models, LightGBM on windows and the eight-flow TCN are worse. Models that use single flows lose most in the new network: the binary score of Random Forest falls from between 0.92 and 0.93 in A and B to 0.73 and 0.71. Binary logistic regression on windows, added later without a verdict, falls to 0.64. Apart from that linear model, the fixed time windows appear to matter more in the binary task than the choice between a deep and a classical model.
+
+\paragraph{Remaining errors} All 139 binary false alarms, summed over seeds and sets, are benign units of the attacking device; the other devices have none in 30344 units. Thirty-nine per cent of them start within 16~s after the attack. Topic abuse is over-predicted again (F1 between 0.45 and 0.65), and in the new network so is authentication abuse (0.63 and 0.70). In these captures the attacking device never works and attacks at the same time, so a model can still profit from the change between its phases; Section~\ref{sec:results:same} removes that cue. The attack families and the benign devices are those of the training data; Section~\ref{sec:results:heldout} shows what happens when they are not.
+
+\subsection{Devices that attack while they work}\label{sec:results:same}
+\claim{RESULT, pre-registered, registry row E-M3-CMP-4} In 18 further captures an existing device attacks from its own address while its normal workload continues, so neither identity nor a quiet phase separates the classes. Two sets of nine captures hold seven device and family pairs that are absent from training and two that are present. The score uses only the units of the attacking device.
+
+\begin{table}[t]
+\caption{Frozen 2~s TCN on devices that attack while they work, seven new pairs per set. Means over three training seeds, bounds registered before recording.}
+\label{tab:same}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\hline
+Metric on the attacking device & Bound & First set & Second set \\
+\hline
+Binary macro-F1 (primary) & $\geq 0.85$ & 0.880 & 0.856 \\
+Benign FPR (primary) & $\leq 0.02$ & 0.0061 & 0.0087 \\
+8-class macro-F1 & $\geq 0.60$ & 0.840 & 0.789 \\
+Benign FPR, sensor only & $\leq 0.05$ & 0.0081 & 0.0116 \\
+\hline
+\end{tabular}
+\end{table}
+
+All bounds are met (Table~\ref{tab:same}), the first one narrowly: one of the three training seeds lies below 0.85 in both sets. The network finds 68\% and 63\% of the attack units. Every false alarm starts within 16~s after an attack, while the attack is still inside the window, and the other devices have none.
+
+\paragraph{A predicted failure} The protocol stated in advance that topic abuse would be missed here, because the network appeared to react to the attacker falling silent. The binary network finds none of the 12 and 11 units, in any seed, against 87\% in the captures of Section~\ref{sec:results:ind}, where the attacker does fall silent; of the eight-class networks, one seed finds two of the 12. The earlier recall therefore reflects the order of phases in the captures and not the attack. Single-flow Random Forest and LightGBM find between 75\% and all of these units, so the traffic does contain a signal.
+
+\paragraph{No model wins everywhere} On these devices Random Forest per flow (0.933 and 0.924) and the 1~s TCN (0.929 and 0.927) score higher than the 2~s TCN, and Random Forest on windows, which led before, scores lower (0.831 and 0.811). In the new network the order of the two forests is reversed. These comparisons were registered as descriptive.
+
+\paragraph{Deviation from the protocol} In two captures of the first set the attack starts 20~s later than registered, because the seeded sensor was idle in the planned window and the protocol demands overlap. The change was committed before any of these captures was scored, but after the result of Section~\ref{sec:results:ind} was known. Without the two captures the first set scores 0.864.
+
+\subsection{Unseen families and devices (exploratory)}\label{sec:results:heldout}
+\claim{RESULT, exploratory, registry row E-M3-CMP-3} All nine models were retrained with one attack family or one device removed from training and validation. No capture is shared between training, validation and test.
+
+\begin{table}[t]
+\caption{Share of 2~s units of an attack family that are detected when the family is absent from training and validation. Binary task, mean over three training seeds. The last column takes the best of nine models separately for each row; no single model reaches it.}
+\label{tab:heldout}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\hline
+Held-out family & Units & TCN 2~s & RF 2~s & Best \\
+\hline
+SYN flood & 42 & 0.80 & 0.79 & 1.00 \\
+Port scan & 10 & 0.43 & 0.90 & 1.00 \\
+Host scan & 64 & 0.06 & 0.16 & 0.47 \\
+UDP flood & 44 & 0.00 & 0.39 & 0.39 \\
+ICMP flood & 12 & 0.00 & 0.08 & 0.08 \\
+MQTT auth.\ abuse & 44 & 0.00 & 0.00 & 0.00 \\
+MQTT topic abuse & 44 & 0.00 & 0.00 & 0.00 \\
+\hline
+\end{tabular}
+\end{table}
+
+The result is negative. No model detects either MQTT abuse, and the 2~s TCN misses five of seven families almost completely (Table~\ref{tab:heldout}). With the smart plug removed from training, the TCN finds its attacks but also flags 88\% of its benign units; Random Forest on the same windows flags 5.5\%. With the PLC poller removed, the TCN flags 0.1\%. The good results on later captures therefore describe recognition of known families on known devices, not detection of new attacks. The attacker device cannot be judged this way, because five families were only ever launched by it.
+
+\subsection{Policy engine on recorded traffic (dry run)}\label{sec:results:policy}
+\claim{RESULT, exploratory, dry run, registry rows E-M4-1 to E-M4-4} The TCN's output was replayed through the policy engine with a simulated clock; no rule was applied to a firewall and no real-time claim is made. On the seven seed-17 attacks the engine raised an alert for all seven in every seed, 4.6 to 11.9~s after the start. It rate-limited three or four of them after about 17~s and isolated none, because it requires two windows without shared data before it restricts a device; attacks of 10~s or less end before that. No restriction was started by a benign interval in 32 captures. The attacking device's own benign traffic stayed limited for 152 to 206~s in total after its attacks. A device that is absent from training is never restricted, and its attacks raise no model alert. With that rule removed, the binary TCN would have restricted the unseen plug for 83 to 84\% of its benign time.
+
 \subsection{Planned results}
-\pending{Table I binary classification; Table II multi-class; Table III unseen-family; Table IV cross-device/network/dataset; Table V calibration; Table VI ablations. Every row: config id, split id, seeds, metrics with spread, baseline, interpretation, limitation.}
+\pending{Cross-dataset results; Table V calibration; Table VI ablations. Every row: config id, split id, seeds, metrics with spread, baseline, interpretation, limitation.}
 
 \section{Edge Deployment}
 \claim{FACT, laptop only, registry row B001} The board was not available in the week of writing, so no edge number exists yet. As a sanity check that is explicitly not an edge result, the reference extractor and the policy engine were timed on the development laptop (Intel Core i5-13450HX, Windows 11, Python 3.14): the extractor processed the E003 capture (4494 packets, 2019 flows) in 0.131~s (median of 20 runs, 34.4 thousand packets per second), and the policy engine handled 10,000 synthetic DetectionEvents with a median of 19.5~$\mu$s and a 95th percentile of 29.4~$\mu$s per event while writing its JSONL log, with a peak process RSS of 50.9~MB. These figures bound nothing about the Cortex-A53. \pending{gateway runtime, resource use, detection and enforcement latency, packet loss and power, measured on the UNO Q with the verification script and benchmark suite}.
 
 \section{Limitations and Threats to Validity}
-\claim{DESIGN} Simulated versus physical device behaviour (all devices share one kernel TCP/IP stack and one host clock, so timing and stack fingerprints differ from real devices); dataset imbalance; synthetic and bounded attack scenarios; limited device diversity (four device types, one attacker identity, one network); a preliminary evaluation that rests on 64 attack bins and reports training-seed variation only; attack intensity set by the sender's cost per packet and not by the configured rate (E-QC-5); attack and benign phases of the attacker that never overlap, which gives models a cue unrelated to the attack (E-M3-ERR-1); label noise at window edges (the 2.4~s start gap); cross-dataset differences; extractor limitations (IPv4 only in v0.1, FIN artefact); hardware constraints; distribution shift; external validity. The laptop figures of the previous section are not evidence of edge feasibility.
+\claim{DESIGN} Simulated versus physical device behaviour (all devices share one kernel TCP/IP stack and one host clock, so timing and stack fingerprints differ from real devices); dataset imbalance; synthetic and bounded attack scenarios; limited device diversity (four device types, two attacker identities, two network configurations of one testbed); an evaluation with 64 to 67 attack units per capture set and two sets per condition; attack intensity set by the sender's cost per packet and not by the configured rate (E-QC-5); attack and benign phases of the dedicated attacker that never overlap, which explains the recall of topic abuse there (E-M3-ERR-1, E-M3-CMP-4); no detection of most attack families that are absent from training, and a benign device absent from training that is flagged almost throughout (E-M3-CMP-3); label noise at window edges (the 2.4~s start gap); cross-dataset differences; extractor limitations (IPv4 only in v0.1, FIN artefact); hardware constraints; distribution shift; external validity. The laptop figures of the previous section are not evidence of edge feasibility.
 
 \section{Conclusion and Future Work}
-\pending{after results}. Future work: physical IoT validation, wireless attack detection with dedicated radio sensing, continual and federated learning, hardware acceleration, adaptive device profiling.
+\claim{RESULT, E-M3-CMP-1 to 4} On one software-defined testbed, a small temporal network recognises attack families it was trained on in new recordings, from a new attacker, in a changed network and from devices that keep working. It does not detect most families it has not seen, it can condemn a benign device it has not seen, and it is not shown to be better than a Random Forest with the same temporal input; its advantage is size (30~kB). A policy engine should therefore not restrict a device on the evidence of the model alone when that device was absent from training. \pending{edge-cost results}. Future work: physical IoT validation, wireless attack detection with dedicated radio sensing, continual and federated learning, hardware acceleration, adaptive device profiling.
 
 \begin{thebibliography}{00}
 % Keys match paper/references/verified.bib and docs/literature-review/literature-matrix.md

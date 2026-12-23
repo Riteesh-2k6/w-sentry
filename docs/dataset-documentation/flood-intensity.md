@@ -36,11 +36,27 @@ The loop calls Scapy `send()` and then sleeps `1/rate`. One `send()` costs about
   25.2 to 26.0 with 8, about 3 % slower on average against the 22 % seen. The SYN flood also overlapped training and was not slowed.
 - Not tested: disk activity, memory pressure in the WSL virtual machine, thermal or power limits.
 
+## Controlled repeats (E-WS1-FR-1 to 8, 24 runs)
+Old and new sender, interleaved, three repeats each, at the same requested rate and at the same achieved rate. Sent = captured at the gateway = in extracted
+flows = in 2 s bins in all 24 runs, with 0 kernel drops. No stage after the sender loses packets.
+
+| Flood | Sender | Requested /s | Achieved /s | Variation of the packet gap (CV) |
+|---|---|---|---|---|
+| UDP | old | 100 | 18.7 to 24.9 (6 runs) | 0.19 to 0.20, one run 0.86 |
+| UDP | new | 100 / 25 | 99.95 / 25.0 | 0.10 to 0.12 / 0.07 to 0.08 |
+| ICMP | old | 50 | 17.6 to 21.1 (6 runs) | 0.16 to 0.28 |
+| ICMP | new | 50 / 22 | 50.0 / 22.0 | 0.10 to 0.14 / 0.08 to 0.11 |
+
+- **ICMP, seed 17:** 179 packets lie inside the old sender's normal range (176 to 212), and the 176-packet repeat has the same median gap (52 against 53 ms) and no stall.
+- **UDP, seed 17:** still open. One repeat fell to 374 packets, but with nine stalls over 150 ms (2.8 s in total) and a nearly normal median gap of 43.5 ms.
+  Seed 17 has no gap over 150 ms and a median of 51.3 ms from start to end. Same rate, different cause.
+- The new sender spaces packets more evenly than the training captures. Inter-arrival features can see this; it is a limitation of every capture made with it.
+
 ## Consequences
 - The seed-17 UDP and ICMP floods are **about 22 % and 19 % less intense** than the captures of the same family in training or
   validation. They are not repeats at equal intensity. The E-M3-TCN-8 recall on them (11 of 11 and 6 of 6 bins in each multi-class seed) is recall at the lower intensity.
 - The time covered, and so the number of attack bins, is unchanged.
-- The sender is being changed to absolute deadlines, with a check that the achieved rate is within 5 % of the requested one. New
+- The sender now works against absolute deadlines, with a check that the achieved rate is within 5 % of the requested one. New
   scenarios request the rates that earlier seeds achieved, not the nominal ones.
 - Existing captures are not edited or replaced.
 

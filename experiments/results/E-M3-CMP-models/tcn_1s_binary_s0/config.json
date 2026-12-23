@@ -1,0 +1,40 @@
+{
+  "exp_id": "E-M3-CMP-models",
+  "status": "m3",
+  "note": "Frozen models of the matched comparison (E-M3-CMP-1, -2). Protocol: experiments/configs/m3_independent_protocol.md",
+  "seed": 0,
+  "data": {
+    "representation": "timebins",
+    "bin_s": 1,
+    "window_n": 8,
+    "window_stride": 1,
+    "label_mode": "last",
+    "split": "experiments/splits/identity_phase3b_h1a.json",
+    "parts": [
+      "train",
+      "val"
+    ]
+  },
+  "model": {
+    "family": "tcn",
+    "channels": [
+      16,
+      16,
+      16
+    ],
+    "kernel_size": 3,
+    "dropout": 0.1,
+    "device_dim": 0,
+    "class_weight": true,
+    "task": "binary"
+  },
+  "params": null,
+  "train": {
+    "epochs": 100,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 25,
+    "early_stopping": "val_macro_f1"
+  }
+}

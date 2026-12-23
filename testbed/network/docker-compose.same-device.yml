@@ -1,0 +1,29 @@
+# Override for condition D (m3_same_device_protocol.md): existing devices also run attack.py under their own
+# address while their normal workload goes on. Loaded only by the *_d scenarios; no image is rebuilt (attack.py
+# is mounted). With ATTACK_FAMILY empty a device behaves as in the base file.
+services:
+  temp-sensor-01:
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["sh", "-c", "ip route replace default via ${LAN_PREFIX:-10.10.1}.${GW_HOST_ID:-254} && if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u temp_sensor.py"]
+    volumes:
+      - ../attackers/attack.py:/app/attack.py:ro
+    environment:
+      ATTACK_FAMILY: ${SENSOR_ATTACK_FAMILY:-}
+      TARGET_IP: ${SENSOR_ATTACK_TARGET_IP:-10.10.2.10}
+      TARGET_PORT: ${SENSOR_ATTACK_TARGET_PORT:-1883}
+      START_OFFSET_S: ${SENSOR_ATTACK_START_OFFSET_S:-60}
+      ATTACK_DURATION_S: ${SENSOR_ATTACK_DURATION_S:-20}
+      RATE_PPS: ${SENSOR_ATTACK_RATE_PPS:-10}
+      MAX_PPS: "200"
+      ATTACK_SPORTS: ${SENSOR_ATTACK_SPORTS:-}
+      SWEEP_CIDRS: ${SENSOR_ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
+      SWEEP_ROUNDS: ${SENSOR_ATTACK_SWEEP_ROUNDS:-2}
+      OWN_IP: ${LAN_PREFIX:-10.10.1}.11
+  smart-plug-01:
+    environment:
+      SCAN_PORT_LO: ${PLUG_ATTACK_SCAN_PORT_LO:-1700}
+      SCAN_PORT_HI: ${PLUG_ATTACK_SCAN_PORT_HI:-1899}
+      ATTACK_CLIENT_ID: ${PLUG_ATTACK_CLIENT_ID:-}
+  plc-poller-01:
+    environment:
+      TARGET_PORT: ${POLLER_ATTACK_TARGET_PORT:-1883}

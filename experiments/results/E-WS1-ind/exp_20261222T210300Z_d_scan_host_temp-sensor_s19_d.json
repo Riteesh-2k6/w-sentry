@@ -1,0 +1,165 @@
+{
+ "exp_id": "exp_20261222T210300Z_d_scan_host_temp-sensor_s19_d",
+ "pass": true,
+ "checks": {
+  "every_device_logged_activity": true,
+  "zero_device_failures": true,
+  "mqtt_clients_connected_and_published": true,
+  "zero_broker_denials": true,
+  "one_event_per_log_line": true,
+  "sha256_matches": true,
+  "no_truncation": true,
+  "first_last_match_manifest": true,
+  "packets_match_extraction": true,
+  "tcpdump_stats_consistent": true,
+  "tcpdump_exit_0": true,
+  "manifest_keys_present": true,
+  "first_packet_ts_set": true,
+  "extraction_matches_flows_csv": true,
+  "attacker_log_matches_attack_traffic": true,
+  "host_benign_flow_starts_in_window": true,
+  "window_is_attack_events": true,
+  "capture_span_within_requested_plus_60s": true
+ },
+ "info": {
+  "device_events": {
+   "coap-client-01": {
+    "start": 2,
+    "value_update": 85,
+    "get_ok": 115,
+    "notify": 84
+   },
+   "coap-sensor-01": {
+    "start": 1,
+    "value_update": 91,
+    "get": 206
+   },
+   "plc-01": {
+    "start": 1,
+    "register_write": 28
+   },
+   "plc-poller-01": {
+    "start": 2,
+    "poll": 282,
+    "write": 28
+   },
+   "smart-plug-01": {
+    "start": 1,
+    "state_report": 188,
+    "connected": 157,
+    "reconnect_begin": 157,
+    "disconnected": 157,
+    "reconnect_end": 156,
+    "discovery_start": 1,
+    "cmd_sent": 28,
+    "discovery_stop": 1,
+    "cmd_applied": 11
+   },
+   "temp-sensor-01": {
+    "start": 2,
+    "connected": 27,
+    "publish": 67,
+    "idle_begin": 3,
+    "idle_end": 3,
+    "reconnect_begin": 27,
+    "disconnected": 27,
+    "reconnect_end": 26,
+    "sweep_begin": 1,
+    "sweep_truncated": 1,
+    "sweep_end": 1,
+    "stop": 1
+   }
+  },
+  "broker": {
+   "connect": {
+    "smart-plug-01": 157,
+    "temp-sensor-01": 27
+   },
+   "publish": {
+    "smart-plug-01": 227,
+    "temp-sensor-01": 67
+   },
+   "denied": {},
+   "not_authorised": 0,
+   "listeners": [
+    "1883",
+    "1884"
+   ]
+  },
+  "device_failures": {
+   "coap-client-01": {},
+   "coap-sensor-01": {},
+   "plc-01": {},
+   "plc-poller-01": {},
+   "smart-plug-01": {},
+   "temp-sensor-01": {}
+  },
+  "log_defects": {},
+  "capture": {
+   "sha256": "9ac071d38ffb4aa2a18b880e50cebc14fa53e584c3b37163ee73e153de37e830",
+   "packets": 6304,
+   "first_ts": 1797973384.089215,
+   "last_ts": 1797973564.986511,
+   "trailing_bytes": 0,
+   "tcpdump_captured": 6304,
+   "tcpdump_dropped_by_kernel": 0,
+   "gateway_exit_code": 0
+  },
+  "labels": {
+   "attack": 254,
+   "benign": 573
+  },
+  "flows": 827
+ },
+ "attack": {
+  "family": "scan_host",
+  "window_source": "attacker_log",
+  "window_s": 30.06,
+  "window_start_after_first_packet_s": 62.34,
+  "attacker_port_range": [
+   1024,
+   32767
+  ],
+  "attacker_log_end": {
+   "event": "sweep_end",
+   "arp_probes": 455,
+   "icmp_probes": 1
+  },
+  "attack_flows_by_proto": {
+   "2054": 253,
+   "1": 1
+  },
+  "attack_packets_sent_by_attacker_by_proto": {
+   "1": 1,
+   "2054": 457
+  },
+  "attacker_identity_flows": {
+   "attack": 254,
+   "benign": 28
+  },
+  "attacker_broker_pair_flows": {
+   "attack": 1,
+   "benign": 27
+  },
+  "attacker_flows_to_port_1884": {
+   "attack": 0,
+   "benign": 0
+  },
+  "benign_sessions_by_kind": {},
+  "broker_refusals_vs_window": {
+   "inside": 0,
+   "outside": 0
+  },
+  "attacker_macs_on_wire": [
+   "9a:d5:ab:71:ea:68"
+  ],
+  "host_workload": {
+   "benign_flows_starting_in_window": 2,
+   "benign_pps_before": 2.78,
+   "benign_pps_during": 1.36,
+   "attack_labelled_arp_icmp_flows_not_from_host": 1,
+   "their_packets": 3,
+   "window_is_attack_events": true
+  }
+ }
+}

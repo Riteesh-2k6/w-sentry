@@ -1,0 +1,889 @@
+{
+ "class": "mqtt_topic_abuse",
+ "units": 11,
+ "definition": "Where a wrongly called unit lies in its device's sequence. `active`: units with traffic, `attack`: attack units of this device in this capture.\n    after_attack: an attack unit is among the 7 before it. end_of_phase: traffic just stopped, i.e. the unit is the last with traffic before a pause\n    or lies in the first 7 units of one. other: the rest.",
+ "views": {
+  "all": {
+   "tcn_2s": {
+    "s0": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 22,
+     "precision": 0.3333333333333333,
+     "by_place": {
+      "end_of_phase": 19,
+      "after_attack": 3,
+      "other": 0
+     },
+     "by_device": {
+      "attacker-01": 22
+     },
+     "true_class_of_false_positives": {
+      "benign": 22
+     }
+    },
+    "s1": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 11,
+     "precision": 0.5,
+     "by_place": {
+      "end_of_phase": 8,
+      "after_attack": 3,
+      "other": 0
+     },
+     "by_device": {
+      "attacker-01": 11
+     },
+     "true_class_of_false_positives": {
+      "benign": 11
+     }
+    },
+    "s2": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 9,
+     "precision": 0.55,
+     "by_place": {
+      "end_of_phase": 6,
+      "after_attack": 3,
+      "other": 0
+     },
+     "by_device": {
+      "attacker-01": 9
+     },
+     "true_class_of_false_positives": {
+      "benign": 9
+     }
+    }
+   },
+   "tcn_1s": {
+    "s0": {
+     "true_positives": 8,
+     "of": 11,
+     "false_positives": 12,
+     "precision": 0.4,
+     "by_place": {
+      "end_of_phase": 11,
+      "after_attack": 0,
+      "other": 1
+     },
+     "by_device": {
+      "attacker-01": 11,
+      "smart-plug-01": 1
+     },
+     "true_class_of_false_positives": {
+      "benign": 12
+     }
+    },
+    "s1": {
+     "true_positives": 8,
+     "of": 11,
+     "false_positives": 24,
+     "precision": 0.25,
+     "by_place": {
+      "end_of_phase": 6,
+      "after_attack": 0,
+      "other": 18
+     },
+     "by_device": {
+      "smart-plug-01": 15,
+      "attacker-01": 9
+     },
+     "true_class_of_false_positives": {
+      "benign": 24
+     }
+    },
+    "s2": {
+     "true_positives": 8,
+     "of": 11,
+     "false_positives": 10,
+     "precision": 0.4444444444444444,
+     "by_place": {
+      "end_of_phase": 3,
+      "after_attack": 1,
+      "other": 6
+     },
+     "by_device": {
+      "attacker-01": 5,
+      "smart-plug-01": 5
+     },
+     "true_class_of_false_positives": {
+      "benign": 10
+     }
+    }
+   },
+   "tcn_flow8": {
+    "s0": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 1,
+     "precision": 0.9090909090909091,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 1
+     },
+     "by_device": {
+      "smart-plug-01": 1
+     },
+     "true_class_of_false_positives": {
+      "benign": 1
+     }
+    },
+    "s1": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 1,
+     "precision": 0.9090909090909091,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 1
+     },
+     "by_device": {
+      "coap-client-01": 1
+     },
+     "true_class_of_false_positives": {
+      "benign": 1
+     }
+    },
+    "s2": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    }
+   },
+   "rf_flow": {
+    "s0": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s1": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s2": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    }
+   },
+   "lgbm_flow": {
+    "s0": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s1": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s2": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    }
+   },
+   "rf_bin2s": {
+    "s0": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 2,
+     "precision": 0.8333333333333334,
+     "by_place": {
+      "end_of_phase": 2,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {
+      "attacker-01": 2
+     },
+     "true_class_of_false_positives": {
+      "benign": 2
+     }
+    },
+    "s1": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 2,
+     "precision": 0.8333333333333334,
+     "by_place": {
+      "end_of_phase": 2,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {
+      "attacker-01": 2
+     },
+     "true_class_of_false_positives": {
+      "benign": 2
+     }
+    },
+    "s2": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    }
+   },
+   "lgbm_bin2s": {
+    "s0": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s1": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s2": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    }
+   },
+   "logreg_flow": {
+    "s0": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 8,
+     "precision": 0.5789473684210527,
+     "by_place": {
+      "end_of_phase": 1,
+      "after_attack": 0,
+      "other": 7
+     },
+     "by_device": {
+      "temp-sensor-01": 8
+     },
+     "true_class_of_false_positives": {
+      "benign": 8
+     }
+    },
+    "s1": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 8,
+     "precision": 0.5789473684210527,
+     "by_place": {
+      "end_of_phase": 1,
+      "after_attack": 0,
+      "other": 7
+     },
+     "by_device": {
+      "temp-sensor-01": 8
+     },
+     "true_class_of_false_positives": {
+      "benign": 8
+     }
+    },
+    "s2": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 8,
+     "precision": 0.5789473684210527,
+     "by_place": {
+      "end_of_phase": 1,
+      "after_attack": 0,
+      "other": 7
+     },
+     "by_device": {
+      "temp-sensor-01": 8
+     },
+     "true_class_of_false_positives": {
+      "benign": 8
+     }
+    }
+   },
+   "logreg_bin2s": {
+    "s0": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 12,
+     "precision": 0.45454545454545453,
+     "by_place": {
+      "end_of_phase": 2,
+      "after_attack": 0,
+      "other": 10
+     },
+     "by_device": {
+      "temp-sensor-01": 7,
+      "attacker-01": 5
+     },
+     "true_class_of_false_positives": {
+      "benign": 12
+     }
+    },
+    "s1": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 12,
+     "precision": 0.45454545454545453,
+     "by_place": {
+      "end_of_phase": 2,
+      "after_attack": 0,
+      "other": 10
+     },
+     "by_device": {
+      "temp-sensor-01": 7,
+      "attacker-01": 5
+     },
+     "true_class_of_false_positives": {
+      "benign": 12
+     }
+    },
+    "s2": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 12,
+     "precision": 0.45454545454545453,
+     "by_place": {
+      "end_of_phase": 2,
+      "after_attack": 0,
+      "other": 10
+     },
+     "by_device": {
+      "temp-sensor-01": 7,
+      "attacker-01": 5
+     },
+     "true_class_of_false_positives": {
+      "benign": 12
+     }
+    }
+   }
+  },
+  "common": {
+   "tcn_2s": {
+    "s0": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 7,
+     "precision": 0.6111111111111112,
+     "by_place": {
+      "end_of_phase": 4,
+      "after_attack": 3,
+      "other": 0
+     },
+     "by_device": {
+      "attacker-01": 7
+     },
+     "true_class_of_false_positives": {
+      "benign": 7
+     }
+    },
+    "s1": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 7,
+     "precision": 0.6111111111111112,
+     "by_place": {
+      "end_of_phase": 4,
+      "after_attack": 3,
+      "other": 0
+     },
+     "by_device": {
+      "attacker-01": 7
+     },
+     "true_class_of_false_positives": {
+      "benign": 7
+     }
+    },
+    "s2": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 6,
+     "precision": 0.6470588235294118,
+     "by_place": {
+      "end_of_phase": 3,
+      "after_attack": 3,
+      "other": 0
+     },
+     "by_device": {
+      "attacker-01": 6
+     },
+     "true_class_of_false_positives": {
+      "benign": 6
+     }
+    }
+   },
+   "tcn_1s": {
+    "s0": {
+     "true_positives": 8,
+     "of": 11,
+     "false_positives": 3,
+     "precision": 0.7272727272727273,
+     "by_place": {
+      "end_of_phase": 2,
+      "after_attack": 0,
+      "other": 1
+     },
+     "by_device": {
+      "attacker-01": 2,
+      "smart-plug-01": 1
+     },
+     "true_class_of_false_positives": {
+      "benign": 3
+     }
+    },
+    "s1": {
+     "true_positives": 8,
+     "of": 11,
+     "false_positives": 20,
+     "precision": 0.2857142857142857,
+     "by_place": {
+      "end_of_phase": 2,
+      "after_attack": 0,
+      "other": 18
+     },
+     "by_device": {
+      "smart-plug-01": 15,
+      "attacker-01": 5
+     },
+     "true_class_of_false_positives": {
+      "benign": 20
+     }
+    },
+    "s2": {
+     "true_positives": 8,
+     "of": 11,
+     "false_positives": 9,
+     "precision": 0.47058823529411764,
+     "by_place": {
+      "end_of_phase": 2,
+      "after_attack": 1,
+      "other": 6
+     },
+     "by_device": {
+      "smart-plug-01": 5,
+      "attacker-01": 4
+     },
+     "true_class_of_false_positives": {
+      "benign": 9
+     }
+    }
+   },
+   "tcn_flow8": {
+    "s0": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 1,
+     "precision": 0.9090909090909091,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 1
+     },
+     "by_device": {
+      "smart-plug-01": 1
+     },
+     "true_class_of_false_positives": {
+      "benign": 1
+     }
+    },
+    "s1": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 1,
+     "precision": 0.9090909090909091,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 1
+     },
+     "by_device": {
+      "coap-client-01": 1
+     },
+     "true_class_of_false_positives": {
+      "benign": 1
+     }
+    },
+    "s2": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    }
+   },
+   "rf_flow": {
+    "s0": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s1": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s2": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    }
+   },
+   "lgbm_flow": {
+    "s0": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s1": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s2": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    }
+   },
+   "rf_bin2s": {
+    "s0": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 2,
+     "precision": 0.8333333333333334,
+     "by_place": {
+      "end_of_phase": 2,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {
+      "attacker-01": 2
+     },
+     "true_class_of_false_positives": {
+      "benign": 2
+     }
+    },
+    "s1": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 2,
+     "precision": 0.8333333333333334,
+     "by_place": {
+      "end_of_phase": 2,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {
+      "attacker-01": 2
+     },
+     "true_class_of_false_positives": {
+      "benign": 2
+     }
+    },
+    "s2": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    }
+   },
+   "lgbm_bin2s": {
+    "s0": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s1": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    },
+    "s2": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 0,
+     "precision": 1.0,
+     "by_place": {
+      "end_of_phase": 0,
+      "after_attack": 0,
+      "other": 0
+     },
+     "by_device": {},
+     "true_class_of_false_positives": {}
+    }
+   },
+   "logreg_flow": {
+    "s0": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 8,
+     "precision": 0.5789473684210527,
+     "by_place": {
+      "end_of_phase": 1,
+      "after_attack": 0,
+      "other": 7
+     },
+     "by_device": {
+      "temp-sensor-01": 8
+     },
+     "true_class_of_false_positives": {
+      "benign": 8
+     }
+    },
+    "s1": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 8,
+     "precision": 0.5789473684210527,
+     "by_place": {
+      "end_of_phase": 1,
+      "after_attack": 0,
+      "other": 7
+     },
+     "by_device": {
+      "temp-sensor-01": 8
+     },
+     "true_class_of_false_positives": {
+      "benign": 8
+     }
+    },
+    "s2": {
+     "true_positives": 11,
+     "of": 11,
+     "false_positives": 8,
+     "precision": 0.5789473684210527,
+     "by_place": {
+      "end_of_phase": 1,
+      "after_attack": 0,
+      "other": 7
+     },
+     "by_device": {
+      "temp-sensor-01": 8
+     },
+     "true_class_of_false_positives": {
+      "benign": 8
+     }
+    }
+   },
+   "logreg_bin2s": {
+    "s0": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 9,
+     "precision": 0.5263157894736842,
+     "by_place": {
+      "end_of_phase": 1,
+      "after_attack": 0,
+      "other": 8
+     },
+     "by_device": {
+      "temp-sensor-01": 5,
+      "attacker-01": 4
+     },
+     "true_class_of_false_positives": {
+      "benign": 9
+     }
+    },
+    "s1": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 9,
+     "precision": 0.5263157894736842,
+     "by_place": {
+      "end_of_phase": 1,
+      "after_attack": 0,
+      "other": 8
+     },
+     "by_device": {
+      "temp-sensor-01": 5,
+      "attacker-01": 4
+     },
+     "true_class_of_false_positives": {
+      "benign": 9
+     }
+    },
+    "s2": {
+     "true_positives": 10,
+     "of": 11,
+     "false_positives": 9,
+     "precision": 0.5263157894736842,
+     "by_place": {
+      "end_of_phase": 1,
+      "after_attack": 0,
+      "other": 8
+     },
+     "by_device": {
+      "temp-sensor-01": 5,
+      "attacker-01": 4
+     },
+     "true_class_of_false_positives": {
+      "benign": 9
+     }
+    }
+   }
+  }
+ }
+}
