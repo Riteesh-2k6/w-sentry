@@ -1,4 +1,4 @@
-"""The attack script only touches the lab networks, whatever its environment says."""
+"""attack.py stops before sending when its environment names a target outside the lab networks."""
 import json
 import re
 import sys
@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "attackers"))
 import attack  # noqa: E402
 
 
-@pytest.mark.parametrize("target", ["8.8.8.8", "192.168.1.1", "10.30.0.1", "10.0.0.0/8", "0.0.0.0/0", "example.com", "", "10.10.1.0/24,1.1.1.1/32"])
+@pytest.mark.parametrize("target", ["8.8.8.8", "192.168.1.1", "10.30.0.1", "10.10.200.5", "10.10.0.0/16", "10.0.0.0/8", "0.0.0.0/0", "example.com", "", "10.10.1.0/24,1.1.1.1/32"])
 def test_refuses_anything_outside_the_lab(target):
     with pytest.raises(SystemExit, match="outside the lab"):
         attack.lab_only(target)

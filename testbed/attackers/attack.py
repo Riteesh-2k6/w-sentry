@@ -373,7 +373,8 @@ def benign_phase(seconds, tag):
     log("benign_phase_stop", phase=tag, publishes=n)
 
 
-LAB_NETS = (ip_network("10.10.0.0/16"), ip_network("10.20.0.0/16"))  # phase-3 and condition C addresses; new lab networks are added here, not by environment
+# The subnets the compose files create (default, condition C). New lab networks are added here, not by environment.
+LAB_NETS = tuple(map(ip_network, ("10.10.1.0/24", "10.10.2.0/24", "10.20.31.0/24", "10.20.47.0/24")))
 
 
 def lab_only(*targets):
