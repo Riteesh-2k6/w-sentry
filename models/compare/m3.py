@@ -414,7 +414,7 @@ def rejected_captures():
     for line in REGISTRY.read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
         if len(cells) > 3 and (re.search(r"-(fail|rej)\d*$", cells[0]) or cells[-2].startswith("failed")):
-            out |= set(re.findall(r"exp_\d{8}T\d{6}Z_\w+", cells[2]))
+            out |= set(re.findall(r"exp_\d{8}T\d{6}Z_[\w-]+", cells[2]))
     return out
 
 

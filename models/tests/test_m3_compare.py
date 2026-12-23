@@ -158,7 +158,7 @@ def test_a_capture_that_contradicts_its_set_is_refused(monkeypatch, exp_id, chan
 def test_a_capture_the_registry_rejects_is_refused(monkeypatch, tmp_path):
     sets, _ = fake_campaign(monkeypatch)
     row = "| {} | text | testbed v2, {} | 0.2.0 | none | x | n/a | 19 | m | o | {} | repeated as exp_20261222T174918Z_attack_flood_icmp_v3_s19_a |\n"
-    bad = ["exp_20261222T173213Z_attack_flood_icmp_v3_s19_a", "exp_20261222T125754Z_attack_syn_flood_v3_s19_a", "exp_20261221T144703Z_attack_scan_host"]
+    bad = ["exp_20261222T173213Z_attack_flood_icmp_v3_s19_a", "exp_20261222T125754Z_attack_syn_flood_v3_s19_a", "exp_20261221T144703Z_attack_scan_host-01_x"]  # device names carry hyphens
     (tmp_path / "r.md").write_text(row.format("E-WS1-41-fail1", bad[0], "failed") + row.format("E-WS1-39-rej", bad[1], "done") + row.format("E-X", bad[2], "failed")
                                    + row.format("E-WS1-41", "exp_20261222T174918Z_attack_flood_icmp_v3_s19_a", "done"), encoding="utf-8")
     monkeypatch.setattr(m3, "REGISTRY", tmp_path / "r.md")

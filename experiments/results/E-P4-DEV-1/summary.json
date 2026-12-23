@@ -1,0 +1,594 @@
+{
+ "status": "exploratory, development captures only",
+ "features": [
+  "fwd_pkts",
+  "bwd_pkts",
+  "fwd_bytes",
+  "bwd_bytes",
+  "fwd_payload_bytes",
+  "bwd_payload_bytes",
+  "pkt_len_max",
+  "flows_seen",
+  "new_flows",
+  "closed_flows",
+  "distinct_peers",
+  "distinct_dst_ports",
+  "syn_cnt",
+  "ack_cnt",
+  "fin_cnt",
+  "rst_cnt",
+  "psh_cnt",
+  "tcp_pkts",
+  "udp_pkts",
+  "icmp_pkts",
+  "arp_pkts"
+ ],
+ "families": {
+  "flood_tcp": {
+   "attack_units": 36,
+   "benign_units": 3706,
+   "profile": {
+    "recall": 0.9722222222222222,
+    "fpr": 0.0013491635186184566,
+    "recall_by_seed": [
+     0.9722222222222222
+    ]
+   },
+   "profile_with_silence_features": {
+    "recall": 0.9722222222222222,
+    "fpr": 0.0029681597409606042,
+    "recall_by_seed": [
+     0.9722222222222222
+    ]
+   },
+   "classifier": {
+    "recall": 0.7962962962962963,
+    "fpr": 0.0002698327037236913,
+    "recall_by_seed": [
+     0.9166666666666666,
+     0.6666666666666666,
+     0.8055555555555556
+    ]
+   },
+   "classifier_or_profile": {
+    "recall": 0.9722222222222222,
+    "fpr": 0.001618996222342148,
+    "recall_by_seed": [
+     0.9722222222222222,
+     0.9722222222222222,
+     0.9722222222222222
+    ]
+   },
+   "max_softmax_fpr1": {
+    "recall": 0.2962962962962963,
+    "fpr": 0.008184925346285303,
+    "recall_by_seed": [
+     0.3055555555555556,
+     0.19444444444444445,
+     0.3888888888888889
+    ]
+   },
+   "attack_score_fpr1": {
+    "recall": 0.9166666666666666,
+    "fpr": 0.006745817593092282,
+    "recall_by_seed": [
+     0.9444444444444444,
+     0.8055555555555556,
+     1.0
+    ]
+   },
+   "profile_threshold": 0.0
+  },
+  "flood_udp": {
+   "attack_units": 33,
+   "benign_units": 2262,
+   "profile": {
+    "recall": 1.0,
+    "fpr": 0.015915119363395226,
+    "recall_by_seed": [
+     1.0
+    ]
+   },
+   "profile_with_silence_features": {
+    "recall": 1.0,
+    "fpr": 0.015915119363395226,
+    "recall_by_seed": [
+     1.0
+    ]
+   },
+   "classifier": {
+    "recall": 0.0,
+    "fpr": 0.0002947244326554671,
+    "recall_by_seed": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "classifier_or_profile": {
+    "recall": 1.0,
+    "fpr": 0.016209843796050696,
+    "recall_by_seed": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "max_softmax_fpr1": {
+    "recall": 0.0707070707070707,
+    "fpr": 0.007662835249042145,
+    "recall_by_seed": [
+     0.0,
+     0.0,
+     0.21212121212121213
+    ]
+   },
+   "attack_score_fpr1": {
+    "recall": 0.0707070707070707,
+    "fpr": 0.00825228411435308,
+    "recall_by_seed": [
+     0.0,
+     0.0,
+     0.21212121212121213
+    ]
+   },
+   "profile_threshold": 0.0
+  },
+  "flood_icmp": {
+   "attack_units": 6,
+   "benign_units": 642,
+   "profile": {
+    "recall": 1.0,
+    "fpr": 0.001557632398753894,
+    "recall_by_seed": [
+     1.0
+    ]
+   },
+   "profile_with_silence_features": {
+    "recall": 1.0,
+    "fpr": 0.003115264797507788,
+    "recall_by_seed": [
+     1.0
+    ]
+   },
+   "classifier": {
+    "recall": 0.0,
+    "fpr": 0.0010384215991692627,
+    "recall_by_seed": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "classifier_or_profile": {
+    "recall": 1.0,
+    "fpr": 0.002596053997923157,
+    "recall_by_seed": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "max_softmax_fpr1": {
+    "recall": 0.0,
+    "fpr": 0.006230529595015576,
+    "recall_by_seed": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "attack_score_fpr1": {
+    "recall": 0.0,
+    "fpr": 0.006230529595015576,
+    "recall_by_seed": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "profile_threshold": 0.0
+  },
+  "scan_port": {
+   "attack_units": 7,
+   "benign_units": 1322,
+   "profile": {
+    "recall": 1.0,
+    "fpr": 0.0,
+    "recall_by_seed": [
+     1.0
+    ]
+   },
+   "profile_with_silence_features": {
+    "recall": 1.0,
+    "fpr": 0.0022692889561270802,
+    "recall_by_seed": [
+     1.0
+    ]
+   },
+   "classifier": {
+    "recall": 0.42857142857142855,
+    "fpr": 0.0007564296520423601,
+    "recall_by_seed": [
+     0.5714285714285714,
+     0.0,
+     0.7142857142857143
+    ]
+   },
+   "classifier_or_profile": {
+    "recall": 1.0,
+    "fpr": 0.0007564296520423601,
+    "recall_by_seed": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "max_softmax_fpr1": {
+    "recall": 0.14285714285714285,
+    "fpr": 0.00529500756429652,
+    "recall_by_seed": [
+     0.14285714285714285,
+     0.14285714285714285,
+     0.14285714285714285
+    ]
+   },
+   "attack_score_fpr1": {
+    "recall": 0.9047619047619048,
+    "fpr": 0.006555723651033788,
+    "recall_by_seed": [
+     0.8571428571428571,
+     1.0,
+     0.8571428571428571
+    ]
+   },
+   "profile_threshold": 0.0
+  },
+  "scan_host": {
+   "attack_units": 48,
+   "benign_units": 2168,
+   "profile": {
+    "recall": 0.9791666666666666,
+    "fpr": 0.00046125461254612545,
+    "recall_by_seed": [
+     0.9791666666666666
+    ]
+   },
+   "profile_with_silence_features": {
+    "recall": 1.0,
+    "fpr": 0.0023062730627306273,
+    "recall_by_seed": [
+     1.0
+    ]
+   },
+   "classifier": {
+    "recall": 0.06944444444444445,
+    "fpr": 0.0009225092250922509,
+    "recall_by_seed": [
+     0.125,
+     0.020833333333333332,
+     0.0625
+    ]
+   },
+   "classifier_or_profile": {
+    "recall": 1.0,
+    "fpr": 0.001383763837638376,
+    "recall_by_seed": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "max_softmax_fpr1": {
+    "recall": 0.04861111111111111,
+    "fpr": 0.010608856088560886,
+    "recall_by_seed": [
+     0.0625,
+     0.0625,
+     0.020833333333333332
+    ]
+   },
+   "attack_score_fpr1": {
+    "recall": 0.15277777777777776,
+    "fpr": 0.01045510455104551,
+    "recall_by_seed": [
+     0.0625,
+     0.16666666666666666,
+     0.22916666666666666
+    ]
+   },
+   "profile_threshold": 0.0
+  },
+  "mqtt_auth_abuse": {
+   "attack_units": 33,
+   "benign_units": 2055,
+   "profile": {
+    "recall": 0.9393939393939394,
+    "fpr": 0.00291970802919708,
+    "recall_by_seed": [
+     0.9393939393939394
+    ]
+   },
+   "profile_with_silence_features": {
+    "recall": 0.9393939393939394,
+    "fpr": 0.0038929440389294406,
+    "recall_by_seed": [
+     0.9393939393939394
+    ]
+   },
+   "classifier": {
+    "recall": 0.0,
+    "fpr": 0.00145985401459854,
+    "recall_by_seed": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "classifier_or_profile": {
+    "recall": 0.9393939393939394,
+    "fpr": 0.004379562043795621,
+    "recall_by_seed": [
+     0.9393939393939394,
+     0.9393939393939394,
+     0.9393939393939394
+    ]
+   },
+   "max_softmax_fpr1": {
+    "recall": 0.0707070707070707,
+    "fpr": 0.00632603406326034,
+    "recall_by_seed": [
+     0.21212121212121213,
+     0.0,
+     0.0
+    ]
+   },
+   "attack_score_fpr1": {
+    "recall": 0.06060606060606061,
+    "fpr": 0.00665044606650446,
+    "recall_by_seed": [
+     0.18181818181818182,
+     0.0,
+     0.0
+    ]
+   },
+   "profile_threshold": 0.0
+  },
+  "mqtt_topic_abuse": {
+   "attack_units": 33,
+   "benign_units": 2015,
+   "profile": {
+    "recall": 0.0,
+    "fpr": 0.001488833746898263,
+    "recall_by_seed": [
+     0.0
+    ]
+   },
+   "profile_with_silence_features": {
+    "recall": 0.7575757575757576,
+    "fpr": 0.002977667493796526,
+    "recall_by_seed": [
+     0.7575757575757576
+    ]
+   },
+   "classifier": {
+    "recall": 0.0,
+    "fpr": 0.0,
+    "recall_by_seed": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "classifier_or_profile": {
+    "recall": 0.0,
+    "fpr": 0.001488833746898263,
+    "recall_by_seed": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "max_softmax_fpr1": {
+    "recall": 0.050505050505050504,
+    "fpr": 0.008767576509511994,
+    "recall_by_seed": [
+     0.030303030303030304,
+     0.030303030303030304,
+     0.09090909090909091
+    ]
+   },
+   "attack_score_fpr1": {
+    "recall": 0.050505050505050504,
+    "fpr": 0.00860215053763441,
+    "recall_by_seed": [
+     0.030303030303030304,
+     0.030303030303030304,
+     0.09090909090909091
+    ]
+   },
+   "profile_threshold": 0.0
+  }
+ },
+ "fpr_format": "[mean, worst] over profiles",
+ "short_profiles": {
+  "attacker-01": {
+   "profiles": 17,
+   "fpr_at_0": [
+    0.1024,
+    0.1513
+   ],
+   "fpr_at_0.5": [
+    0.0808,
+    0.1238
+   ],
+   "fpr_at_1": [
+    0.0793,
+    0.1217
+   ],
+   "fpr_at_2": [
+    0.0056,
+    0.0349
+   ]
+  },
+  "coap-client-01": {
+   "profiles": 19,
+   "fpr_at_0": [
+    0.0065,
+    0.0139
+   ],
+   "fpr_at_0.5": [
+    0.0035,
+    0.0139
+   ],
+   "fpr_at_1": [
+    0.0009,
+    0.0028
+   ],
+   "fpr_at_2": [
+    0.0009,
+    0.0028
+   ]
+  },
+  "coap-sensor-01": {
+   "profiles": 19,
+   "fpr_at_0": [
+    0.0,
+    0.0
+   ],
+   "fpr_at_0.5": [
+    0.0,
+    0.0
+   ],
+   "fpr_at_1": [
+    0.0,
+    0.0
+   ],
+   "fpr_at_2": [
+    0.0,
+    0.0
+   ]
+  },
+  "gateway": {
+   "profiles": 19,
+   "fpr_at_0": [
+    0.0044,
+    0.0084
+   ],
+   "fpr_at_0.5": [
+    0.0044,
+    0.0084
+   ],
+   "fpr_at_1": [
+    0.0039,
+    0.0084
+   ],
+   "fpr_at_2": [
+    0.0,
+    0.0
+   ]
+  },
+  "plc-01": {
+   "profiles": 19,
+   "fpr_at_0": [
+    0.0,
+    0.0
+   ],
+   "fpr_at_0.5": [
+    0.0,
+    0.0
+   ],
+   "fpr_at_1": [
+    0.0,
+    0.0
+   ],
+   "fpr_at_2": [
+    0.0,
+    0.0
+   ]
+  },
+  "plc-poller-01": {
+   "profiles": 19,
+   "fpr_at_0": [
+    0.0044,
+    0.0189
+   ],
+   "fpr_at_0.5": [
+    0.0004,
+    0.0081
+   ],
+   "fpr_at_1": [
+    0.0,
+    0.0
+   ],
+   "fpr_at_2": [
+    0.0,
+    0.0
+   ]
+  },
+  "smart-plug-01": {
+   "profiles": 19,
+   "fpr_at_0": [
+    0.0191,
+    0.0382
+   ],
+   "fpr_at_0.5": [
+    0.0045,
+    0.0191
+   ],
+   "fpr_at_1": [
+    0.0029,
+    0.0172
+   ],
+   "fpr_at_2": [
+    0.0,
+    0.0
+   ]
+  },
+  "temp-sensor-01": {
+   "profiles": 19,
+   "fpr_at_0": [
+    0.0099,
+    0.0324
+   ],
+   "fpr_at_0.5": [
+    0.0064,
+    0.0243
+   ],
+   "fpr_at_1": [
+    0.0011,
+    0.0108
+   ],
+   "fpr_at_2": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "mean": {
+  "profile": {
+   "recall": 0.8415404040404041,
+   "fpr": 0.003384530238487007
+  },
+  "profile_with_silence_features": {
+   "recall": 0.9527417027417028,
+   "fpr": 0.004777816779063899
+  },
+  "classifier": {
+   "recall": 0.18490173847316704,
+   "fpr": 0.0006773959467545103
+  },
+  "classifier_or_profile": {
+   "recall": 0.8445165945165946,
+   "fpr": 0.004061926185241518
+  },
+  "max_softmax_fpr1": {
+   "recall": 0.09709767745482031,
+   "fpr": 0.007582252059424681
+  },
+  "attack_score_fpr1": {
+   "recall": 0.30800350443207586,
+   "fpr": 0.0076417223012398726
+  }
+ }
+}
