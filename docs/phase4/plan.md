@@ -1,7 +1,7 @@
-# Phase 4 plan (DRAFT, not registered, no experiment started)
+# Phase 4 plan (limits approved 2026-12-23, registered in `experiments/configs/p4_protocol.md`)
 
-Date: 2026-12-23. Based on an external recommendation (ChatGPT, requested by the project lead) and checked against the project's own results. The limits below are proposals. They become binding only when the project lead approves them and they
-are committed as a protocol before the data they judge exist.
+Date: 2026-12-23. Based on an external recommendation (ChatGPT, requested by the project lead) and checked against the project's own results. The project lead approved the limits below on 2026-12-23.
+The protocol is the binding text; where the two differ, the protocol holds.
 
 ## Goal
 Make the system behave sensibly when it meets something unfamiliar. Not another round of accuracy tuning.
@@ -43,8 +43,8 @@ Read on 2026-12-23 at 501ef8e; not reviewed or merged here, all results explorat
 All captures up to 2026-12-23 are development data from now on for new models. Each P4 hypothesis needs captures recorded after its protocol is committed (proposal: seeds 29 and 31, new device types, two sets per condition as in M3). Tuning uses
 training and validation captures only (seeds 7, 11, 13), not the scored sets of M3.
 
-## Proposed limits, for approval
-| Id | Primary measure, both sets needed | Proposal | Present value |
+## Limits, approved
+| Id | Primary measure, both sets needed | Limit | Present value |
 |---|---|---|---|
 | P4-1 | benign FPR on each unseen device, after a fixed observation time | at most 5 % | 88 % (plug), 0.1 % (poller) |
 | P4-1 | benign FPR of each known device that does not attack | at most 0.5 % | 0 % in A to C |
@@ -64,9 +64,9 @@ A missed limit is reported as a negative result. No limit is changed after its d
 - The denoising autoencoder stays NOT VALIDATED: it learned device identity. It is not a starting point for P4-2 until that is solved.
 
 ## Decisions needed from the project lead
-1. The limits above, above all 5 % for an unseen device and 70 % for unseen families.
+1. Done 2026-12-23: the limits above.
 2. The IoT-23 licence.
-3. Which new device types to add for P4-1 (proposal: a second plug with another schedule, a camera-like device with steady upload, a thermostat with rare messages).
+3. Which new device types to add for P4-1. Taken as proposed, without an objection so far: a second plug with another schedule, a camera-like device with steady upload, a thermostat with rare messages.
 4. When the UNO Q is available.
 5. For P4-4: a new ADR that allows rules to be applied inside an isolated namespace. ADR-011 says that no code path applies rules; live enforcement stays excluded.
 6. For P4-3: whether a topic violation should be blocked for a time or limited harder (see below).
