@@ -114,3 +114,18 @@ def test_override_adds_only_new_services_and_gives_each_the_attack_of_condition_
     assert OVERRIDE.count("../attackers/attack.py:/app/attack.py:ro") == 3
     # the anonymous ACL already confines every client id to home/<id>/#
     assert (ROOT / "testbed/brokers/acl_anonymous.conf").read_text().strip() == "pattern readwrite home/%c/#"
+
+
+def test_camera_waits_for_the_sink_before_its_first_connection_counts_as_failed(monkeypatch, capsys):
+    calls = []
+
+    def create(*a, **k):
+        calls.append(1)
+        if len(calls) < 3:
+            raise ConnectionRefusedError("sink not listening yet")
+        return "socket"
+
+    monkeypatch.setattr(camera.socket, "create_connection", create)
+    monkeypatch.setattr(camera.time, "sleep", lambda s: None)
+    assert camera.connect(patience=20) == "socket"
+    assert [e["event"] for e in events(capsys.readouterr().out)] == ["sink_wait", "sink_wait", "connected"]
