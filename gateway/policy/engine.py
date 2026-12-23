@@ -30,6 +30,8 @@ Input records, in time order. More than clock_jitter_s late: logged and ignored.
   DetectionEvent          has "binary" (and optionally "multiclass", "anomaly"), or "abstain"
   ProtocolObservation     has "protocol": one of
         {"mqtt_connect_rate": <connects per second from one source>}
+        {"mqtt_topic_violation": {"operation": "publish" or "subscribe"}}   (outside the device's own topics)
+        {"mqtt_unreadable": {"reason": "..."}}   (a connection whose topics cannot be checked)
         {"modbus_write": {"function": 6}}
         {"arp_reply": {"claimed_ip": "10.10.1.254", "src_mac": "02:..."}}
   OperatorCommand         has "operator": {"command": "rollback", "by": "<name>", "reason": "..."}
@@ -43,7 +45,7 @@ import sys
 from collections import Counter, deque
 from pathlib import Path
 
-__version__ = "0.5.0"
+__version__ = "0.8.0"
 IFACE_VERSION = "0.2"
 ACCEPTED_IFACE = ("0.1", "0.2")
 ACTIONS = ("allow", "log_only", "rate_limit", "block_temp", "isolate_device")
@@ -193,6 +195,14 @@ def check_record(rec):
         p = rec["protocol"]
         if "mqtt_connect_rate" in p:
             _num(p["mqtt_connect_rate"], "mqtt_connect_rate", 0)
+        if "mqtt_topic_violation" in p:
+            v = p["mqtt_topic_violation"]
+            if not isinstance(v, dict) or v.get("operation") not in ("publish", "subscribe"):
+                raise ValueError("mqtt_topic_violation needs operation 'publish' or 'subscribe'")
+        if "mqtt_unreadable" in p:
+            v = p["mqtt_unreadable"]
+            if not isinstance(v, dict) or not isinstance(v.get("reason"), str) or not v["reason"]:
+                raise ValueError("mqtt_unreadable needs a reason")
         for k in ("modbus_write", "arp_reply"):
             if not isinstance(p.get(k), (dict, type(None))):
                 raise ValueError(f"{k} is not an object")
@@ -374,23 +384,29 @@ class PolicyEngine:
 
     # ---- rules -------------------------------------------------------------------
     def _deterministic(self, rec, src_ip):
-        """Hard protocol violations: (action, rule, reason) or None. No model needed."""
-        p = rec.get("protocol") or {}
+        """Hard protocol facts: (action, rule, reason) of the strongest rule that fires, or None. No model needed."""
+        p, hits = rec.get("protocol") or {}, []
         rate = p.get("mqtt_connect_rate")
         if rate is not None and rate > self.cfg["mqtt_connect_rate_max"]:
-            return ("rate_limit", "R-MQTT-CONNECT-STORM",
-                    f"MQTT CONNECT storm: {rate:g}/s from {src_ip} exceeds {self.cfg['mqtt_connect_rate_max']:g}/s")
+            hits.append(("rate_limit", "R-MQTT-CONNECT-STORM",
+                         f"MQTT CONNECT storm: {rate:g}/s from {src_ip} exceeds {self.cfg['mqtt_connect_rate_max']:g}/s"))
+        if "mqtt_topic_violation" in p:                  # not rate_limit: the abuse seen so far stays under the packet limit (ADR-012)
+            hits.append(("block_temp", "R-MQTT-TOPIC",
+                         f"MQTT {p['mqtt_topic_violation']['operation']} from {src_ip} outside the device's own topics"))
+        if "mqtt_unreadable" in p:                       # no proof of abuse, but the topic rule is blind on this connection
+            hits.append(("log_only", "R-MQTT-UNREADABLE",
+                         f"MQTT connection from {src_ip} cannot be followed ({p['mqtt_unreadable']['reason'][:80]}), so its topics are not checked"))
         if "modbus_write" in p and src_ip not in self.engineering_hosts:
             fc = (p["modbus_write"] or {}).get("function", "?")
-            return ("block_temp", "R-MODBUS-WRITE-UNAUTH",
-                    f"Modbus write (function {fc}) from {src_ip}, not an engineering host")
+            hits.append(("block_temp", "R-MODBUS-WRITE-UNAUTH",
+                         f"Modbus write (function {fc}) from {src_ip}, not an engineering host"))
         arp = p.get("arp_reply")
         if arp and arp.get("claimed_ip") == self.gateway_ip and \
                 (arp.get("src_mac") or "").lower() != self.gateway_mac:
             # without the gateway's MAC a genuine reply looks the same: alert only
-            return ("isolate_device" if self.gateway_mac else "log_only", "R-ARP-GW-CLAIM",
-                    f"ARP reply claims gateway IP {self.gateway_ip} from MAC {arp.get('src_mac')}")
-        return None
+            hits.append(("isolate_device" if self.gateway_mac else "log_only", "R-ARP-GW-CLAIM",
+                         f"ARP reply claims gateway IP {self.gateway_ip} from MAC {arp.get('src_mac')}"))
+        return max(hits, key=lambda h: RANK[h[0]], default=None)
 
     def _evidence(self, rec, st):
         """Evidence ladder: (action, rule, reason, severity)."""
@@ -558,6 +574,7 @@ class PolicyEngine:
         duration_x = 1
         if det:
             action, rule, why = det
+            severity = "medium" if rule == "R-MQTT-UNREADABLE" else None
             if st.units >= c["limit_units"]:             # model evidence raises severity/duration
                 why += f"; device already has {st.units} disjoint windows of model hits"
                 duration_x = 2
