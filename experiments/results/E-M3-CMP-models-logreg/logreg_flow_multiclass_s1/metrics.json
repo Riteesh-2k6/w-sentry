@@ -1,0 +1,398 @@
+{
+  "exp_id": "E-M3-CMP-models-logreg",
+  "model": "logreg_flow_multiclass_s1",
+  "seed": 1,
+  "status": "m3",
+  "note": "Logistic regression beside the matched comparison. Text: experiments/configs/m3_independent_addendum_logreg.md",
+  "config_path": "experiments/configs/m3_compare_logreg.json",
+  "split_path": "experiments/splits/identity_phase3b_h1a.json",
+  "schema_version": "0.2.0",
+  "git_commit": "7f10cb9ce124ed3dfcad43e123be94f0520f457b",
+  "finished_utc": "2026-12-22T16:02:30Z",
+  "python": "3.12.11",
+  "data": {
+    "features": [
+      "proto",
+      "duration",
+      "fwd_pkts",
+      "bwd_pkts",
+      "fwd_bytes",
+      "bwd_bytes",
+      "fwd_payload_bytes",
+      "bwd_payload_bytes",
+      "pkt_len_mean",
+      "pkt_len_std",
+      "pkt_len_min",
+      "pkt_len_max",
+      "iat_mean",
+      "iat_std",
+      "iat_min",
+      "iat_max",
+      "fwd_iat_mean",
+      "bwd_iat_mean",
+      "syn_cnt",
+      "ack_cnt",
+      "fin_cnt",
+      "rst_cnt",
+      "psh_cnt",
+      "direction_changes",
+      "dst_port_category",
+      "icmp_type",
+      "icmp_code"
+    ],
+    "labels": [
+      "benign",
+      "flood_icmp",
+      "flood_tcp",
+      "flood_udp",
+      "mqtt_auth_abuse",
+      "mqtt_topic_abuse",
+      "scan_host",
+      "scan_port"
+    ],
+    "window": {
+      "n": 8,
+      "stride": 4
+    },
+    "counts": {
+      "train": {
+        "flows": {
+          "benign": 16889,
+          "flood_udp": 1002,
+          "flood_tcp": 869,
+          "scan_host": 508,
+          "mqtt_auth_abuse": 376,
+          "scan_port": 200,
+          "mqtt_topic_abuse": 29,
+          "flood_icmp": 1
+        },
+        "windows": {
+          "benign": 4143,
+          "flood_tcp": 217,
+          "flood_udp": 252,
+          "mqtt_auth_abuse": 93,
+          "mqtt_topic_abuse": 8,
+          "scan_host": 127,
+          "scan_port": 50
+        }
+      },
+      "val": {
+        "flows": {
+          "benign": 7519,
+          "flood_udp": 488,
+          "flood_tcp": 432,
+          "scan_host": 254,
+          "mqtt_auth_abuse": 188,
+          "mqtt_topic_abuse": 15
+        },
+        "windows": {
+          "benign": 1841,
+          "flood_tcp": 109,
+          "flood_udp": 123,
+          "mqtt_auth_abuse": 47,
+          "mqtt_topic_abuse": 4,
+          "scan_host": 63
+        }
+      },
+      "test": {
+        "flows": {},
+        "windows": {}
+      }
+    }
+  },
+  "checkpoint": {
+    "path": "models\\baselines\\checkpoints\\E-M3-CMP-models-logreg\\logreg_flow_multiclass_s1.joblib",
+    "sha256": "f324fc0e1b4b443092bb3d2365b89e9825b0ecd79f3aefcfe29b5491afd3e1ec"
+  },
+  "metrics": {
+    "train": {
+      "n": 19874,
+      "macro_f1_present": 0.8982053226033511,
+      "fpr_benign": 0.09313754514772932,
+      "attack_recall_any": 1.0,
+      "confusion_matrix": {
+        "labels": [
+          "benign",
+          "flood_icmp",
+          "flood_tcp",
+          "flood_udp",
+          "mqtt_auth_abuse",
+          "mqtt_topic_abuse",
+          "scan_host",
+          "scan_port"
+        ],
+        "rows_true_cols_pred": [
+          [
+            15316,
+            0,
+            1,
+            1,
+            8,
+            10,
+            1552,
+            1
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            869,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1002,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            376,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            29,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            508,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            200
+          ]
+        ]
+      },
+      "per_class": {
+        "benign": {
+          "n": 16889,
+          "recall": 0.9068624548522707,
+          "precision": 1.0,
+          "f1": 0.9511566526936811
+        },
+        "flood_icmp": {
+          "n": 1,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0
+        },
+        "flood_tcp": {
+          "n": 869,
+          "recall": 1.0,
+          "precision": 0.9988505747126437,
+          "f1": 0.9994249568717654
+        },
+        "flood_udp": {
+          "n": 1002,
+          "recall": 1.0,
+          "precision": 0.9990029910269193,
+          "f1": 0.9995012468827931
+        },
+        "mqtt_auth_abuse": {
+          "n": 376,
+          "recall": 1.0,
+          "precision": 0.9791666666666666,
+          "f1": 0.9894736842105263
+        },
+        "mqtt_topic_abuse": {
+          "n": 29,
+          "recall": 1.0,
+          "precision": 0.7435897435897436,
+          "f1": 0.8529411764705882
+        },
+        "scan_host": {
+          "n": 508,
+          "recall": 1.0,
+          "precision": 0.24660194174757283,
+          "f1": 0.3956386292834891
+        },
+        "scan_port": {
+          "n": 200,
+          "recall": 1.0,
+          "precision": 0.9950248756218906,
+          "f1": 0.9975062344139651
+        }
+      }
+    },
+    "val": {
+      "n": 8896,
+      "macro_f1_present": 0.8591498031044301,
+      "fpr_benign": 0.09575741454980713,
+      "attack_recall_any": 1.0,
+      "confusion_matrix": {
+        "labels": [
+          "benign",
+          "flood_icmp",
+          "flood_tcp",
+          "flood_udp",
+          "mqtt_auth_abuse",
+          "mqtt_topic_abuse",
+          "scan_host",
+          "scan_port"
+        ],
+        "rows_true_cols_pred": [
+          [
+            6799,
+            0,
+            0,
+            1,
+            0,
+            8,
+            711,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            432,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            488,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            188,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            15,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            254,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "per_class": {
+        "benign": {
+          "n": 7519,
+          "recall": 0.9042425854501929,
+          "precision": 1.0,
+          "f1": 0.9497136471574242
+        },
+        "flood_tcp": {
+          "n": 432,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0
+        },
+        "flood_udp": {
+          "n": 488,
+          "recall": 1.0,
+          "precision": 0.9979550102249489,
+          "f1": 0.9989764585465711
+        },
+        "mqtt_auth_abuse": {
+          "n": 188,
+          "recall": 1.0,
+          "precision": 1.0,
+          "f1": 1.0
+        },
+        "mqtt_topic_abuse": {
+          "n": 15,
+          "recall": 1.0,
+          "precision": 0.6521739130434783,
+          "f1": 0.7894736842105263
+        },
+        "scan_host": {
+          "n": 254,
+          "recall": 1.0,
+          "precision": 0.2632124352331606,
+          "f1": 0.4167350287120591
+        }
+      }
+    }
+  },
+  "n_train": 19874
+}

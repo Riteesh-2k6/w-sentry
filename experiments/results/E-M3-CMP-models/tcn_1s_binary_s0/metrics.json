@@ -1,0 +1,1346 @@
+{
+  "exp_id": "E-M3-CMP-models",
+  "model": "tcn_1s_binary_s0",
+  "seed": 0,
+  "status": "m3",
+  "note": "Frozen models of the matched comparison (E-M3-CMP-1, -2). Protocol: experiments/configs/m3_independent_protocol.md",
+  "config_path": "experiments/configs/m3_compare.json",
+  "split_path": "experiments/splits/identity_phase3b_h1a.json",
+  "schema_version": "timebin 0.1.0",
+  "git_commit": "42f6aa68719e771f4df65d4984945aeb4278cd9a",
+  "finished_utc": "2026-12-22T12:45:24Z",
+  "python": "3.12.11",
+  "data": {
+    "features": [
+      "fwd_pkts",
+      "bwd_pkts",
+      "fwd_bytes",
+      "bwd_bytes",
+      "fwd_payload_bytes",
+      "bwd_payload_bytes",
+      "pkt_len_mean",
+      "pkt_len_max",
+      "iat_mean",
+      "flows_seen",
+      "new_flows",
+      "closed_flows",
+      "distinct_peers",
+      "distinct_dst_ports",
+      "syn_cnt",
+      "ack_cnt",
+      "fin_cnt",
+      "rst_cnt",
+      "psh_cnt",
+      "tcp_pkts",
+      "udp_pkts",
+      "icmp_pkts",
+      "arp_pkts",
+      "active"
+    ],
+    "labels": [
+      "benign",
+      "flood_icmp",
+      "flood_tcp",
+      "flood_udp",
+      "mqtt_auth_abuse",
+      "mqtt_topic_abuse",
+      "scan_host",
+      "scan_port"
+    ],
+    "window": {
+      "n": 8,
+      "stride": 1,
+      "bin_s": 1,
+      "unit": "bins"
+    },
+    "counts": {
+      "train": {
+        "bins": {
+          "benign": 21566,
+          "flood_icmp": 11,
+          "flood_tcp": 44,
+          "flood_udp": 42,
+          "mqtt_auth_abuse": 42,
+          "mqtt_topic_abuse": 43,
+          "scan_host": 62,
+          "scan_port": 6
+        },
+        "active_bins": 11140,
+        "windows": {
+          "benign": 21566,
+          "flood_icmp": 11,
+          "flood_tcp": 44,
+          "flood_udp": 42,
+          "mqtt_auth_abuse": 42,
+          "mqtt_topic_abuse": 43,
+          "scan_host": 62,
+          "scan_port": 6
+        }
+      },
+      "val": {
+        "bins": {
+          "benign": 9295,
+          "flood_tcp": 22,
+          "flood_udp": 21,
+          "mqtt_auth_abuse": 21,
+          "mqtt_topic_abuse": 21,
+          "scan_host": 31
+        },
+        "active_bins": 4774,
+        "windows": {
+          "benign": 9295,
+          "flood_tcp": 22,
+          "flood_udp": 21,
+          "mqtt_auth_abuse": 21,
+          "mqtt_topic_abuse": 21,
+          "scan_host": 31
+        }
+      },
+      "test": {
+        "bins": {},
+        "active_bins": 0,
+        "windows": {}
+      }
+    }
+  },
+  "checkpoint": {
+    "path": "models\\tcn\\checkpoints\\E-M3-CMP-models\\tcn_1s_binary_s0.pt",
+    "sha256": "c6db264c93d18fa3947dc2cedce68749bcff292126cff7c5b731cbf1e9fd01be"
+  },
+  "metrics": {
+    "val": {
+      "n": 9411,
+      "accuracy": 0.9993624481989162,
+      "precision_macro": 0.9910129470174306,
+      "recall_macro": 0.9826510359666858,
+      "macro_f1": 0.9867951620145177,
+      "weighted_f1": 0.9993597105262915,
+      "per_class_f1": {
+        "benign": 0.9996772805507745,
+        "attack": 0.9739130434782609
+      },
+      "support": {
+        "benign": 9295,
+        "attack": 116
+      },
+      "confusion_matrix": {
+        "labels": [
+          "benign",
+          "attack"
+        ],
+        "rows_true_cols_pred": [
+          [
+            9293,
+            2
+          ],
+          [
+            4,
+            112
+          ]
+        ]
+      },
+      "pr_auc": 0.9874030478801038,
+      "roc_auc": 0.9987776149579863,
+      "brier": 0.0006129163491036765,
+      "ece": 0.0005294751104459415,
+      "ece_bins": 10,
+      "macro_f1_present": 0.9867951620145177,
+      "classes_present": [
+        "benign",
+        "attack"
+      ],
+      "per_class_recall": {
+        "benign": 0.9997848305540613,
+        "attack": 0.9655172413793104
+      },
+      "fpr_benign": 0.00021516944593867672,
+      "attack_recall_any": 0.9655172413793104,
+      "roc_auc_present": 0.9987771512307322,
+      "ece_attack_windows": 0.03324516220339413,
+      "by_exp_device": {
+        "exp_20261222T043639Z_benign_all_devices_v3_s13|attacker-01": {
+          "benign>benign": 158
+        },
+        "exp_20261222T043639Z_benign_all_devices_v3_s13|coap-client-01": {
+          "benign>benign": 158
+        },
+        "exp_20261222T043639Z_benign_all_devices_v3_s13|coap-sensor-01": {
+          "benign>benign": 158
+        },
+        "exp_20261222T043639Z_benign_all_devices_v3_s13|gateway": {
+          "benign>benign": 158
+        },
+        "exp_20261222T043639Z_benign_all_devices_v3_s13|plc-01": {
+          "benign>benign": 158
+        },
+        "exp_20261222T043639Z_benign_all_devices_v3_s13|plc-poller-01": {
+          "benign>benign": 158
+        },
+        "exp_20261222T043639Z_benign_all_devices_v3_s13|smart-plug-01": {
+          "benign>benign": 158
+        },
+        "exp_20261222T043639Z_benign_all_devices_v3_s13|temp-sensor-01": {
+          "benign>benign": 158
+        },
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13|attacker-01": {
+          "benign>benign": 151,
+          "attack>attack": 11
+        },
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13|coap-client-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13|coap-sensor-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13|gateway": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13|plc-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13|plc-poller-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13|smart-plug-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044337Z_attack_syn_flood_v3_s13|temp-sensor-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13|coap-client-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13|coap-sensor-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13|gateway": {
+          "benign>benign": 160
+        },
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13|plc-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13|plc-poller-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13|smart-plug-01": {
+          "benign>benign": 148,
+          "attack>attack": 11,
+          "benign>attack": 1
+        },
+        "exp_20261222T045023Z_attack_from_plug_to_broker_s13|temp-sensor-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13|attacker-01": {
+          "benign>benign": 141,
+          "attack>attack": 21,
+          "benign>attack": 1
+        },
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13|broker": {
+          "benign>benign": 163
+        },
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13|coap-client-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13|coap-sensor-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13|gateway": {
+          "benign>benign": 163
+        },
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13|plc-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13|plc-poller-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13|smart-plug-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T055845Z_attack_flood_udp_v3_s13|temp-sensor-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T062001Z_attack_scan_host_v3_s13|attacker-01": {
+          "benign>benign": 155,
+          "attack>attack": 31
+        },
+        "exp_20261222T062001Z_attack_scan_host_v3_s13|coap-client-01": {
+          "benign>benign": 186
+        },
+        "exp_20261222T062001Z_attack_scan_host_v3_s13|coap-sensor-01": {
+          "benign>benign": 186
+        },
+        "exp_20261222T062001Z_attack_scan_host_v3_s13|gateway": {
+          "benign>benign": 186
+        },
+        "exp_20261222T062001Z_attack_scan_host_v3_s13|plc-01": {
+          "benign>benign": 186
+        },
+        "exp_20261222T062001Z_attack_scan_host_v3_s13|plc-poller-01": {
+          "benign>benign": 186
+        },
+        "exp_20261222T062001Z_attack_scan_host_v3_s13|smart-plug-01": {
+          "benign>benign": 186
+        },
+        "exp_20261222T062001Z_attack_scan_host_v3_s13|temp-sensor-01": {
+          "benign>benign": 186
+        },
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13|attacker-01": {
+          "benign>benign": 152,
+          "attack>attack": 21
+        },
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13|coap-client-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13|coap-sensor-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13|gateway": {
+          "benign>benign": 173
+        },
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13|plc-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13|plc-poller-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13|smart-plug-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13|temp-sensor-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13|attacker-01": {
+          "benign>benign": 153,
+          "attack>benign": 4,
+          "attack>attack": 17
+        },
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13|coap-client-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13|coap-sensor-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13|gateway": {
+          "benign>benign": 174
+        },
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13|plc-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13|plc-poller-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13|smart-plug-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13|temp-sensor-01": {
+          "benign>benign": 174
+        }
+      }
+    },
+    "test": {
+      "n": 0
+    },
+    "train": {
+      "n": 21816,
+      "accuracy": 0.9997708104143748,
+      "precision_macro": 0.9901960784313726,
+      "recall_macro": 0.9998840767875359,
+      "macro_f1": 0.9949915366243884,
+      "weighted_f1": 0.9997719317305471,
+      "per_class_f1": {
+        "benign": 0.9998840633477868,
+        "attack": 0.9900990099009901
+      },
+      "support": {
+        "benign": 21566,
+        "attack": 250
+      },
+      "confusion_matrix": {
+        "labels": [
+          "benign",
+          "attack"
+        ],
+        "rows_true_cols_pred": [
+          [
+            21561,
+            5
+          ],
+          [
+            0,
+            250
+          ]
+        ]
+      },
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "brier": 0.00016262308801480763,
+      "ece": 7.937948119511061e-05,
+      "ece_bins": 10,
+      "macro_f1_present": 0.9949915366243884,
+      "classes_present": [
+        "benign",
+        "attack"
+      ],
+      "per_class_recall": {
+        "benign": 0.9997681535750719,
+        "attack": 1.0
+      },
+      "fpr_benign": 0.0002318464249281276,
+      "attack_recall_any": 1.0,
+      "roc_auc_present": 1.0,
+      "ece_attack_windows": 0.00024322247505192962,
+      "by_exp_device": {
+        "exp_20261222T041848Z_benign_all_devices_v3|attacker-01": {
+          "benign>benign": 165
+        },
+        "exp_20261222T041848Z_benign_all_devices_v3|coap-client-01": {
+          "benign>benign": 165
+        },
+        "exp_20261222T041848Z_benign_all_devices_v3|coap-sensor-01": {
+          "benign>benign": 165
+        },
+        "exp_20261222T041848Z_benign_all_devices_v3|gateway": {
+          "benign>benign": 165
+        },
+        "exp_20261222T041848Z_benign_all_devices_v3|plc-01": {
+          "benign>benign": 165
+        },
+        "exp_20261222T041848Z_benign_all_devices_v3|plc-poller-01": {
+          "benign>benign": 165
+        },
+        "exp_20261222T041848Z_benign_all_devices_v3|smart-plug-01": {
+          "benign>benign": 165
+        },
+        "exp_20261222T041848Z_benign_all_devices_v3|temp-sensor-01": {
+          "benign>benign": 165
+        },
+        "exp_20261222T043329Z_benign_all_devices_v3_s11|attacker-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T043329Z_benign_all_devices_v3_s11|coap-client-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T043329Z_benign_all_devices_v3_s11|coap-sensor-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T043329Z_benign_all_devices_v3_s11|gateway": {
+          "benign>benign": 163
+        },
+        "exp_20261222T043329Z_benign_all_devices_v3_s11|plc-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T043329Z_benign_all_devices_v3_s11|plc-poller-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T043329Z_benign_all_devices_v3_s11|smart-plug-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T043329Z_benign_all_devices_v3_s11|temp-sensor-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T040908Z_attack_syn_flood_v3|attacker-01": {
+          "benign>benign": 148,
+          "attack>attack": 11,
+          "benign>attack": 1
+        },
+        "exp_20261222T040908Z_attack_syn_flood_v3|broker": {
+          "benign>benign": 160
+        },
+        "exp_20261222T040908Z_attack_syn_flood_v3|coap-client-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T040908Z_attack_syn_flood_v3|coap-sensor-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T040908Z_attack_syn_flood_v3|gateway": {
+          "benign>benign": 160
+        },
+        "exp_20261222T040908Z_attack_syn_flood_v3|plc-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T040908Z_attack_syn_flood_v3|plc-poller-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T040908Z_attack_syn_flood_v3|smart-plug-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T040908Z_attack_syn_flood_v3|temp-sensor-01": {
+          "benign>benign": 160
+        },
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11|attacker-01": {
+          "benign>benign": 158,
+          "attack>attack": 11
+        },
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11|coap-client-01": {
+          "benign>benign": 169
+        },
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11|coap-sensor-01": {
+          "benign>benign": 169
+        },
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11|gateway": {
+          "benign>benign": 169
+        },
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11|plc-01": {
+          "benign>benign": 169
+        },
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11|plc-poller-01": {
+          "benign>benign": 169
+        },
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11|smart-plug-01": {
+          "benign>benign": 169
+        },
+        "exp_20261222T044005Z_attack_syn_flood_v3_s11|temp-sensor-01": {
+          "benign>benign": 169
+        },
+        "exp_20261222T041209Z_attack_from_plug_to_broker|coap-client-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T041209Z_attack_from_plug_to_broker|coap-sensor-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T041209Z_attack_from_plug_to_broker|gateway": {
+          "benign>benign": 162
+        },
+        "exp_20261222T041209Z_attack_from_plug_to_broker|plc-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T041209Z_attack_from_plug_to_broker|plc-poller-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T041209Z_attack_from_plug_to_broker|smart-plug-01": {
+          "benign>benign": 151,
+          "attack>attack": 11
+        },
+        "exp_20261222T041209Z_attack_from_plug_to_broker|temp-sensor-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11|coap-client-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11|coap-sensor-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11|gateway": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11|plc-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11|plc-poller-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11|smart-plug-01": {
+          "benign>benign": 150,
+          "attack>attack": 11,
+          "benign>attack": 1
+        },
+        "exp_20261222T044708Z_attack_from_plug_to_broker_s11|temp-sensor-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T042225Z_attack_from_poller_scan|coap-client-01": {
+          "benign>benign": 189
+        },
+        "exp_20261222T042225Z_attack_from_poller_scan|coap-sensor-01": {
+          "benign>benign": 189
+        },
+        "exp_20261222T042225Z_attack_from_poller_scan|gateway": {
+          "benign>benign": 189
+        },
+        "exp_20261222T042225Z_attack_from_poller_scan|plc-01": {
+          "benign>benign": 189
+        },
+        "exp_20261222T042225Z_attack_from_poller_scan|plc-poller-01": {
+          "benign>benign": 183,
+          "attack>attack": 6
+        },
+        "exp_20261222T042225Z_attack_from_poller_scan|smart-plug-01": {
+          "benign>benign": 189
+        },
+        "exp_20261222T042225Z_attack_from_poller_scan|temp-sensor-01": {
+          "benign>benign": 189
+        },
+        "exp_20261222T054051Z_attack_flood_udp_v3|attacker-01": {
+          "benign>benign": 151,
+          "attack>attack": 21
+        },
+        "exp_20261222T054051Z_attack_flood_udp_v3|broker": {
+          "benign>benign": 172
+        },
+        "exp_20261222T054051Z_attack_flood_udp_v3|coap-client-01": {
+          "benign>benign": 172
+        },
+        "exp_20261222T054051Z_attack_flood_udp_v3|coap-sensor-01": {
+          "benign>benign": 172
+        },
+        "exp_20261222T054051Z_attack_flood_udp_v3|gateway": {
+          "benign>benign": 172
+        },
+        "exp_20261222T054051Z_attack_flood_udp_v3|plc-01": {
+          "benign>benign": 172
+        },
+        "exp_20261222T054051Z_attack_flood_udp_v3|plc-poller-01": {
+          "benign>benign": 172
+        },
+        "exp_20261222T054051Z_attack_flood_udp_v3|smart-plug-01": {
+          "benign>benign": 172
+        },
+        "exp_20261222T054051Z_attack_flood_udp_v3|temp-sensor-01": {
+          "benign>benign": 172
+        },
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11|attacker-01": {
+          "benign>benign": 151,
+          "attack>attack": 21,
+          "benign>attack": 1
+        },
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11|broker": {
+          "benign>benign": 173
+        },
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11|coap-client-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11|coap-sensor-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11|gateway": {
+          "benign>benign": 173
+        },
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11|plc-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11|plc-poller-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11|smart-plug-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T055524Z_attack_flood_udp_v3_s11|temp-sensor-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T055148Z_attack_scan_host_v3|attacker-01": {
+          "benign>benign": 152,
+          "attack>attack": 31
+        },
+        "exp_20261222T055148Z_attack_scan_host_v3|coap-client-01": {
+          "benign>benign": 183
+        },
+        "exp_20261222T055148Z_attack_scan_host_v3|coap-sensor-01": {
+          "benign>benign": 183
+        },
+        "exp_20261222T055148Z_attack_scan_host_v3|gateway": {
+          "benign>benign": 183
+        },
+        "exp_20261222T055148Z_attack_scan_host_v3|plc-01": {
+          "benign>benign": 183
+        },
+        "exp_20261222T055148Z_attack_scan_host_v3|plc-poller-01": {
+          "benign>benign": 183
+        },
+        "exp_20261222T055148Z_attack_scan_host_v3|smart-plug-01": {
+          "benign>benign": 183
+        },
+        "exp_20261222T055148Z_attack_scan_host_v3|temp-sensor-01": {
+          "benign>benign": 183
+        },
+        "exp_20261222T061632Z_attack_scan_host_v3_s11|attacker-01": {
+          "benign>benign": 152,
+          "attack>attack": 31,
+          "benign>attack": 1
+        },
+        "exp_20261222T061632Z_attack_scan_host_v3_s11|coap-client-01": {
+          "benign>benign": 184
+        },
+        "exp_20261222T061632Z_attack_scan_host_v3_s11|coap-sensor-01": {
+          "benign>benign": 184
+        },
+        "exp_20261222T061632Z_attack_scan_host_v3_s11|gateway": {
+          "benign>benign": 184
+        },
+        "exp_20261222T061632Z_attack_scan_host_v3_s11|plc-01": {
+          "benign>benign": 184
+        },
+        "exp_20261222T061632Z_attack_scan_host_v3_s11|plc-poller-01": {
+          "benign>benign": 184
+        },
+        "exp_20261222T061632Z_attack_scan_host_v3_s11|smart-plug-01": {
+          "benign>benign": 184
+        },
+        "exp_20261222T061632Z_attack_scan_host_v3_s11|temp-sensor-01": {
+          "benign>benign": 184
+        },
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3|attacker-01": {
+          "benign>benign": 151,
+          "attack>attack": 21,
+          "benign>attack": 1
+        },
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3|coap-client-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3|coap-sensor-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3|gateway": {
+          "benign>benign": 173
+        },
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3|plc-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3|plc-poller-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3|smart-plug-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3|temp-sensor-01": {
+          "benign>benign": 173
+        },
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11|attacker-01": {
+          "benign>benign": 153,
+          "attack>attack": 21
+        },
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11|coap-client-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11|coap-sensor-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11|gateway": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11|plc-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11|plc-poller-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11|smart-plug-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11|temp-sensor-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3|attacker-01": {
+          "benign>benign": 142,
+          "attack>attack": 21
+        },
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3|coap-client-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3|coap-sensor-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3|gateway": {
+          "benign>benign": 163
+        },
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3|plc-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3|plc-poller-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3|smart-plug-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3|temp-sensor-01": {
+          "benign>benign": 163
+        },
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11|attacker-01": {
+          "benign>benign": 152,
+          "attack>attack": 22
+        },
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11|coap-client-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11|coap-sensor-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11|gateway": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11|plc-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11|plc-poller-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11|smart-plug-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11|temp-sensor-01": {
+          "benign>benign": 174
+        },
+        "exp_20261222T043017Z_attack_flood_icmp_v3|attacker-01": {
+          "benign>benign": 151,
+          "attack>attack": 11
+        },
+        "exp_20261222T043017Z_attack_flood_icmp_v3|coap-client-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T043017Z_attack_flood_icmp_v3|coap-sensor-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T043017Z_attack_flood_icmp_v3|gateway": {
+          "benign>benign": 162
+        },
+        "exp_20261222T043017Z_attack_flood_icmp_v3|plc-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T043017Z_attack_flood_icmp_v3|plc-poller-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T043017Z_attack_flood_icmp_v3|smart-plug-01": {
+          "benign>benign": 162
+        },
+        "exp_20261222T043017Z_attack_flood_icmp_v3|temp-sensor-01": {
+          "benign>benign": 162
+        }
+      }
+    }
+  },
+  "receptive_field": 29,
+  "history": [
+    {
+      "epoch": 0,
+      "train_loss": 0.8904232418948056,
+      "val_loss": 0.6430450677871704,
+      "val_macro_f1": 0.7943586217819124
+    },
+    {
+      "epoch": 1,
+      "train_loss": 0.5102213866896668,
+      "val_loss": 0.3701249063014984,
+      "val_macro_f1": 0.8152757350674085
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.2443833598996153,
+      "val_loss": 0.16652250289916992,
+      "val_macro_f1": 0.6656675945460667
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.15078396354106963,
+      "val_loss": 0.14528702199459076,
+      "val_macro_f1": 0.9270190654142926
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.09971640733055986,
+      "val_loss": 0.12120696157217026,
+      "val_macro_f1": 0.9183169381038456
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.08725259505788792,
+      "val_loss": 0.12010582536458969,
+      "val_macro_f1": 0.9215368050097558
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.05595316160586364,
+      "val_loss": 0.14041826128959656,
+      "val_macro_f1": 0.9281220604072189
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.06290248197513292,
+      "val_loss": 0.13777658343315125,
+      "val_macro_f1": 0.9231647219038102
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.08751537730397542,
+      "val_loss": 0.13653886318206787,
+      "val_macro_f1": 0.894899816299123
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.07481116529582817,
+      "val_loss": 0.12954868376255035,
+      "val_macro_f1": 0.9450562709568691
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.06395776503725195,
+      "val_loss": 0.10483864694833755,
+      "val_macro_f1": 0.8941684772260254
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.042971386066284464,
+      "val_loss": 0.13544827699661255,
+      "val_macro_f1": 0.9804446166303067
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.038340642482389296,
+      "val_loss": 0.13911202549934387,
+      "val_macro_f1": 0.9303278823374572
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.03437947004973386,
+      "val_loss": 0.1403713971376419,
+      "val_macro_f1": 0.9199209221588137
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.0473881773056403,
+      "val_loss": 0.139449805021286,
+      "val_macro_f1": 0.9676815985549269
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.031227987506758145,
+      "val_loss": 0.12390939891338348,
+      "val_macro_f1": 0.9405983215286007
+    },
+    {
+      "epoch": 16,
+      "train_loss": 0.047367167918999906,
+      "val_loss": 0.1288222223520279,
+      "val_macro_f1": 0.8312898793647217
+    },
+    {
+      "epoch": 17,
+      "train_loss": 0.02968681894968833,
+      "val_loss": 0.11695307493209839,
+      "val_macro_f1": 0.9173326625461167
+    },
+    {
+      "epoch": 18,
+      "train_loss": 0.024474682708157804,
+      "val_loss": 0.15580342710018158,
+      "val_macro_f1": 0.8364457269211447
+    },
+    {
+      "epoch": 19,
+      "train_loss": 0.018056239155478035,
+      "val_loss": 0.1289493590593338,
+      "val_macro_f1": 0.9702115671925249
+    },
+    {
+      "epoch": 20,
+      "train_loss": 0.01836986961710664,
+      "val_loss": 0.12108930200338364,
+      "val_macro_f1": 0.9436905402979716
+    },
+    {
+      "epoch": 21,
+      "train_loss": 0.015748007689183628,
+      "val_loss": 0.15313848853111267,
+      "val_macro_f1": 0.966236142503498
+    },
+    {
+      "epoch": 22,
+      "train_loss": 0.01446090387697849,
+      "val_loss": 0.18643029034137726,
+      "val_macro_f1": 0.9825434512437166
+    },
+    {
+      "epoch": 23,
+      "train_loss": 0.019318452364501967,
+      "val_loss": 0.19301795959472656,
+      "val_macro_f1": 0.9742534475557509
+    },
+    {
+      "epoch": 24,
+      "train_loss": 0.027578468113143146,
+      "val_loss": 0.15207351744174957,
+      "val_macro_f1": 0.9401370404421119
+    },
+    {
+      "epoch": 25,
+      "train_loss": 0.026705780018267514,
+      "val_loss": 0.14651311933994293,
+      "val_macro_f1": 0.9546923909161572
+    },
+    {
+      "epoch": 26,
+      "train_loss": 0.03328853308899054,
+      "val_loss": 0.19781658053398132,
+      "val_macro_f1": 0.7075058885174119
+    },
+    {
+      "epoch": 27,
+      "train_loss": 0.01917241998985041,
+      "val_loss": 0.17195717990398407,
+      "val_macro_f1": 0.968215652178612
+    },
+    {
+      "epoch": 28,
+      "train_loss": 0.006586781578409295,
+      "val_loss": 0.1758423149585724,
+      "val_macro_f1": 0.9783634878857603
+    },
+    {
+      "epoch": 29,
+      "train_loss": 0.011808244383756957,
+      "val_loss": 0.12920896708965302,
+      "val_macro_f1": 0.841754543991855
+    },
+    {
+      "epoch": 30,
+      "train_loss": 0.01862076717744085,
+      "val_loss": 0.1436632126569748,
+      "val_macro_f1": 0.8204530518248813
+    },
+    {
+      "epoch": 31,
+      "train_loss": 0.008785307224495675,
+      "val_loss": 0.1762462854385376,
+      "val_macro_f1": 0.9603940197980063
+    },
+    {
+      "epoch": 32,
+      "train_loss": 0.008407991980605063,
+      "val_loss": 0.19214683771133423,
+      "val_macro_f1": 0.9742534475557509
+    },
+    {
+      "epoch": 33,
+      "train_loss": 0.005779108060183202,
+      "val_loss": 0.21002770960330963,
+      "val_macro_f1": 0.9825434512437166
+    },
+    {
+      "epoch": 34,
+      "train_loss": 0.00478471601043794,
+      "val_loss": 0.2015981525182724,
+      "val_macro_f1": 0.9804446166303067
+    },
+    {
+      "epoch": 35,
+      "train_loss": 0.007391899283496382,
+      "val_loss": 0.1911831945180893,
+      "val_macro_f1": 0.9783634878857603
+    },
+    {
+      "epoch": 36,
+      "train_loss": 0.006899425736517479,
+      "val_loss": 0.17879410088062286,
+      "val_macro_f1": 0.9183169381038456
+    },
+    {
+      "epoch": 37,
+      "train_loss": 0.03241675964197698,
+      "val_loss": 0.30674177408218384,
+      "val_macro_f1": 0.6139977255884081
+    },
+    {
+      "epoch": 38,
+      "train_loss": 0.03640803947005193,
+      "val_loss": 0.18184246122837067,
+      "val_macro_f1": 0.9531960826669624
+    },
+    {
+      "epoch": 39,
+      "train_loss": 0.033829452500340154,
+      "val_loss": 0.19136647880077362,
+      "val_macro_f1": 0.9419068756908588
+    },
+    {
+      "epoch": 40,
+      "train_loss": 0.014861216637201581,
+      "val_loss": 0.18196344375610352,
+      "val_macro_f1": 0.968215652178612
+    },
+    {
+      "epoch": 41,
+      "train_loss": 0.015029437637058517,
+      "val_loss": 0.18756523728370667,
+      "val_macro_f1": 0.9762998389402797
+    },
+    {
+      "epoch": 42,
+      "train_loss": 0.004793731539452474,
+      "val_loss": 0.19803708791732788,
+      "val_macro_f1": 0.9846602217104072
+    },
+    {
+      "epoch": 43,
+      "train_loss": 0.011362347129287883,
+      "val_loss": 0.1819934993982315,
+      "val_macro_f1": 0.964272833914803
+    },
+    {
+      "epoch": 44,
+      "train_loss": 0.022465151137685428,
+      "val_loss": 0.18786737322807312,
+      "val_macro_f1": 0.9722240952449062
+    },
+    {
+      "epoch": 45,
+      "train_loss": 0.006354461862213711,
+      "val_loss": 0.20971232652664185,
+      "val_macro_f1": 0.9783634878857603
+    },
+    {
+      "epoch": 46,
+      "train_loss": 0.005436472738261406,
+      "val_loss": 0.2275962084531784,
+      "val_macro_f1": 0.9783634878857603
+    },
+    {
+      "epoch": 47,
+      "train_loss": 0.003743025953102779,
+      "val_loss": 0.24827851355075836,
+      "val_macro_f1": 0.9825434512437166
+    },
+    {
+      "epoch": 48,
+      "train_loss": 0.004362275766447489,
+      "val_loss": 0.24215763807296753,
+      "val_macro_f1": 0.9804446166303067
+    },
+    {
+      "epoch": 49,
+      "train_loss": 0.005653444792683259,
+      "val_loss": 0.20965051651000977,
+      "val_macro_f1": 0.9744670575935928
+    },
+    {
+      "epoch": 50,
+      "train_loss": 0.00792790927997557,
+      "val_loss": 0.21757133305072784,
+      "val_macro_f1": 0.9783634878857603
+    },
+    {
+      "epoch": 51,
+      "train_loss": 0.004257080447680765,
+      "val_loss": 0.254185289144516,
+      "val_macro_f1": 0.9825434512437166
+    },
+    {
+      "epoch": 52,
+      "train_loss": 0.005027747269171957,
+      "val_loss": 0.2690007984638214,
+      "val_macro_f1": 0.9762998389402797
+    },
+    {
+      "epoch": 53,
+      "train_loss": 0.003740291951137462,
+      "val_loss": 0.2546899914741516,
+      "val_macro_f1": 0.9825434512437166
+    },
+    {
+      "epoch": 54,
+      "train_loss": 0.017920869147269872,
+      "val_loss": 0.19672982394695282,
+      "val_macro_f1": 0.9623255255362115
+    },
+    {
+      "epoch": 55,
+      "train_loss": 0.010526125067303679,
+      "val_loss": 0.19845446944236755,
+      "val_macro_f1": 0.9513538660348912
+    },
+    {
+      "epoch": 56,
+      "train_loss": 0.0057540847014148685,
+      "val_loss": 0.21790356934070587,
+      "val_macro_f1": 0.9785445396297925
+    },
+    {
+      "epoch": 57,
+      "train_loss": 0.004041426814003972,
+      "val_loss": 0.22787317633628845,
+      "val_macro_f1": 0.9742534475557509
+    },
+    {
+      "epoch": 58,
+      "train_loss": 0.0029228983158927015,
+      "val_loss": 0.23121611773967743,
+      "val_macro_f1": 0.9762998389402797
+    },
+    {
+      "epoch": 59,
+      "train_loss": 0.0039276180645521986,
+      "val_loss": 0.25367721915245056,
+      "val_macro_f1": 0.9804446166303067
+    },
+    {
+      "epoch": 60,
+      "train_loss": 0.0033072112147002138,
+      "val_loss": 0.2660238444805145,
+      "val_macro_f1": 0.9783634878857603
+    },
+    {
+      "epoch": 61,
+      "train_loss": 0.0024040177826444714,
+      "val_loss": 0.2642580568790436,
+      "val_macro_f1": 0.9846602217104072
+    },
+    {
+      "epoch": 62,
+      "train_loss": 0.002508860096044864,
+      "val_loss": 0.23163865506649017,
+      "val_macro_f1": 0.9846602217104072
+    },
+    {
+      "epoch": 63,
+      "train_loss": 0.0022208762910352117,
+      "val_loss": 0.2690415680408478,
+      "val_macro_f1": 0.9825434512437166
+    },
+    {
+      "epoch": 64,
+      "train_loss": 0.0025067548382552538,
+      "val_loss": 0.28457584977149963,
+      "val_macro_f1": 0.9867951620145177
+    },
+    {
+      "epoch": 65,
+      "train_loss": 0.010356072720132023,
+      "val_loss": 0.23155216872692108,
+      "val_macro_f1": 0.966236142503498
+    },
+    {
+      "epoch": 66,
+      "train_loss": 0.006974805139347898,
+      "val_loss": 0.24891993403434753,
+      "val_macro_f1": 0.8472234378998312
+    },
+    {
+      "epoch": 67,
+      "train_loss": 0.12194406800518488,
+      "val_loss": 0.1631322056055069,
+      "val_macro_f1": 0.7567772782161939
+    },
+    {
+      "epoch": 68,
+      "train_loss": 0.024020487937858027,
+      "val_loss": 0.13883712887763977,
+      "val_macro_f1": 0.9762998389402797
+    },
+    {
+      "epoch": 69,
+      "train_loss": 0.008134463000818909,
+      "val_loss": 0.14371556043624878,
+      "val_macro_f1": 0.9742534475557509
+    },
+    {
+      "epoch": 70,
+      "train_loss": 0.007146392250305495,
+      "val_loss": 0.1526140570640564,
+      "val_macro_f1": 0.9804446166303067
+    },
+    {
+      "epoch": 71,
+      "train_loss": 0.00371075165825957,
+      "val_loss": 0.1651468575000763,
+      "val_macro_f1": 0.9783634878857603
+    },
+    {
+      "epoch": 72,
+      "train_loss": 0.001794158292009294,
+      "val_loss": 0.18243719637393951,
+      "val_macro_f1": 0.9846602217104072
+    },
+    {
+      "epoch": 73,
+      "train_loss": 0.002014052804391399,
+      "val_loss": 0.18902261555194855,
+      "val_macro_f1": 0.9867951620145177
+    },
+    {
+      "epoch": 74,
+      "train_loss": 0.007337249675793382,
+      "val_loss": 0.1640891283750534,
+      "val_macro_f1": 0.9744670575935928
+    },
+    {
+      "epoch": 75,
+      "train_loss": 0.012233202461142746,
+      "val_loss": 0.17207199335098267,
+      "val_macro_f1": 0.966236142503498
+    },
+    {
+      "epoch": 76,
+      "train_loss": 0.005345311167384106,
+      "val_loss": 0.17057040333747864,
+      "val_macro_f1": 0.9722240952449062
+    },
+    {
+      "epoch": 77,
+      "train_loss": 0.004008631884242962,
+      "val_loss": 0.18077179789543152,
+      "val_macro_f1": 0.9806089591329561
+    },
+    {
+      "epoch": 78,
+      "train_loss": 0.0032195830372748553,
+      "val_loss": 0.17208649218082428,
+      "val_macro_f1": 0.9742534475557509
+    },
+    {
+      "epoch": 79,
+      "train_loss": 0.004224227145772706,
+      "val_loss": 0.1577458381652832,
+      "val_macro_f1": 0.9665115782544103
+    },
+    {
+      "epoch": 80,
+      "train_loss": 0.005799004101806785,
+      "val_loss": 0.16379721462726593,
+      "val_macro_f1": 0.9764973113610744
+    },
+    {
+      "epoch": 81,
+      "train_loss": 0.006511084324044445,
+      "val_loss": 0.1718498170375824,
+      "val_macro_f1": 0.9785445396297925
+    },
+    {
+      "epoch": 82,
+      "train_loss": 0.0025708527370572206,
+      "val_loss": 0.20487889647483826,
+      "val_macro_f1": 0.9804446166303067
+    },
+    {
+      "epoch": 83,
+      "train_loss": 0.0022797553894952733,
+      "val_loss": 0.22442346811294556,
+      "val_macro_f1": 0.9783634878857603
+    },
+    {
+      "epoch": 84,
+      "train_loss": 0.005510527403796337,
+      "val_loss": 0.18155349791049957,
+      "val_macro_f1": 0.9806089591329561
+    },
+    {
+      "epoch": 85,
+      "train_loss": 0.004716420137215604,
+      "val_loss": 0.21823424100875854,
+      "val_macro_f1": 0.9742534475557509
+    },
+    {
+      "epoch": 86,
+      "train_loss": 0.0019051627084352182,
+      "val_loss": 0.22486010193824768,
+      "val_macro_f1": 0.9783634878857603
+    },
+    {
+      "epoch": 87,
+      "train_loss": 0.004197525169490691,
+      "val_loss": 0.22254641354084015,
+      "val_macro_f1": 0.9742534475557509
+    },
+    {
+      "epoch": 88,
+      "train_loss": 0.0021600807168985284,
+      "val_loss": 0.2395029366016388,
+      "val_macro_f1": 0.9783634878857603
+    },
+    {
+      "epoch": 89,
+      "train_loss": 0.003118206751107875,
+      "val_loss": 0.26359543204307556,
+      "val_macro_f1": 0.9783634878857603
+    }
+  ],
+  "early_stopping_used": true,
+  "epochs_run": 90,
+  "best_epoch": 64,
+  "params": 5505
+}

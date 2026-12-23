@@ -1,0 +1,342 @@
+{
+ "note": "Memory (Windows only): each model gets a fresh process that has imported the same libraries. `load_and_predict_mb` is the peak private memory of the process minus its private memory just before the\ncheckpoint is read. NumPy and torch each reserve about 32 MB at their first matrix product or convolution, whatever its size; both are triggered before, and given as `library_buffers_mb`, so that they are not\ncharged to a model. `process_peak_mb` is the whole process, most of it Python, torch and scikit-learn.",
+ "batch": 9,
+ "models": {
+  "tcn_2s": {
+   "input_shape": [
+    8,
+    24
+   ],
+   "binary": {
+    "bytes": 30455,
+    "parameters": 5505,
+    "macs_per_input": 43024,
+    "memory": {
+     "load_and_predict_mb": 2.85,
+     "of_three": [
+      2.85,
+      2.85,
+      2.85
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 306.0,
+     "library_buffers_mb": 64.8
+    }
+   },
+   "multiclass": {
+    "bytes": 30991,
+    "parameters": 5624,
+    "macs_per_input": 43136,
+    "memory": {
+     "load_and_predict_mb": 2.86,
+     "of_three": [
+      2.86,
+      2.86,
+      2.88
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 306.1,
+     "library_buffers_mb": 64.8
+    }
+   }
+  },
+  "tcn_1s": {
+   "input_shape": [
+    8,
+    24
+   ],
+   "binary": {
+    "bytes": 30521,
+    "parameters": 5505,
+    "macs_per_input": 43024,
+    "memory": {
+     "load_and_predict_mb": 2.87,
+     "of_three": [
+      2.87,
+      2.86,
+      2.89
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 306.5,
+     "library_buffers_mb": 64.5
+    }
+   },
+   "multiclass": {
+    "bytes": 31057,
+    "parameters": 5624,
+    "macs_per_input": 43136,
+    "memory": {
+     "load_and_predict_mb": 2.91,
+     "of_three": [
+      2.91,
+      2.86,
+      3.0
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 306.2,
+     "library_buffers_mb": 64.8
+    }
+   }
+  },
+  "tcn_flow8": {
+   "input_shape": [
+    8,
+    27
+   ],
+   "binary": {
+    "bytes": 31547,
+    "parameters": 5697,
+    "macs_per_input": 44560,
+    "memory": {
+     "load_and_predict_mb": 2.85,
+     "of_three": [
+      2.85,
+      2.86,
+      2.85
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 306.6,
+     "library_buffers_mb": 65.0
+    }
+   },
+   "multiclass": {
+    "bytes": 32147,
+    "parameters": 5816,
+    "macs_per_input": 44672,
+    "memory": {
+     "load_and_predict_mb": 2.86,
+     "of_three": [
+      2.86,
+      2.86,
+      2.86
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 306.2,
+     "library_buffers_mb": 65.0
+    }
+   }
+  },
+  "rf_flow": {
+   "input_shape": [
+    27
+   ],
+   "binary": {
+    "bytes": 1523719,
+    "nodes_visited_per_input": 1129.0874035989718,
+    "nodes": 10960,
+    "memory": {
+     "load_and_predict_mb": 2.51,
+     "of_three": [
+      2.45,
+      2.51,
+      2.64
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 308.0,
+     "library_buffers_mb": 65.0
+    }
+   },
+   "multiclass": {
+    "bytes": 1782967,
+    "nodes_visited_per_input": 1447.6529562982005,
+    "nodes": 9232,
+    "memory": {
+     "load_and_predict_mb": 3.27,
+     "of_three": [
+      3.62,
+      3.22,
+      3.27
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 308.3,
+     "library_buffers_mb": 64.8
+    }
+   }
+  },
+  "lgbm_flow": {
+   "input_shape": [
+    27
+   ],
+   "binary": {
+    "bytes": 548579,
+    "nodes_visited_per_input": 1116.1362467866325,
+    "nodes": 9072,
+    "memory": {
+     "load_and_predict_mb": 2.84,
+     "of_three": [
+      2.95,
+      2.82,
+      2.84
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 306.7,
+     "library_buffers_mb": 65.0
+    }
+   },
+   "multiclass": {
+    "bytes": 2409619,
+    "nodes_visited_per_input": 6189.948586118252,
+    "nodes": 37008,
+    "memory": {
+     "load_and_predict_mb": 6.86,
+     "of_three": [
+      6.86,
+      6.32,
+      7.79
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 311.8,
+     "library_buffers_mb": 65.0
+    }
+   }
+  },
+  "rf_bin2s": {
+   "input_shape": [
+    192
+   ],
+   "binary": {
+    "bytes": 1953096,
+    "nodes_visited_per_input": 1182.2592592592594,
+    "nodes": 13090,
+    "memory": {
+     "load_and_predict_mb": 3.11,
+     "of_three": [
+      3.01,
+      4.0,
+      3.11
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 308.4,
+     "library_buffers_mb": 64.5
+    }
+   },
+   "multiclass": {
+    "bytes": 2363224,
+    "nodes_visited_per_input": 1646.6084656084656,
+    "nodes": 11666,
+    "memory": {
+     "load_and_predict_mb": 4.15,
+     "of_three": [
+      4.39,
+      4.15,
+      3.72
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 309.3,
+     "library_buffers_mb": 64.8
+    }
+   }
+  },
+  "lgbm_bin2s": {
+   "input_shape": [
+    192
+   ],
+   "binary": {
+    "bytes": 466612,
+    "nodes_visited_per_input": 927.4656084656085,
+    "nodes": 7518,
+    "memory": {
+     "load_and_predict_mb": 2.55,
+     "of_three": [
+      2.29,
+      2.55,
+      3.0
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 307.5,
+     "library_buffers_mb": 64.8
+    }
+   },
+   "multiclass": {
+    "bytes": 2321940,
+    "nodes_visited_per_input": 5491.751322751323,
+    "nodes": 35334,
+    "memory": {
+     "load_and_predict_mb": 6.37,
+     "of_three": [
+      6.25,
+      6.59,
+      6.37
+     ],
+     "upper_bound_only": false,
+     "process_peak_mb": 311.5,
+     "library_buffers_mb": 64.8
+    }
+   }
+  },
+  "logreg_flow": {
+   "input_shape": [
+    27
+   ],
+   "binary": {
+    "bytes": 2010,
+    "parameters": 28,
+    "macs_per_input": 27,
+    "memory": {
+     "load_and_predict_mb": 0.0,
+     "of_three": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "upper_bound_only": true,
+     "process_peak_mb": 304.4,
+     "library_buffers_mb": 64.8
+    }
+   },
+   "multiclass": {
+    "bytes": 2838,
+    "parameters": 224,
+    "macs_per_input": 216,
+    "memory": {
+     "load_and_predict_mb": 0.0,
+     "of_three": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "upper_bound_only": true,
+     "process_peak_mb": 304.4,
+     "library_buffers_mb": 64.5
+    }
+   }
+  },
+  "logreg_bin2s": {
+   "input_shape": [
+    192
+   ],
+   "binary": {
+    "bytes": 2555,
+    "parameters": 193,
+    "macs_per_input": 192,
+    "memory": {
+     "load_and_predict_mb": 0.0,
+     "of_three": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "upper_bound_only": true,
+     "process_peak_mb": 303.9,
+     "library_buffers_mb": 64.8
+    }
+   },
+   "multiclass": {
+    "bytes": 8007,
+    "parameters": 1544,
+    "macs_per_input": 1536,
+    "memory": {
+     "load_and_predict_mb": 0.0,
+     "of_three": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "upper_bound_only": true,
+     "process_peak_mb": 304.4,
+     "library_buffers_mb": 64.5
+    }
+   }
+  }
+ }
+}
