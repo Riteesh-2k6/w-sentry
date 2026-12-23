@@ -1,0 +1,20 @@
+{
+  "schema": "iotv2-mqttbin",
+  "version": "0.1.0",
+  "record": "MQTT control packets of one device in one time bin; same (exp_id, device_id, bin_index) key as iotv2-timebin 0.1.0",
+  "source": "reassembled TCP streams of the capture on the broker ports; the device is the inventory address of the client, never the client id it claims",
+  "identity": "topics and client ids are read to compute counts and are not written out",
+  "visibility": "all values are 0 when MQTT is absent, encrypted or could not be parsed; mqtt_visible tells the difference from silence only within an observed stream",
+  "fields": [
+    {"name": "mqtt_visible", "role": "feature", "group": "behaviour", "description": "1 if at least one MQTT control packet was parsed"},
+    {"name": "mqtt_connects", "role": "feature", "group": "behaviour", "description": "CONNECT packets"},
+    {"name": "mqtt_refused", "role": "feature", "group": "behaviour", "description": "CONNACK with a non-zero code, plus SUBACK failure codes (>= 0x80). Mosquitto 2 grants forbidden subscriptions with code 0, so this does not see topic abuse"},
+    {"name": "mqtt_publishes", "role": "feature", "group": "behaviour", "description": "PUBLISH packets sent by the device"},
+    {"name": "mqtt_subscribes", "role": "feature", "group": "behaviour", "description": "topic filters in SUBSCRIBE packets"},
+    {"name": "mqtt_topics", "role": "feature", "group": "behaviour", "description": "distinct topics and filters used"},
+    {"name": "mqtt_wildcards", "role": "feature", "group": "behaviour", "description": "topic filters containing + or #"},
+    {"name": "mqtt_topics_new", "role": "feature", "group": "behaviour", "description": "topics and filters this device had not used earlier in the capture (causal; every topic is new at the start)"},
+    {"name": "mqtt_outside_ns", "role": "feature", "group": "policy", "description": "publishes and filters outside the namespace the gateway configuration gives this device"},
+    {"name": "mqtt_id_mismatch", "role": "feature", "group": "policy", "description": "CONNECTs whose client id is not the device's inventory name"}
+  ]
+}

@@ -1,0 +1,1715 @@
+{
+ "variant": "F",
+ "features": [
+  "fwd_pkts",
+  "bwd_pkts",
+  "fwd_bytes",
+  "bwd_bytes",
+  "fwd_payload_bytes",
+  "bwd_payload_bytes",
+  "pkt_len_mean",
+  "pkt_len_max",
+  "iat_mean",
+  "flows_seen",
+  "new_flows",
+  "closed_flows",
+  "distinct_peers",
+  "distinct_dst_ports",
+  "syn_cnt",
+  "ack_cnt",
+  "fin_cnt",
+  "rst_cnt",
+  "psh_cnt",
+  "tcp_pkts",
+  "udp_pkts",
+  "icmp_pkts",
+  "arp_pkts",
+  "active"
+ ],
+ "labels": [
+  "benign",
+  "flood_icmp",
+  "flood_tcp",
+  "flood_udp",
+  "mqtt_auth_abuse",
+  "mqtt_topic_abuse",
+  "scan_host",
+  "scan_port"
+ ],
+ "runs": [
+  {
+   "model": "tcn",
+   "seed": 0,
+   "part": "train",
+   "scores": {
+    "model": {
+     "n": 10940,
+     "macro_f1": 0.9162117107438383,
+     "binary_macro_f1": 0.9187126702427147,
+     "per_class_f1": {
+      "benign": 0.9976817507418397,
+      "flood_icmp": 1.0,
+      "flood_tcp": 0.9411764705882353,
+      "flood_udp": 0.9565217391304348,
+      "mqtt_auth_abuse": 0.9166666666666666,
+      "mqtt_topic_abuse": 0.5176470588235295,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9953742251827181,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 22,
+     "topic_fp": 41,
+     "benign_alarms": 50,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 10940,
+     "macro_f1": 0.9738307892130509,
+     "binary_macro_f1": 0.981250107117761,
+     "per_class_f1": {
+      "benign": 0.999537251272559,
+      "flood_icmp": 1.0,
+      "flood_tcp": 0.9411764705882353,
+      "flood_udp": 0.9565217391304348,
+      "mqtt_auth_abuse": 0.9166666666666666,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9991673605328892,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 9,
+     "missed_attacks": 1
+    },
+    "rule": {
+     "n": 10940,
+     "macro_f1": 0.24646019924992293,
+     "binary_macro_f1": 0.6356265987132781,
+     "per_class_f1": {
+      "benign": 0.9949374079528719,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 110
+    }
+   }
+  },
+  {
+   "model": "tcn",
+   "seed": 0,
+   "part": "val",
+   "scores": {
+    "model": {
+     "n": 4714,
+     "macro_f1": 0.9107279932077897,
+     "binary_macro_f1": 0.9285005748468844,
+     "per_class_f1": {
+      "benign": 0.9978462201163041,
+      "flood_tcp": 0.96,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.55,
+      "scan_host": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9957016978293574,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 11,
+     "topic_fp": 18,
+     "benign_alarms": 20,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 4714,
+     "macro_f1": 0.9780967140339146,
+     "binary_macro_f1": 0.9876436743948309,
+     "per_class_f1": {
+      "benign": 0.999677592692101,
+      "flood_tcp": 0.96,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9995701697829358,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 2,
+     "missed_attacks": 1
+    },
+    "rule": {
+     "n": 4714,
+     "macro_f1": 0.3244884145813931,
+     "binary_macro_f1": 0.6381198379762383,
+     "per_class_f1": {
+      "benign": 0.9945495351074062,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 51
+    }
+   }
+  },
+  {
+   "model": "tcn",
+   "seed": 0,
+   "part": "test",
+   "scores": {
+    "model": {
+     "n": 5519,
+     "macro_f1": 0.9221742494578966,
+     "binary_macro_f1": 0.9199502983068548,
+     "per_class_f1": {
+      "benign": 0.9977953334558148,
+      "flood_icmp": 1.0,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.5,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9956003666361136,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 11,
+     "topic_fp": 22,
+     "benign_alarms": 24,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 5519,
+     "macro_f1": 0.978963076537078,
+     "binary_macro_f1": 0.9882345918774129,
+     "per_class_f1": {
+      "benign": 0.9997249977083142,
+      "flood_icmp": 1.0,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9996333638863428,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 2,
+     "missed_attacks": 1
+    },
+    "rule": {
+     "n": 5519,
+     "macro_f1": 0.24343196782543736,
+     "binary_macro_f1": 0.6326725302464085,
+     "per_class_f1": {
+      "benign": 0.9950747902225465,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 54
+    }
+   }
+  },
+  {
+   "model": "rf",
+   "seed": 0,
+   "part": "train",
+   "scores": {
+    "model": {
+     "n": 10940,
+     "macro_f1": 0.9779567500486435,
+     "binary_macro_f1": 0.9886671583780156,
+     "per_class_f1": {
+      "benign": 0.9997223764575236,
+      "flood_icmp": 0.9230769230769231,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9777777777777777,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9994449070219261,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 22,
+     "topic_fp": 1,
+     "benign_alarms": 6,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 10940,
+     "macro_f1": 0.9778275542933893,
+     "binary_macro_f1": 0.9885830055846565,
+     "per_class_f1": {
+      "benign": 0.9997224021467568,
+      "flood_icmp": 0.9230769230769231,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9995374225182718,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 5,
+     "missed_attacks": 1
+    },
+    "rule": {
+     "n": 10940,
+     "macro_f1": 0.24646019924992293,
+     "binary_macro_f1": 0.6356265987132781,
+     "per_class_f1": {
+      "benign": 0.9949374079528719,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 110
+    }
+   }
+  },
+  {
+   "model": "rf",
+   "seed": 0,
+   "part": "val",
+   "scores": {
+    "model": {
+     "n": 4714,
+     "macro_f1": 0.9599565320052007,
+     "binary_macro_f1": 0.9754840096524562,
+     "per_class_f1": {
+      "benign": 0.9993551160791058,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.8695652173913043,
+      "scan_host": 0.967741935483871
+     },
+     "per_class_recall": {
+      "benign": 0.9991403395658714,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.9375
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 2,
+     "benign_alarms": 4,
+     "missed_attacks": 2
+    },
+    "hybrid": {
+     "n": 4714,
+     "macro_f1": 0.9737949967874471,
+     "binary_macro_f1": 0.983391642268517,
+     "per_class_f1": {
+      "benign": 0.9995701697829358,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.967741935483871
+     },
+     "per_class_recall": {
+      "benign": 0.9995701697829358,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.9375
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 2,
+     "missed_attacks": 2
+    },
+    "rule": {
+     "n": 4714,
+     "macro_f1": 0.3244884145813931,
+     "binary_macro_f1": 0.6381198379762383,
+     "per_class_f1": {
+      "benign": 0.9945495351074062,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 51
+    }
+   }
+  },
+  {
+   "model": "rf",
+   "seed": 0,
+   "part": "test",
+   "scores": {
+    "model": {
+     "n": 5519,
+     "macro_f1": 0.9377953681143469,
+     "binary_macro_f1": 0.9662539362255037,
+     "per_class_f1": {
+      "benign": 0.9991745391176741,
+      "flood_icmp": 0.6666666666666666,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.88,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9985334555453712,
+      "flood_icmp": 0.8333333333333334,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 11,
+     "topic_fp": 3,
+     "benign_alarms": 8,
+     "missed_attacks": 1
+    },
+    "hybrid": {
+     "n": 5519,
+     "macro_f1": 0.9468659460627125,
+     "binary_macro_f1": 0.9729615479099143,
+     "per_class_f1": {
+      "benign": 0.9993582103236454,
+      "flood_icmp": 0.6666666666666666,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.999083409715857,
+      "flood_icmp": 0.8333333333333334,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 5,
+     "missed_attacks": 2
+    },
+    "rule": {
+     "n": 5519,
+     "macro_f1": 0.24343196782543736,
+     "binary_macro_f1": 0.6326725302464085,
+     "per_class_f1": {
+      "benign": 0.9950747902225465,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 54
+    }
+   }
+  },
+  {
+   "model": "tcn",
+   "seed": 1,
+   "part": "train",
+   "scores": {
+    "model": {
+     "n": 10940,
+     "macro_f1": 0.9451695645215908,
+     "binary_macro_f1": 0.9558671017239908,
+     "per_class_f1": {
+      "benign": 0.9988422173852638,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 0.9166666666666666,
+      "mqtt_auth_abuse": 0.9361702127659575,
+      "mqtt_topic_abuse": 0.7096774193548387,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.997687112591359,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 22,
+     "topic_fp": 18,
+     "benign_alarms": 25,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 10940,
+     "macro_f1": 0.9786513625944793,
+     "binary_macro_f1": 0.9848895445040207,
+     "per_class_f1": {
+      "benign": 0.9996298352766981,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 0.9166666666666666,
+      "mqtt_auth_abuse": 0.9361702127659575,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9993523915255805,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 7,
+     "missed_attacks": 1
+    },
+    "rule": {
+     "n": 10940,
+     "macro_f1": 0.24646019924992293,
+     "binary_macro_f1": 0.6356265987132781,
+     "per_class_f1": {
+      "benign": 0.9949374079528719,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 110
+    }
+   }
+  },
+  {
+   "model": "tcn",
+   "seed": 1,
+   "part": "val",
+   "scores": {
+    "model": {
+     "n": 4714,
+     "macro_f1": 0.9211898642827875,
+     "binary_macro_f1": 0.954578302804891,
+     "per_class_f1": {
+      "benign": 0.9987088444157521,
+      "flood_tcp": 1.0,
+      "flood_udp": 0.9166666666666666,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.6875,
+      "scan_host": 0.967741935483871
+     },
+     "per_class_recall": {
+      "benign": 0.9974210186976145,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 0.9375
+     },
+     "topic_true": 11,
+     "topic_found": 11,
+     "topic_fp": 10,
+     "benign_alarms": 12,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 4714,
+     "macro_f1": 0.96546232469146,
+     "binary_macro_f1": 0.9794061239913849,
+     "per_class_f1": {
+      "benign": 0.999462654486835,
+      "flood_tcp": 1.0,
+      "flood_udp": 0.9166666666666666,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.967741935483871
+     },
+     "per_class_recall": {
+      "benign": 0.9993552546744036,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.9375
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 3,
+     "missed_attacks": 2
+    },
+    "rule": {
+     "n": 4714,
+     "macro_f1": 0.3244884145813931,
+     "binary_macro_f1": 0.6381198379762383,
+     "per_class_f1": {
+      "benign": 0.9945495351074062,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 51
+    }
+   }
+  },
+  {
+   "model": "tcn",
+   "seed": 1,
+   "part": "test",
+   "scores": {
+    "model": {
+     "n": 5519,
+     "macro_f1": 0.937327902707664,
+     "binary_macro_f1": 0.9468640583831038,
+     "per_class_f1": {
+      "benign": 0.9986232216613126,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 0.9166666666666666,
+      "mqtt_auth_abuse": 0.9166666666666666,
+      "mqtt_topic_abuse": 0.6666666666666666,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.997250229147571,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 11,
+     "topic_fp": 11,
+     "benign_alarms": 15,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 5519,
+     "macro_f1": 0.9731569830646112,
+     "binary_macro_f1": 0.9806868199356531,
+     "per_class_f1": {
+      "benign": 0.9995415788026039,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 0.9166666666666666,
+      "mqtt_auth_abuse": 0.9166666666666666,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9992667277726857,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 4,
+     "missed_attacks": 1
+    },
+    "rule": {
+     "n": 5519,
+     "macro_f1": 0.24343196782543736,
+     "binary_macro_f1": 0.6326725302464085,
+     "per_class_f1": {
+      "benign": 0.9950747902225465,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 54
+    }
+   }
+  },
+  {
+   "model": "rf",
+   "seed": 1,
+   "part": "train",
+   "scores": {
+    "model": {
+     "n": 10940,
+     "macro_f1": 0.9752939595204907,
+     "binary_macro_f1": 0.9868268930234654,
+     "per_class_f1": {
+      "benign": 0.9996760908796446,
+      "flood_icmp": 0.9230769230769231,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9565217391304348,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9993523915255805,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 22,
+     "topic_fp": 2,
+     "benign_alarms": 7,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 10940,
+     "macro_f1": 0.9778275542933893,
+     "binary_macro_f1": 0.9885830055846565,
+     "per_class_f1": {
+      "benign": 0.9997224021467568,
+      "flood_icmp": 0.9230769230769231,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9995374225182718,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 5,
+     "missed_attacks": 1
+    },
+    "rule": {
+     "n": 10940,
+     "macro_f1": 0.24646019924992293,
+     "binary_macro_f1": 0.6356265987132781,
+     "per_class_f1": {
+      "benign": 0.9949374079528719,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 110
+    }
+   }
+  },
+  {
+   "model": "rf",
+   "seed": 1,
+   "part": "val",
+   "scores": {
+    "model": {
+     "n": 4714,
+     "macro_f1": 0.9599565320052007,
+     "binary_macro_f1": 0.9754840096524562,
+     "per_class_f1": {
+      "benign": 0.9993551160791058,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.8695652173913043,
+      "scan_host": 0.967741935483871
+     },
+     "per_class_recall": {
+      "benign": 0.9991403395658714,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.9375
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 2,
+     "benign_alarms": 4,
+     "missed_attacks": 2
+    },
+    "hybrid": {
+     "n": 4714,
+     "macro_f1": 0.9737949967874471,
+     "binary_macro_f1": 0.983391642268517,
+     "per_class_f1": {
+      "benign": 0.9995701697829358,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.967741935483871
+     },
+     "per_class_recall": {
+      "benign": 0.9995701697829358,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.9375
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 2,
+     "missed_attacks": 2
+    },
+    "rule": {
+     "n": 4714,
+     "macro_f1": 0.3244884145813931,
+     "binary_macro_f1": 0.6381198379762383,
+     "per_class_f1": {
+      "benign": 0.9945495351074062,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 51
+    }
+   }
+  },
+  {
+   "model": "rf",
+   "seed": 1,
+   "part": "test",
+   "scores": {
+    "model": {
+     "n": 5519,
+     "macro_f1": 0.9118841245610553,
+     "binary_macro_f1": 0.9512556856590608,
+     "per_class_f1": {
+      "benign": 0.9988076676144181,
+      "flood_icmp": 0.6666666666666666,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.75,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.998166819431714,
+      "flood_icmp": 0.8333333333333334,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.8181818181818182,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 9,
+     "topic_fp": 4,
+     "benign_alarms": 10,
+     "missed_attacks": 3
+    },
+    "hybrid": {
+     "n": 5519,
+     "macro_f1": 0.9372390925106223,
+     "binary_macro_f1": 0.9693301991119707,
+     "per_class_f1": {
+      "benign": 0.9992664588300019,
+      "flood_icmp": 0.6666666666666666,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9989000916590284,
+      "flood_icmp": 0.8333333333333334,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 6,
+     "missed_attacks": 2
+    },
+    "rule": {
+     "n": 5519,
+     "macro_f1": 0.24343196782543736,
+     "binary_macro_f1": 0.6326725302464085,
+     "per_class_f1": {
+      "benign": 0.9950747902225465,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 54
+    }
+   }
+  },
+  {
+   "model": "tcn",
+   "seed": 2,
+   "part": "train",
+   "scores": {
+    "model": {
+     "n": 10940,
+     "macro_f1": 0.9547714402029486,
+     "binary_macro_f1": 0.9624113478658451,
+     "per_class_f1": {
+      "benign": 0.9990276427281567,
+      "flood_icmp": 1.0,
+      "flood_tcp": 0.9795918367346939,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.7333333333333333,
+      "scan_host": 0.9696969696969697,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9980571745767416,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 22,
+     "topic_fp": 16,
+     "benign_alarms": 21,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 10940,
+     "macro_f1": 0.9852846417194208,
+     "binary_macro_f1": 0.9885830055846565,
+     "per_class_f1": {
+      "benign": 0.9997224021467568,
+      "flood_icmp": 1.0,
+      "flood_tcp": 0.9795918367346939,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 0.9696969696969697,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9995374225182718,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 5,
+     "missed_attacks": 1
+    },
+    "rule": {
+     "n": 10940,
+     "macro_f1": 0.24646019924992293,
+     "binary_macro_f1": 0.6356265987132781,
+     "per_class_f1": {
+      "benign": 0.9949374079528719,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 110
+    }
+   }
+  },
+  {
+   "model": "tcn",
+   "seed": 2,
+   "part": "val",
+   "scores": {
+    "model": {
+     "n": 4714,
+     "macro_f1": 0.946986086377422,
+     "binary_macro_f1": 0.964632356067294,
+     "per_class_f1": {
+      "benign": 0.9990321539950532,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.7586206896551724,
+      "scan_host": 0.967741935483871
+     },
+     "per_class_recall": {
+      "benign": 0.998280679131743,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 0.9375
+     },
+     "topic_true": 11,
+     "topic_found": 11,
+     "topic_fp": 7,
+     "benign_alarms": 8,
+     "missed_attacks": 1
+    },
+    "hybrid": {
+     "n": 4714,
+     "macro_f1": 0.9793870481616861,
+     "binary_macro_f1": 0.9874421367725528,
+     "per_class_f1": {
+      "benign": 0.9996776619748576,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.967741935483871
+     },
+     "per_class_recall": {
+      "benign": 0.9997850848914679,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.9375
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 1,
+     "missed_attacks": 2
+    },
+    "rule": {
+     "n": 4714,
+     "macro_f1": 0.3244884145813931,
+     "binary_macro_f1": 0.6381198379762383,
+     "per_class_f1": {
+      "benign": 0.9945495351074062,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 51
+    }
+   }
+  },
+  {
+   "model": "tcn",
+   "seed": 2,
+   "part": "test",
+   "scores": {
+    "model": {
+     "n": 5519,
+     "macro_f1": 0.9411574454068007,
+     "binary_macro_f1": 0.9533042147718449,
+     "per_class_f1": {
+      "benign": 0.9988070111039735,
+      "flood_icmp": 1.0,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.7096774193548387,
+      "scan_host": 0.9411764705882353,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9976168652612283,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 11,
+     "topic_fp": 9,
+     "benign_alarms": 13,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 5519,
+     "macro_f1": 0.9715872079973937,
+     "binary_macro_f1": 0.9806868199356531,
+     "per_class_f1": {
+      "benign": 0.9995415788026039,
+      "flood_icmp": 1.0,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.9411764705882353,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9992667277726857,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 4,
+     "missed_attacks": 1
+    },
+    "rule": {
+     "n": 5519,
+     "macro_f1": 0.24343196782543736,
+     "binary_macro_f1": 0.6326725302464085,
+     "per_class_f1": {
+      "benign": 0.9950747902225465,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 54
+    }
+   }
+  },
+  {
+   "model": "rf",
+   "seed": 2,
+   "part": "train",
+   "scores": {
+    "model": {
+     "n": 10940,
+     "macro_f1": 0.9922048731590716,
+     "binary_macro_f1": 0.994270226388907,
+     "per_class_f1": {
+      "benign": 0.9998612074947952,
+      "flood_icmp": 1.0,
+      "flood_tcp": 0.96,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9777777777777777,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9997224535109631,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 1.0,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 22,
+     "topic_fp": 1,
+     "benign_alarms": 3,
+     "missed_attacks": 0
+    },
+    "hybrid": {
+     "n": 10940,
+     "macro_f1": 0.9920756757977948,
+     "binary_macro_f1": 0.9942271881146915,
+     "per_class_f1": {
+      "benign": 0.9998612203358468,
+      "flood_icmp": 1.0,
+      "flood_tcp": 0.96,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9998149690073087,
+      "flood_icmp": 1.0,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 2,
+     "missed_attacks": 1
+    },
+    "rule": {
+     "n": 10940,
+     "macro_f1": 0.24646019924992293,
+     "binary_macro_f1": 0.6356265987132781,
+     "per_class_f1": {
+      "benign": 0.9949374079528719,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9767441860465116,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9545454545454546,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 22,
+     "topic_found": 21,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 110
+    }
+   }
+  },
+  {
+   "model": "rf",
+   "seed": 2,
+   "part": "val",
+   "scores": {
+    "model": {
+     "n": 4714,
+     "macro_f1": 0.9542405993860599,
+     "binary_macro_f1": 0.9716237772761475,
+     "per_class_f1": {
+      "benign": 0.999247554552295,
+      "flood_tcp": 0.8888888888888888,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.8695652173913043,
+      "scan_host": 0.967741935483871
+     },
+     "per_class_recall": {
+      "benign": 0.9989254244573393,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.9375
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 2,
+     "benign_alarms": 5,
+     "missed_attacks": 2
+    },
+    "hybrid": {
+     "n": 4714,
+     "macro_f1": 0.9680790718734246,
+     "binary_macro_f1": 0.9794061239913849,
+     "per_class_f1": {
+      "benign": 0.999462654486835,
+      "flood_tcp": 0.8888888888888888,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.967741935483871
+     },
+     "per_class_recall": {
+      "benign": 0.9993552546744036,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.9375
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 3,
+     "missed_attacks": 2
+    },
+    "rule": {
+     "n": 4714,
+     "macro_f1": 0.3244884145813931,
+     "binary_macro_f1": 0.6381198379762383,
+     "per_class_f1": {
+      "benign": 0.9945495351074062,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 51
+    }
+   }
+  },
+  {
+   "model": "rf",
+   "seed": 2,
+   "part": "test",
+   "scores": {
+    "model": {
+     "n": 5519,
+     "macro_f1": 0.8948227340633059,
+     "binary_macro_f1": 0.9380690328001843,
+     "per_class_f1": {
+      "benign": 0.9984402238737499,
+      "flood_icmp": 0.5882352941176471,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.6923076923076923,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9974335472043996,
+      "flood_icmp": 0.8333333333333334,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.8181818181818182,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 9,
+     "topic_fp": 6,
+     "benign_alarms": 14,
+     "missed_attacks": 3
+    },
+    "hybrid": {
+     "n": 5519,
+     "macro_f1": 0.9274122267577237,
+     "binary_macro_f1": 0.9622280198420955,
+     "per_class_f1": {
+      "benign": 0.9990829053558328,
+      "flood_icmp": 0.5882352941176471,
+      "flood_tcp": 0.9230769230769231,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 0.9565217391304348,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "per_class_recall": {
+      "benign": 0.9985334555453712,
+      "flood_icmp": 0.8333333333333334,
+      "flood_tcp": 1.0,
+      "flood_udp": 1.0,
+      "mqtt_auth_abuse": 1.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 1.0,
+      "scan_port": 1.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 8,
+     "missed_attacks": 2
+    },
+    "rule": {
+     "n": 5519,
+     "macro_f1": 0.24343196782543736,
+     "binary_macro_f1": 0.6326725302464085,
+     "per_class_f1": {
+      "benign": 0.9950747902225465,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9523809523809523,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "per_class_recall": {
+      "benign": 1.0,
+      "flood_icmp": 0.0,
+      "flood_tcp": 0.0,
+      "flood_udp": 0.0,
+      "mqtt_auth_abuse": 0.0,
+      "mqtt_topic_abuse": 0.9090909090909091,
+      "scan_host": 0.0,
+      "scan_port": 0.0
+     },
+     "topic_true": 11,
+     "topic_found": 10,
+     "topic_fp": 0,
+     "benign_alarms": 0,
+     "missed_attacks": 54
+    }
+   }
+  }
+ ]
+}

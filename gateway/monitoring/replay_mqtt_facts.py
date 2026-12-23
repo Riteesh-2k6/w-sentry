@@ -1,0 +1,63 @@
+"""Recorded captures -> MQTT protocol facts -> policy engine -> dry-run nftables text. No model, nothing is enforced.
+
+Only captures that are already scored (check_allowed): exploratory, no real-time claim.
+
+    python gateway/monitoring/replay_mqtt_facts.py      writes experiments/results/E-MQTT-3/summary.json
+"""
+import json
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "gateway"), str(ROOT / "feature-extractor/python")]
+import mqttbins  # noqa: E402
+from enforcement.nft_dryrun import apply  # noqa: E402
+from monitoring.replay import replay  # noqa: E402
+from monitoring.replay_captures import ENGINEERING, GATEWAY_UPSTREAM, load_rows, manifest_path  # noqa: E402
+from policy.engine import PolicyEngine, __version__, inventory_from_manifest, protected_from_manifest  # noqa: E402
+
+RESTRICT = ("rate_limit", "block_temp", "isolate_device")
+
+
+def run(exp_id):
+    _, attack = load_rows(exp_id, ROOT)                  # refuses unscored captures, checks the PCAP hash
+    _, pcap, inventory = mqttbins.load(exp_id)
+    man, rules, started, by_device = manifest_path(exp_id), Counter(), [], {}
+    with tempfile.TemporaryDirectory() as td:
+        log = str(Path(td) / "decisions.jsonl")
+        eng = PolicyEngine(protected_from_manifest(man) | {GATEWAY_UPSTREAM}, ENGINEERING, inventory=inventory_from_manifest(man), log_path=log)
+        for rec in mqttbins.facts(mqttbins.events(pcap), inventory):
+            d = eng.handle(rec)
+            rules[d["rule"]] += 1
+            if d["rule"].startswith("R-MQTT"):
+                by_device.setdefault(d["rule"], Counter())[d["device_id"]] += 1
+            r = apply(d, eng.allowlist)
+            assert not r["error"] and not r["applied"], r
+            if d["enforce"] and d["action"] in RESTRICT:
+                inside = bool(attack) and d["device_id"] == attack["device"] and attack["start"] <= d["ts"] <= attack["end"]
+                started.append({"device": d["device_id"], "rule": d["rule"], "action": d["action"], "duration_s": d["duration_s"], "in_attack": inside,
+                                "s_after_attack_start": round(d["ts"] - attack["start"], 3) if attack else None})
+        eng.close()
+        assert replay(log)["mismatches"] == 0
+    return {"family": attack and attack["family"], "attack_s": attack and round(attack["end"] - attack["start"], 1), "rules": dict(rules), "mqtt_rules_by_device": by_device, "restrictions": started}
+
+
+def main():
+    split = json.loads((ROOT / "experiments/splits/identity_phase3b_h1a.json").read_text())["splits"]
+    parts = {n: split[n]["exp_ids"] for n in ("train", "val", "test")}
+    out = {}
+    for n, exps in parts.items():
+        out[n] = {}
+        for e in exps:
+            out[n][e] = r = run(e)
+            print(n, e, r["family"], r["rules"], r["restrictions"], flush=True)
+    dst = ROOT / "experiments/results/E-MQTT-3"
+    dst.mkdir(parents=True, exist_ok=True)
+    (dst / "summary.json").write_text(json.dumps({"exp_id": "E-MQTT-3", "engine_version": __version__, "mqttbins_version": mqttbins.__version__,
+        "note": "dry run on captures already scored; exploratory; packet time as clock; no real-time claim", "captures": out}, indent=1) + "\n", newline="\n")
+
+
+if __name__ == "__main__":
+    main()
