@@ -1,7 +1,7 @@
 #!/bin/sh
 # Load the generated nftables text into a kernel, inside a throwaway network namespace only.
-# Linux with nft, python3 and unprivileged user namespaces (or run as root). NOT run yet: left for the coordinator,
-# because the WSL testbed was capturing. Usage: sh gateway/enforcement/check_nft.sh
+# Linux with nft, python3 and unprivileged user namespaces (or run as root). First run 2026-12-23,
+# WSL2 Ubuntu, nftables 1.1.6: all checks passed. Usage: sh gateway/enforcement/check_nft.sh
 # The host's rules are never touched: everything runs after `unshare --net`, and the inner part stops if it sees a real interface.
 set -eu
 cd "$(dirname "$0")/../.."

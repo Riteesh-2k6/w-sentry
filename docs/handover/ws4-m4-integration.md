@@ -181,11 +181,11 @@ None of these is built. Each is needed before a decision may reach a real firewa
 - Reconciliation with the kernel: read the live sets at start and after each change, and report what was really applied.
 - A rate limit per address instead of one shared bucket.
 - The log on storage that survives a power cut (no `fsync` now), with rotation, and an alarm on `R-LOG-FAILED` and `R-IMPAIRED`.
-- `check_nft.sh` passed on the target kernel.
+- `check_nft.sh` passed on the target kernel. (Passed on the WSL2 test kernel with nftables 1.1.6 on 2026-12-23; the gateway board has not been tried.)
 
 ## Open
 
-- `sh gateway/enforcement/check_nft.sh` on Linux, for the coordinator. Generated text is checked only by pattern so far; repeated add and delete in one transaction and the flushed chain are unproven on a kernel.
+- Done 2026-12-23: `sh gateway/enforcement/check_nft.sh` on WSL2 Ubuntu, nftables 1.1.6, in a throwaway network namespace: all checks pass, and the host's rule set is the same before and after. The rules were loaded, not tested with traffic. The Linux log lock (`fcntl`) also refuses a second engine, from the same and from another process, and is free after a close.
 - Producers for protocol facts (MQTT CONNECT rate, Modbus writes, ARP). Without them the fast deterministic rules never fire on recorded traffic.
 - Live capture to time bins. `timebins.py` reads a finished capture; the adapter already takes one bin at a time.
 - B001 measured engine 0.1.0. Engine 0.5.0 writes every line unbuffered and works on copies; measure again with the latency benchmarks.
