@@ -39,3 +39,6 @@ had been used before. Values are means over training seeds 0, 1, 2; 11 topic-abu
 ## Check of the parser
 In all 31 captures, CONNECTs parsed minus CONNACK refusals equals the broker log's count of connected clients. The rule
 fired 236 times, always from the attacker inside a topic-abuse window, and never on benign traffic.
+
+## In the policy engine
+Engine 0.6.0 has the rule as `R-MQTT-TOPIC` (dry run): ADR-012, E-MQTT-3.

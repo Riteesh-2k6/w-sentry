@@ -109,6 +109,6 @@ def test_hostile_and_foreign_bytes_yield_nothing(tmp_path):
 
 def test_facts(tmp_path):
     f = list(M.facts(run(tmp_path, [(0, frame(True, 9, flags=2)), (0.1, frame(True, 10, connect("temp-sensor-01") * 12 + publish("admin/config")))]), INV))
-    assert f[0]["protocol"] == {"mqtt_topic_violation": {"operation": "publish"}} and f[-1]["protocol"] == {"mqtt_connect_rate": 12.0}
+    assert f[0]["protocol"] == {"mqtt_topic_violation": {"operation": "publish", "topic": "admin/config"}} and f[-1]["protocol"] == {"mqtt_connect_rate": 12.0}
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gateway/policy"))
     assert "admin" not in str(f)  # the topic itself is not passed on

@@ -176,7 +176,7 @@ def device_bins(evs, inventory, first_ts, bin_s, namespace=NAMESPACE):
 
 def facts(evs, inventory, namespace=NAMESPACE):
     """Protocol facts for gateway/policy/engine.py: CONNECTs per source in the second that just ended, and every
-    use of a topic outside the device's namespace (`mqtt_topic_violation`; engine 0.4.0 has no rule for it yet)."""
+    use of a topic outside the device's namespace (`mqtt_topic_violation`, rule R-MQTT-TOPIC)."""
     count, second = Counter(), None
     for ts, ip, port, up, kind, detail in evs:
         if second is not None and int(ts) != second:
@@ -190,7 +190,7 @@ def facts(evs, inventory, namespace=NAMESPACE):
             for t in [detail] if kind == PUBLISH else detail:
                 if not allowed(t, inventory.get(ip), port, namespace):
                     yield {"ts": ts, "device_id": inventory.get(ip, "unknown"), "src_ip": ip,
-                           "protocol": {"mqtt_topic_violation": {"operation": "publish" if kind == PUBLISH else "subscribe"}}}
+                           "protocol": {"mqtt_topic_violation": {"operation": "publish" if kind == PUBLISH else "subscribe", "topic": t[:200]}}}
     for src, n in sorted(count.items()):
         yield {"ts": second + 1.0, "device_id": inventory.get(src, "unknown"), "src_ip": src, "protocol": {"mqtt_connect_rate": float(n)}}
 

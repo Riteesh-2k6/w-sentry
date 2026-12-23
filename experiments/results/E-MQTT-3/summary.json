@@ -1,0 +1,302 @@
+{
+ "exp_id": "E-MQTT-3",
+ "engine_version": "0.6.0",
+ "mqttbins_version": "0.1.0",
+ "note": "dry run on captures already scored; exploratory; packet time as clock; no real-time claim",
+ "captures": {
+  "train": {
+   "exp_20261222T041848Z_benign_all_devices_v3": {
+    "family": null,
+    "attack_s": null,
+    "rules": {
+     "R-NONE": 275
+    },
+    "restrictions": []
+   },
+   "exp_20261222T043329Z_benign_all_devices_v3_s11": {
+    "family": null,
+    "attack_s": null,
+    "rules": {
+     "R-NONE": 293
+    },
+    "restrictions": []
+   },
+   "exp_20261222T040908Z_attack_syn_flood_v3": {
+    "family": "flood_tcp",
+    "attack_s": 10.0,
+    "rules": {
+     "R-NONE": 284
+    },
+    "restrictions": []
+   },
+   "exp_20261222T044005Z_attack_syn_flood_v3_s11": {
+    "family": "flood_tcp",
+    "attack_s": 10.0,
+    "rules": {
+     "R-NONE": 300
+    },
+    "restrictions": []
+   },
+   "exp_20261222T041209Z_attack_from_plug_to_broker": {
+    "family": "flood_tcp",
+    "attack_s": 10.0,
+    "rules": {
+     "R-NONE": 165
+    },
+    "restrictions": []
+   },
+   "exp_20261222T044708Z_attack_from_plug_to_broker_s11": {
+    "family": "flood_tcp",
+    "attack_s": 10.0,
+    "rules": {
+     "R-NONE": 174
+    },
+    "restrictions": []
+   },
+   "exp_20261222T042225Z_attack_from_poller_scan": {
+    "family": "scan_port",
+    "attack_s": 4.8,
+    "rules": {
+     "R-NONE": 183
+    },
+    "restrictions": []
+   },
+   "exp_20261222T054051Z_attack_flood_udp_v3": {
+    "family": "flood_udp",
+    "attack_s": 20.0,
+    "rules": {
+     "R-NONE": 298
+    },
+    "restrictions": []
+   },
+   "exp_20261222T055524Z_attack_flood_udp_v3_s11": {
+    "family": "flood_udp",
+    "attack_s": 20.0,
+    "rules": {
+     "R-NONE": 299
+    },
+    "restrictions": []
+   },
+   "exp_20261222T055148Z_attack_scan_host_v3": {
+    "family": "scan_host",
+    "attack_s": 30.0,
+    "rules": {
+     "R-NONE": 308
+    },
+    "restrictions": []
+   },
+   "exp_20261222T061632Z_attack_scan_host_v3_s11": {
+    "family": "scan_host",
+    "attack_s": 30.0,
+    "rules": {
+     "R-NONE": 314
+    },
+    "restrictions": []
+   },
+   "exp_20261222T054831Z_attack_mqtt_auth_abuse_v3": {
+    "family": "mqtt_auth_abuse",
+    "attack_s": 20.1,
+    "rules": {
+     "R-NONE": 320
+    },
+    "restrictions": []
+   },
+   "exp_20261222T060201Z_attack_mqtt_auth_abuse_v3_s11": {
+    "family": "mqtt_auth_abuse",
+    "attack_s": 20.1,
+    "rules": {
+     "R-NONE": 319
+    },
+    "restrictions": []
+   },
+   "exp_20261222T054517Z_attack_mqtt_topic_abuse_v3": {
+    "family": "mqtt_topic_abuse",
+    "attack_s": 20.3,
+    "rules": {
+     "R-NONE": 314,
+     "R-MQTT-TOPIC": 60
+    },
+    "restrictions": [
+     {
+      "device": "attacker-01",
+      "rule": "R-MQTT-TOPIC",
+      "action": "rate_limit",
+      "duration_s": 60,
+      "in_attack": true,
+      "s_after_attack_start": 0.013
+     }
+    ]
+   },
+   "exp_20261222T060850Z_attack_mqtt_topic_abuse_v3_s11": {
+    "family": "mqtt_topic_abuse",
+    "attack_s": 21.3,
+    "rules": {
+     "R-NONE": 306,
+     "R-MQTT-TOPIC": 56
+    },
+    "restrictions": [
+     {
+      "device": "attacker-01",
+      "rule": "R-MQTT-TOPIC",
+      "action": "rate_limit",
+      "duration_s": 60,
+      "in_attack": true,
+      "s_after_attack_start": 0.032
+     }
+    ]
+   },
+   "exp_20261222T043017Z_attack_flood_icmp_v3": {
+    "family": "flood_icmp",
+    "attack_s": 10.0,
+    "rules": {
+     "R-NONE": 286
+    },
+    "restrictions": []
+   }
+  },
+  "val": {
+   "exp_20261222T043639Z_benign_all_devices_v3_s13": {
+    "family": null,
+    "attack_s": null,
+    "rules": {
+     "R-NONE": 286
+    },
+    "restrictions": []
+   },
+   "exp_20261222T044337Z_attack_syn_flood_v3_s13": {
+    "family": "flood_tcp",
+    "attack_s": 10.0,
+    "rules": {
+     "R-NONE": 294
+    },
+    "restrictions": []
+   },
+   "exp_20261222T045023Z_attack_from_plug_to_broker_s13": {
+    "family": "flood_tcp",
+    "attack_s": 10.0,
+    "rules": {
+     "R-NONE": 167
+    },
+    "restrictions": []
+   },
+   "exp_20261222T055845Z_attack_flood_udp_v3_s13": {
+    "family": "flood_udp",
+    "attack_s": 20.0,
+    "rules": {
+     "R-NONE": 295
+    },
+    "restrictions": []
+   },
+   "exp_20261222T062001Z_attack_scan_host_v3_s13": {
+    "family": "scan_host",
+    "attack_s": 30.0,
+    "rules": {
+     "R-NONE": 286
+    },
+    "restrictions": []
+   },
+   "exp_20261222T060526Z_attack_mqtt_auth_abuse_v3_s13": {
+    "family": "mqtt_auth_abuse",
+    "attack_s": 20.0,
+    "rules": {
+     "R-NONE": 318
+    },
+    "restrictions": []
+   },
+   "exp_20261222T061234Z_attack_mqtt_topic_abuse_v3_s13": {
+    "family": "mqtt_topic_abuse",
+    "attack_s": 20.3,
+    "rules": {
+     "R-NONE": 306,
+     "R-MQTT-TOPIC": 60
+    },
+    "restrictions": [
+     {
+      "device": "attacker-01",
+      "rule": "R-MQTT-TOPIC",
+      "action": "rate_limit",
+      "duration_s": 60,
+      "in_attack": true,
+      "s_after_attack_start": 0.005
+     }
+    ]
+   }
+  },
+  "test": {
+   "exp_20261222T112716Z_benign_all_devices_v3_s17": {
+    "family": null,
+    "attack_s": null,
+    "rules": {
+     "R-NONE": 283
+    },
+    "restrictions": []
+   },
+   "exp_20261222T113031Z_attack_syn_flood_v3_s17": {
+    "family": "flood_tcp",
+    "attack_s": 10.0,
+    "rules": {
+     "R-NONE": 296
+    },
+    "restrictions": []
+   },
+   "exp_20261222T113350Z_attack_flood_udp_v3_s17": {
+    "family": "flood_udp",
+    "attack_s": 20.0,
+    "rules": {
+     "R-NONE": 283
+    },
+    "restrictions": []
+   },
+   "exp_20261222T113715Z_attack_flood_icmp_v3_s17": {
+    "family": "flood_icmp",
+    "attack_s": 10.0,
+    "rules": {
+     "R-NONE": 282
+    },
+    "restrictions": []
+   },
+   "exp_20261222T120638Z_attack_port_scan_v3_s17": {
+    "family": "scan_port",
+    "attack_s": 4.9,
+    "rules": {
+     "R-NONE": 285
+    },
+    "restrictions": []
+   },
+   "exp_20261222T115631Z_attack_scan_host_v3_s17": {
+    "family": "scan_host",
+    "attack_s": 30.0,
+    "rules": {
+     "R-NONE": 303
+    },
+    "restrictions": []
+   },
+   "exp_20261222T115956Z_attack_mqtt_auth_abuse_v3_s17": {
+    "family": "mqtt_auth_abuse",
+    "attack_s": 20.1,
+    "rules": {
+     "R-NONE": 319
+    },
+    "restrictions": []
+   },
+   "exp_20261222T120319Z_attack_mqtt_topic_abuse_v3_s17": {
+    "family": "mqtt_topic_abuse",
+    "attack_s": 20.3,
+    "rules": {
+     "R-NONE": 308,
+     "R-MQTT-TOPIC": 60
+    },
+    "restrictions": [
+     {
+      "device": "attacker-01",
+      "rule": "R-MQTT-TOPIC",
+      "action": "rate_limit",
+      "duration_s": 60,
+      "in_attack": true,
+      "s_after_attack_start": 0.017
+     }
+    ]
+   }
+  }
+ }
+}
