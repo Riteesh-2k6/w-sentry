@@ -3,6 +3,8 @@
 Date: 2026-12-23. Based on an external recommendation (ChatGPT, requested by the project lead) and checked against the project's own results. The project lead approved the limits below on 2026-12-23.
 The protocol is the binding text; where the two differ, the protocol holds.
 
+**P4-1 and P4-2 were scored on 2026-12-23: P4-1 not supported (one of 16 rows missed), P4-2 supported. See `results.md`. The text below is the plan as approved.**
+
 ## Goal
 Make the system behave sensibly when it meets something unfamiliar. Not another round of accuracy tuning.
 

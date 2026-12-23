@@ -140,7 +140,14 @@ Milestone check B003 (2026-12-22): PRs 14 and 15 merged; both extractors byte-id
 
 ## Phase 4: unfamiliar devices and attacks
 
-Plan `docs/phase4/plan.md`, protocol `experiments/configs/p4_protocol.md` (limits approved 2026-12-23), rows E-P4-1 to -4. Registered, nothing recorded or trained yet.
+Plan `docs/phase4/plan.md`, protocol `experiments/configs/p4_protocol.md` (limits approved 2026-12-23), rows E-P4-1 to -4. Scored once on 2026-12-23 on 74 new captures, results in `docs/phase4/results.md`.
+
+| Id | Status |
+|---|---|
+| E-P4-1 unseen devices | **not supported**: 15 of 16 rows met, idle `attacker-01` 0.65 % false alarms in one set (limit 0.5 %) |
+| E-P4-2 unseen attack families | **supported**: mean recall 84 % in both sets, FPR at most 0.45 %; MQTT topic abuse never found |
+| E-P4-3 MQTT facts | topic rule merged (ADR-012), failed logins not built, not evaluated |
+| E-P4-4 isolated replay | waits for ADR-013 (proposed) |
 
 ## Blockers (shared)
 
