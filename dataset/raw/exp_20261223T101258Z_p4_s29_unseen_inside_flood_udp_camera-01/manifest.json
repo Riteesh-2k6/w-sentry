@@ -1,0 +1,287 @@
+{
+  "exp_id": "exp_20261223T101258Z_p4_s29_unseen_inside_flood_udp_camera-01",
+  "scenario_id": "p4_s29_unseen_inside_flood_udp_camera-01",
+  "description": "Phase 4 evaluation, seed 29: unseen device camera-01 runs flood_udp while its workload goes on, inside its observation time. Run with --duration 450.",
+  "attack_family": "flood_udp",
+  "label_default": "benign",
+  "label_windows": [
+    {
+      "label": "flood_udp",
+      "attacker_ip": "10.10.1.14",
+      "target_ip": "10.10.2.10",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1798020905.75654,
+      "end_ts": 1798020925.772856,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        120,
+        140
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    }
+  ],
+  "condition": "P4",
+  "capture_set": "P4-29",
+  "attacker_identity": {
+    "device_id": "camera-01",
+    "ip": "10.10.1.14",
+    "mqtt_client_id": "camera-01",
+    "mac": "docker-assigned"
+  },
+  "network_config": {
+    "iot_lan": "10.10.1.0/24",
+    "upstream": "10.10.2.0/24",
+    "gateway": [
+      "10.10.1.254",
+      "10.10.2.254"
+    ],
+    "broker": "10.10.2.10",
+    "netem_delay_ms": 0,
+    "netem_jitter_ms": 0
+  },
+  "pair": {
+    "role": "unseen",
+    "device_id": "camera-01",
+    "family": "flood_udp"
+  },
+  "p4_row": "unseen_inside",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "smart-plug-02",
+      "role": "smart_plug",
+      "ip": "10.10.1.13",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "camera-01",
+      "role": "camera",
+      "ip": "10.10.1.14",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "thermostat-01",
+      "role": "thermostat",
+      "ip": "10.10.1.15",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "media-sink-01",
+      "role": "media_sink",
+      "ip": "10.10.2.42",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-23T10:12:58.272000+00:00",
+  "end_utc": "2026-12-23T10:21:05.570350+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1798020782.264331,
+    "last_packet_ts": 1798021255.982695,
+    "duration_s": 473.718364
+  },
+  "requested_duration_s": 450,
+  "generator_config": {
+    "SENSOR_SEED": "5291",
+    "PLUG_SEED": "5292",
+    "PLC_SEED": "5293",
+    "POLLER_SEED": "5294",
+    "COAP_SEED": "5295",
+    "COAP_CLIENT_SEED": "5296",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "PLUG2_SEED": "5297",
+    "CAMERA_SEED": "5298",
+    "THERMO_SEED": "5299",
+    "CAMERA_ATTACK_FAMILY": "flood_udp",
+    "CAMERA_ATTACK_TARGET_IP": "10.10.2.10",
+    "CAMERA_ATTACK_START_OFFSET_S": "120",
+    "CAMERA_ATTACK_RATE_PPS": "25",
+    "CAMERA_ATTACK_TARGET_PORT": "9999",
+    "CAMERA_ATTACK_DURATION_S": "20",
+    "CAMERA_ATTACK_SPORTS": "1024-32767",
+    "ATTACK_SEED": "29"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "573e2609951c541a95580ce2d99d47317a1235c6e8ff16f76a6810bc0cc04b27",
+  "compose_override_sha256": "574b2df49f9f7f5c230b711ecd171e8fb93400255f66fbf931b6b57a0eda70e5",
+  "git": {
+    "commit": "ff8ac9f51e1ca0f7bc51b1dee8f4e617f9a5bfe0",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261223T101258Z_p4_s29_unseen_inside_flood_udp_camera-01/exp_20261223T101258Z_p4_s29_unseen_inside_flood_udp_camera-01.pcap",
+    "sha256": "2516f093619af1a11ed4a83b3e4a3b3e8a93e033b8c23feae7ba466663597d5b",
+    "bytes": 5436211
+  },
+  "logs": [
+    "broker.log",
+    "camera-01.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "media-sink-01.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "smart-plug-02.log",
+    "temp-sensor-01.log",
+    "thermostat-01.log"
+  ],
+  "services": {
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "camera-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-client-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "media-sink-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-poller-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-02": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "thermostat-01": {
+      "state": "exited",
+      "exit_code": 137
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.2.0",
+    "schema_version": "0.2.0",
+    "flow_timeout_s": 120.0,
+    "flows": 1971,
+    "packets": 18981,
+    "ipv4": 18764,
+    "arp": 216,
+    "other": 1,
+    "tcp": 17170,
+    "udp": 1567,
+    "icmp": 27,
+    "ipv6": 1,
+    "peak_open_flows": 938,
+    "forced_evictions": 0,
+    "late_packets": 0
+  },
+  "processed": "dataset/processed/exp_20261223T101258Z_p4_s29_unseen_inside_flood_udp_camera-01/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  }
+}
