@@ -1,0 +1,153 @@
+{
+  "scenario_id": "p4_s31_benign",
+  "description": "Phase 4 evaluation, seed 31: benign, all devices and the three unseen ones; the thermostat moves its reports to another topic of its own namespace at 450 s. Run with --duration 900.",
+  "attack_family": "none",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "attacker-01",
+      "role": "attacker",
+      "ip": "10.10.1.66",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "smart-plug-02",
+      "role": "smart_plug",
+      "ip": "10.10.1.13",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "camera-01",
+      "role": "camera",
+      "ip": "10.10.1.14",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "thermostat-01",
+      "role": "thermostat",
+      "ip": "10.10.1.15",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "media-sink-01",
+      "role": "media_sink",
+      "ip": "10.10.2.42",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "env": {
+    "SENSOR_SEED": "311",
+    "PLUG_SEED": "312",
+    "PLC_SEED": "313",
+    "POLLER_SEED": "314",
+    "COAP_SEED": "315",
+    "COAP_CLIENT_SEED": "316",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "ATTACK_BENIGN_PHASE": "1",
+    "ATTACK_BENIGN_MIX": "1",
+    "ATTACK_BENIGN_PERIOD_S": "0.2",
+    "ATTACK_START_OFFSET_S": "440",
+    "ATTACK_DURATION_S": "10",
+    "ATTACK_BENIGN_AFTER_S": "700",
+    "ATTACK_RATE_PPS": "50",
+    "ATTACK_MAX_PPS": "200",
+    "ATTACK_TARGET_IP": "10.10.2.10",
+    "ATTACK_SEED": "31",
+    "ATTACK_FAMILY": "none",
+    "ATTACK_DISCOVERY_CIDR": "10.10.1.0/24",
+    "THERMO_TOPIC_CHANGE_S": "450",
+    "PLUG2_SEED": "317",
+    "CAMERA_SEED": "318",
+    "THERMO_SEED": "319"
+  },
+  "label_windows": [],
+  "compose_override": "p4",
+  "condition": "P4",
+  "p4_row": "benign",
+  "capture_set": "P4-31"
+}

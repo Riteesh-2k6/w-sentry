@@ -1,0 +1,110 @@
+# Override for Phase 4 (experiments/configs/p4_protocol.md): three benign devices that are in no development
+# capture, and the camera's upstream sink. Loaded only by scenarios with "compose_override": "p4", so the base
+# file renders as before. Behaviour: docs/dataset-documentation/phase4-devices.md. Each new device can also run
+# attack.py under its own address while it keeps working, as in condition D. Their MQTT namespace is
+# home/<client id>/# through the broker's existing anonymous ACL pattern.
+services:
+  # smart_plug.py on another schedule, through its environment only.
+  smart-plug-02:
+    build: ../devices
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u smart_plug.py"]
+    volumes:
+      - ../attackers/attack.py:/app/attack.py:ro
+    environment:
+      DEVICE_ID: smart-plug-02
+      BROKER_HOST: 10.10.2.10
+      BROKER_PORT: "1883"
+      PERIOD_S: "5.0"
+      JITTER: "0.3"
+      P_SELFCMD: "0.5"
+      P_RECONNECT: "0.08"
+      RECONNECT_GAP_S: "3-12"
+      SEED: ${PLUG2_SEED:-7}
+      ATTACK_FAMILY: ${PLUG2_ATTACK_FAMILY:-}
+      TARGET_IP: ${PLUG2_ATTACK_TARGET_IP:-10.10.2.10}
+      TARGET_PORT: ${PLUG2_ATTACK_TARGET_PORT:-1883}
+      START_OFFSET_S: ${PLUG2_ATTACK_START_OFFSET_S:-60}
+      ATTACK_DURATION_S: ${PLUG2_ATTACK_DURATION_S:-20}
+      RATE_PPS: ${PLUG2_ATTACK_RATE_PPS:-10}
+      MAX_PPS: "200"
+      ATTACK_SPORTS: ${PLUG2_ATTACK_SPORTS:-}
+      SCAN_PORT_LO: ${PLUG2_ATTACK_SCAN_PORT_LO:-1700}
+      SCAN_PORT_HI: ${PLUG2_ATTACK_SCAN_PORT_HI:-1899}
+      SWEEP_CIDRS: ${PLUG2_ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
+      SWEEP_ROUNDS: ${PLUG2_ATTACK_SWEEP_ROUNDS:-2}
+      ATTACK_CLIENT_ID: ${PLUG2_ATTACK_CLIENT_ID:-}
+      OWN_IP: 10.10.1.13
+    depends_on: [gateway, broker]
+    networks:
+      iot_lan: {ipv4_address: "10.10.1.13"}
+
+  camera-01:
+    build: ../devices
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u camera.py"]
+    volumes:
+      - ../attackers/attack.py:/app/attack.py:ro
+    environment:
+      DEVICE_ID: camera-01
+      SINK_HOST: 10.10.2.42
+      SINK_PORT: "9000"
+      SEED: ${CAMERA_SEED:-8}
+      ATTACK_FAMILY: ${CAMERA_ATTACK_FAMILY:-}
+      TARGET_IP: ${CAMERA_ATTACK_TARGET_IP:-10.10.2.10}
+      TARGET_PORT: ${CAMERA_ATTACK_TARGET_PORT:-9999}
+      START_OFFSET_S: ${CAMERA_ATTACK_START_OFFSET_S:-60}
+      ATTACK_DURATION_S: ${CAMERA_ATTACK_DURATION_S:-20}
+      RATE_PPS: ${CAMERA_ATTACK_RATE_PPS:-10}
+      MAX_PPS: "200"
+      ATTACK_SPORTS: ${CAMERA_ATTACK_SPORTS:-}
+      SCAN_PORT_LO: ${CAMERA_ATTACK_SCAN_PORT_LO:-1700}
+      SCAN_PORT_HI: ${CAMERA_ATTACK_SCAN_PORT_HI:-1899}
+      SWEEP_CIDRS: ${CAMERA_ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
+      SWEEP_ROUNDS: ${CAMERA_ATTACK_SWEEP_ROUNDS:-2}
+      ATTACK_CLIENT_ID: ${CAMERA_ATTACK_CLIENT_ID:-}
+      OWN_IP: 10.10.1.14
+    depends_on: [gateway, media-sink-01]
+    networks:
+      iot_lan: {ipv4_address: "10.10.1.14"}
+
+  thermostat-01:
+    build: ../devices
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$ATTACK_FAMILY\" ]; then python -u attack.py & fi; exec python -u thermostat.py"]
+    volumes:
+      - ../attackers/attack.py:/app/attack.py:ro
+    environment:
+      DEVICE_ID: thermostat-01
+      BROKER_HOST: 10.10.2.10
+      BROKER_PORT: "1883"
+      TOPIC_CHANGE_S: ${THERMO_TOPIC_CHANGE_S:-}
+      SEED: ${THERMO_SEED:-9}
+      ATTACK_FAMILY: ${THERMO_ATTACK_FAMILY:-}
+      TARGET_IP: ${THERMO_ATTACK_TARGET_IP:-10.10.2.10}
+      TARGET_PORT: ${THERMO_ATTACK_TARGET_PORT:-1884}
+      START_OFFSET_S: ${THERMO_ATTACK_START_OFFSET_S:-60}
+      ATTACK_DURATION_S: ${THERMO_ATTACK_DURATION_S:-20}
+      RATE_PPS: ${THERMO_ATTACK_RATE_PPS:-10}
+      MAX_PPS: "200"
+      ATTACK_SPORTS: ${THERMO_ATTACK_SPORTS:-}
+      SCAN_PORT_LO: ${THERMO_ATTACK_SCAN_PORT_LO:-1700}
+      SCAN_PORT_HI: ${THERMO_ATTACK_SCAN_PORT_HI:-1899}
+      SWEEP_CIDRS: ${THERMO_ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
+      SWEEP_ROUNDS: ${THERMO_ATTACK_SWEEP_ROUNDS:-2}
+      ATTACK_CLIENT_ID: ${THERMO_ATTACK_CLIENT_ID:-}
+      OWN_IP: 10.10.1.15
+    depends_on: [gateway, broker]
+    networks:
+      iot_lan: {ipv4_address: "10.10.1.15"}
+
+  media-sink-01:
+    build: ../devices
+    cap_add: [NET_ADMIN]
+    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && exec python -u media_sink.py"]
+    environment:
+      DEVICE_ID: media-sink-01
+      SINK_PORT: "9000"
+    depends_on: [gateway]
+    networks:
+      upstream: {ipv4_address: "10.10.2.42"}

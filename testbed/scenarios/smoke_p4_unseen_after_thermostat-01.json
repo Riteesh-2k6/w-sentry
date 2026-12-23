@@ -1,0 +1,175 @@
+{
+  "scenario_id": "smoke_p4_unseen_after_thermostat-01",
+  "description": "Smoke run, not data: thermostat-01 works and runs mqtt_auth_abuse, seed 99. Run with --duration 150.",
+  "attack_family": "mqtt_auth_abuse",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "smart-plug-02",
+      "role": "smart_plug",
+      "ip": "10.10.1.13",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "camera-01",
+      "role": "camera",
+      "ip": "10.10.1.14",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "thermostat-01",
+      "role": "thermostat",
+      "ip": "10.10.1.15",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "media-sink-01",
+      "role": "media_sink",
+      "ip": "10.10.2.42",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "env": {
+    "SENSOR_SEED": "991",
+    "PLUG_SEED": "992",
+    "PLC_SEED": "993",
+    "POLLER_SEED": "994",
+    "COAP_SEED": "995",
+    "COAP_CLIENT_SEED": "996",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "PLUG2_SEED": "997",
+    "CAMERA_SEED": "998",
+    "THERMO_SEED": "999",
+    "THERMO_ATTACK_FAMILY": "mqtt_auth_abuse",
+    "THERMO_ATTACK_TARGET_IP": "10.10.2.10",
+    "THERMO_ATTACK_START_OFFSET_S": "60",
+    "THERMO_ATTACK_RATE_PPS": "10",
+    "THERMO_ATTACK_TARGET_PORT": "1884",
+    "THERMO_ATTACK_DURATION_S": "20",
+    "THERMO_ATTACK_SPORTS": "1024-32767",
+    "ATTACK_SEED": "99"
+  },
+  "label_windows": [
+    {
+      "start_offset_s": 60,
+      "end_offset_s": 80,
+      "attacker_ip": "10.10.1.15",
+      "target_ip": "10.10.2.10",
+      "label": "mqtt_auth_abuse",
+      "attacker_port_range": [
+        1024,
+        32767
+      ]
+    }
+  ],
+  "condition": "P4",
+  "capture_set": "SMOKE-P4",
+  "pair": {
+    "role": "unseen",
+    "device_id": "thermostat-01",
+    "family": "mqtt_auth_abuse"
+  },
+  "attacker_identity": {
+    "device_id": "thermostat-01",
+    "ip": "10.10.1.15",
+    "mqtt_client_id": "thermostat-01",
+    "mac": "docker-assigned"
+  },
+  "network_config": {
+    "iot_lan": "10.10.1.0/24",
+    "upstream": "10.10.2.0/24",
+    "gateway": [
+      "10.10.1.254",
+      "10.10.2.254"
+    ],
+    "broker": "10.10.2.10",
+    "netem_delay_ms": 0,
+    "netem_jitter_ms": 0
+  },
+  "compose_override": "p4",
+  "p4_row": "unseen_after",
+  "smoke": true
+}

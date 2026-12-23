@@ -35,7 +35,7 @@ def sh(*args, env=None, check=True, capture=False):
 
 FILES = [COMPOSE]  # plus OVERRIDE for scenarios with "compose_override" (docs/handover/ws1-independent.md)
 OVERRIDE = COMPOSE.with_name("docker-compose.independent.yml")
-COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat", "pair")  # scenario -> manifest
+COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat", "pair", "p4_row")  # scenario -> manifest
 
 
 def compose(*args, env, **kw):
@@ -135,16 +135,20 @@ def main():
     scenario = json.loads((ROOT / "testbed" / "scenarios" / f"{a.scenario}.json").read_text())
     start = dt.datetime.now(dt.timezone.utc)
     exp_id = f"exp_{start.strftime('%Y%m%dT%H%M%SZ')}_{a.scenario}"
-    raw_dir = ROOT / "dataset" / "raw" / exp_id
-    proc_dir = ROOT / "dataset" / "processed" / exp_id
-    (raw_dir / "logs").mkdir(parents=True)
-    proc_dir.mkdir(parents=True)
-
     env = {**os.environ, "EXP_ID": exp_id, **scenario.get("env", {})}
     if o := scenario.get("compose_override"):  # true: conditions B and C; a name: docker-compose.<name>.yml
         FILES.append(OVERRIDE if o is True else COMPOSE.with_name(f"docker-compose.{o}.yml"))
     if os.environ.get("IOTV2_COMPOSE_EXTRA"):  # one-off control runs only (flood_repeats.py)
         FILES.append(Path(os.environ["IOTV2_COMPOSE_EXTRA"]))
+    if left := service_states(env):  # their logs would end up in this run's, and the label window with them
+        sys.exit("containers of the compose project already exist: "
+                 + ", ".join(f"{k} ({v['state']})" for k, v in sorted(left.items()))
+                 + ". Another session may be recording. Check with `docker compose ps -a`; nothing was removed.")
+    raw_dir = ROOT / "dataset" / "raw" / exp_id
+    proc_dir = ROOT / "dataset" / "processed" / exp_id
+    (raw_dir / "logs").mkdir(parents=True)
+    proc_dir.mkdir(parents=True)
+
     # compose service -> device_id (the log's file name); they differ only for a renamed attacker identity
     names = {"gateway": "gateway", "broker": "broker", **{d.get("service", d["device_id"]): d["device_id"]
              for d in scenario["devices"] if d["role"] not in ("gateway", "mqtt_broker")}}
@@ -153,7 +157,9 @@ def main():
         build = [] if os.environ.get("IOTV2_NO_BUILD") else ["--build"]  # campaigns: one prebuilt image set, no registry calls
         compose("up", "-d", *build, *services, env=env)
         print(f"recording {a.duration}s ...", flush=True)
+        t0 = time.time()
         time.sleep(a.duration)
+        print(f"recording done after {time.time() - t0:.1f}s of wall clock", flush=True)
     finally:
         if not a.keep:
             compose("stop", env=env, check=False)  # before the logs, so tcpdump's exit statistics are in gateway.log

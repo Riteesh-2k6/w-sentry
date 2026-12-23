@@ -1,0 +1,138 @@
+{
+  "scenario_id": "p4dev_flood_tcp_smart-plug_s13",
+  "description": "Phase 4 development capture, never evaluation: smart-plug-01 runs flood_tcp while its workload goes on, seed 13. Run with --duration 450.",
+  "attack_family": "flood_tcp",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "env": {
+    "SENSOR_SEED": "131",
+    "PLUG_SEED": "132",
+    "PLC_SEED": "133",
+    "POLLER_SEED": "134",
+    "COAP_SEED": "135",
+    "COAP_CLIENT_SEED": "136",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "PLUG_ATTACK_FAMILY": "flood_tcp",
+    "PLUG_ATTACK_TARGET_IP": "10.10.2.10",
+    "PLUG_ATTACK_START_OFFSET_S": "340",
+    "PLUG_ATTACK_DURATION_S": "20",
+    "PLUG_ATTACK_RATE_PPS": "21",
+    "PLUG_ATTACK_SPORTS": "1024-32767",
+    "PLUG_ATTACK_TARGET_PORT": "1883",
+    "ATTACK_SEED": "13"
+  },
+  "label_windows": [
+    {
+      "start_offset_s": 340,
+      "end_offset_s": 360,
+      "attacker_ip": "10.10.1.12",
+      "target_ip": "10.10.2.10",
+      "label": "flood_tcp",
+      "attacker_port_range": [
+        1024,
+        32767
+      ]
+    }
+  ],
+  "condition": "D",
+  "capture_set": "P4DEV13",
+  "pair": {
+    "role": "development",
+    "device_id": "smart-plug-01",
+    "family": "flood_tcp"
+  },
+  "attacker_identity": {
+    "device_id": "smart-plug-01",
+    "ip": "10.10.1.12",
+    "mqtt_client_id": "smart-plug-01",
+    "mac": "docker-assigned"
+  },
+  "network_config": {
+    "iot_lan": "10.10.1.0/24",
+    "upstream": "10.10.2.0/24",
+    "gateway": [
+      "10.10.1.254",
+      "10.10.2.254"
+    ],
+    "broker": "10.10.2.10",
+    "netem_delay_ms": 0,
+    "netem_jitter_ms": 0
+  },
+  "compose_override": "same-device"
+}

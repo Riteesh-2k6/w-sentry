@@ -86,6 +86,17 @@ def host_workload(pcap, rows, host, window, events, first_ts):
             "window_is_attack_events": bool(begin and end) and abs(begin[0] - s) < 1e-3 and abs(end[-1] - e) < 1e-3}
 
 
+def window_inside_capture(man):
+    cap = man["capture"]
+    return all(cap["first_packet_ts"] <= w["start_ts"] and w["end_ts"] <= cap["last_packet_ts"] for w in man["label_windows"])
+
+
+def one_run_per_log(events):
+    """False if an attack begin event occurs twice: the log then holds more than one run."""
+    begins = [e["event"] for e in events if e["event"].endswith("_begin") and not e["event"].startswith(("reconnect_", "idle_"))]
+    return len(begins) == len(set(begins))
+
+
 def report(manifest_path):
     rep = V.validate(manifest_path)
     man = json.loads(Path(manifest_path).read_text())
@@ -139,11 +150,14 @@ def report(manifest_path):
                                   "kernel_drops": rep["info"]["capture"]["tcpdump_dropped_by_kernel"]}
         rep["checks"]["achieved_rate_within_5pct"] = rates["within_5pct"]
         rep["checks"]["sent_equals_captured"] = rates["sent"] == captured
-    if man.get("condition") == "D":
+    if man.get("condition") == "D" or man.get("pair", {}).get("role") == "unseen":
         h = host_workload(ROOT / man["pcap"]["path"], rows, atk, w, evs, man["capture"]["first_packet_ts"])
         rep["attack"]["host_workload"] = h
-        rep["checks"]["host_benign_flow_starts_in_window"] = h["benign_flows_starting_in_window"] > 0
+        if man["condition"] == "D":  # a quiet unseen device keeps one session open: no flow need start in 20 s
+            rep["checks"]["host_benign_flow_starts_in_window"] = h["benign_flows_starting_in_window"] > 0
         rep["checks"]["window_is_attack_events"] = h["window_is_attack_events"]
+    rep["checks"]["window_inside_capture"] = window_inside_capture(man)
+    rep["checks"]["one_run_per_log"] = one_run_per_log(evs)
     rep["pass"] = all(rep["checks"].values())
     return rep
 
