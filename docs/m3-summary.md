@@ -12,7 +12,7 @@ What the frozen 2 s TCN can and cannot do, kept as separate claims. Numbers are 
 | Attack families absent from training | exploratory, **negative** | recall: SYN flood 0.80, port scan 0.43, host scan 0.06, the other four 0.00 | E-M3-CMP-3 |
 | Benign device absent from training | exploratory, **negative** | smart plug 88 % of benign units flagged; PLC poller 0.1 % | E-M3-CMP-3 |
 | Better than a classical model | **not shown** | Random Forest on the same windows: +0.017 in A to C (margin 0.02), lower in D. No model leads in every condition | E-M3-CMP-1, -2, -4 |
-| Cost, laptop only | measured | TCN 30 kB, 0.63 ms per decision; Random Forest on windows 1.9 MB, 10 ms; LightGBM on windows 0.47 MB, 0.47 ms | E-M3-CMP-1 (`latency_quiet_*.json`) |
+| Cost, laptop only | measured | binary models: TCN 30 kB, 0.63 ms per decision; Random Forest on windows 1.9 MB, 10 ms; LightGBM on windows 0.47 MB, 0.47 ms. The 8-class tree models are larger (2.3 to 2.4 MB) | E-M3-CMP-1 (`latency_quiet_*.json`) |
 
 - The verdict rule for condition D is the mean over training seeds in both sets, fixed before recording. It is met, so the verdict is "supported"; the spread is reported beside it.
 - Per-class precision and recall, confusion matrices and every single decision are in `experiments/results/E-M3-CMP-{2,3,4}/`.
