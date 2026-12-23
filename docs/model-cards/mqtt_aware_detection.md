@@ -41,4 +41,4 @@ In all 31 captures, CONNECTs parsed minus CONNACK refusals equals the broker log
 fired 236 times, always from the attacker inside a topic-abuse window, and never on benign traffic.
 
 ## In the policy engine
-Engine 0.6.0 has the rule as `R-MQTT-TOPIC` (dry run): ADR-012, E-MQTT-3.
+Engine 0.7.0 has the rule as `R-MQTT-TOPIC` (300 s block, dry run): ADR-012, E-MQTT-3.

@@ -44,7 +44,7 @@ import sys
 from collections import Counter, deque
 from pathlib import Path
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 IFACE_VERSION = "0.2"
 ACCEPTED_IFACE = ("0.1", "0.2")
 ACTIONS = ("allow", "log_only", "rate_limit", "block_temp", "isolate_device")
@@ -385,8 +385,8 @@ class PolicyEngine:
         if rate is not None and rate > self.cfg["mqtt_connect_rate_max"]:
             return ("rate_limit", "R-MQTT-CONNECT-STORM",
                     f"MQTT CONNECT storm: {rate:g}/s from {src_ip} exceeds {self.cfg['mqtt_connect_rate_max']:g}/s")
-        if "mqtt_topic_violation" in p:                  # the mildest restriction: one wrong topic may be a wrong setting
-            return ("rate_limit", "R-MQTT-TOPIC",
+        if "mqtt_topic_violation" in p:                  # not rate_limit: the abuse seen so far stays under the packet limit (ADR-012)
+            return ("block_temp", "R-MQTT-TOPIC",
                     f"MQTT {p['mqtt_topic_violation']['operation']} from {src_ip} outside the device's own topics")
         if "modbus_write" in p and src_ip not in self.engineering_hosts:
             fc = (p["modbus_write"] or {}).get("function", "?")

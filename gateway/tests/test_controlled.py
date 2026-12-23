@@ -821,15 +821,15 @@ def violation(dev, t, operation="subscribe"):
     return proto(dev, t, mqtt_topic_violation={"operation": operation})
 
 
-def test_topic_violation_limits_at_once_and_is_not_extended(tmp_path):
+def test_topic_violation_blocks_at_once_and_is_not_extended(tmp_path):
     log = tmp_path / "d.jsonl"
     e = engine(log_path=log)
     d = e.handle(violation("attacker-01", 0))
-    assert (d["action"], d["rule"], d["duration_s"], d["deterministic_only"], d["enforce"]) == ("rate_limit", "R-MQTT-TOPIC", 60, True, True)
+    assert (d["action"], d["rule"], d["duration_s"], d["deterministic_only"], d["enforce"]) == ("block_temp", "R-MQTT-TOPIC", 300, True, True)
     assert "subscribe" in d["reason"]
     d = e.handle(violation("attacker-01", 10, "publish"))
-    assert d["action"] == "rate_limit" and not d["enforce"] and d["duration_s"] == 50
-    assert e.handle(violation("attacker-01", 61))["enforce"]         # expired: a new violation starts a new limit
+    assert d["action"] == "block_temp" and not d["enforce"] and d["duration_s"] == 290
+    assert e.handle(violation("attacker-01", 301))["enforce"]        # expired: a new violation starts a new block
     e.close()
     assert replay(str(log))["mismatches"] == 0
 
@@ -840,9 +840,9 @@ def test_topic_violation_respects_the_safeguards():
     d = engine().handle(violation("camera-07", 0))
     assert d["action"] == "log_only" and d["rule"] == "R-UNKNOWN-DEVICE"
     e = engine()
-    e.handle(proto("attacker-01", 0, modbus_write={"function": 6}))
+    e.handle(proto("attacker-01", 0, arp_reply={"claimed_ip": "10.10.1.254", "src_mac": "de:ad:be:ef:00:01"}))
     d = e.handle(violation("attacker-01", 1))
-    assert d["action"] == "block_temp" and not d["enforce"]          # the stronger live restriction stays
+    assert d["action"] == "isolate_device" and not d["enforce"]      # the stronger live restriction stays
     e = engine()
     feed(e, [violation("temp-sensor-01", 0), violation("smart-plug-01", 1)])
     assert e.handle(violation("attacker-01", 2))["rule"] == "R-CAP"
