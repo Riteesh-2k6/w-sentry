@@ -373,7 +373,23 @@ def benign_phase(seconds, tag):
     log("benign_phase_stop", phase=tag, publishes=n)
 
 
+# The subnets the compose files create (default, condition C). New lab networks are added here, not by environment.
+LAB_NETS = tuple(map(ip_network, ("10.10.1.0/24", "10.10.2.0/24", "10.20.31.0/24", "10.20.47.0/24")))
+
+
+def lab_only(*targets):
+    """Stop unless every address or CIDR (comma lists allowed) lies inside a lab network."""
+    for t in ",".join(targets).split(","):
+        try:
+            ok = any(ip_network(t, strict=False).subnet_of(n) for n in LAB_NETS)
+        except (ValueError, TypeError):
+            ok = False
+        if not ok:
+            raise SystemExit(f"attack.py: {t!r} is outside the lab networks, nothing sent")
+
+
 def main():
+    lab_only(TARGET_IP, SWEEP_CIDRS, BROKER_HOST, COAP_PEER, MODBUS_PEER)
     log("start", family=ATTACK_FAMILY, start_offset_s=START_OFFSET_S, seed=SEED)
     if BENIGN_PHASE:
         benign_phase(START_OFFSET_S, "before")
