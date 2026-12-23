@@ -373,7 +373,22 @@ def benign_phase(seconds, tag):
     log("benign_phase_stop", phase=tag, publishes=n)
 
 
+LAB_NETS = (ip_network("10.10.0.0/16"), ip_network("10.20.0.0/16"))  # phase-3 and condition C addresses; new lab networks are added here, not by environment
+
+
+def lab_only(*targets):
+    """Stop unless every address or CIDR (comma lists allowed) lies inside a lab network."""
+    for t in ",".join(targets).split(","):
+        try:
+            ok = any(ip_network(t, strict=False).subnet_of(n) for n in LAB_NETS)
+        except (ValueError, TypeError):
+            ok = False
+        if not ok:
+            raise SystemExit(f"attack.py: {t!r} is outside the lab networks, nothing sent")
+
+
 def main():
+    lab_only(TARGET_IP, SWEEP_CIDRS, BROKER_HOST, COAP_PEER, MODBUS_PEER)
     log("start", family=ATTACK_FAMILY, start_offset_s=START_OFFSET_S, seed=SEED)
     if BENIGN_PHASE:
         benign_phase(START_OFFSET_S, "before")
