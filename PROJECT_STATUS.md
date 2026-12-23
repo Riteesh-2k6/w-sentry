@@ -137,6 +137,10 @@ Milestone check B003 (2026-12-22): PRs 14 and 15 merged; both extractors byte-id
 | Last four families | `v2-ws1-phase3-families` | 12 captures (E-WS1-18..29), `identity_phase3b_*` splits, E-AUDIT-7 (passes, max 0.631 against 0.7), E-QC-4, E-TB-3 | done, not merged |
 | Time-bin TCN on the phase-3 splits | `v2-ws3-m3-tcn` | E-M3-TCN-1..7 on the phase3b splits | done, not merged |
 
+## Phase 4: unfamiliar devices and attacks
+
+Plan `docs/phase4/plan.md`, protocol `experiments/configs/p4_protocol.md` (limits approved 2026-12-23), rows E-P4-1 to -4. Registered, nothing recorded or trained yet.
+
 ## Blockers (shared)
 
 1. Resolved 2026-12-21: Docker Desktop does not start on the main laptop (AF_UNIX error 1920). Ubuntu 26.04 was installed in WSL2 with Docker Engine; `deployment/wsl/setup_ubuntu.sh` reproduces the host.
