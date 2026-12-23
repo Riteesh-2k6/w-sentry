@@ -10,7 +10,7 @@ So the benefit of a profile on false alarms is untested. The outside reader (Cha
 - **The case is chosen from old evidence, not searched for.** Classifier: the three `tcn_2s` binary models of E-M3-CMP-3 trained without any smart plug (`device_smart-plug-01`, hashes in `training.json`). No retraining. Unseen devices: `smart-plug-01` and `smart-plug-02`.
 - **Profile:** as frozen in `p4_frozen.json` (21 features, 150 bins of observation, threshold 0.5). Nothing is tuned.
 - **Compared on the same units after the observation time:** classifier alone, profile alone, and flagged by both. The classifier is also reported inside the observation time.
-- **New captures**, seeds 37 and 41, one set each: 2 benign of 900 s, and 10 with an attack by a plug after 300 s (5 families the plug can launch, both plugs). 24 captures, about 3 hours.
+- **New captures**, seeds 37 and 41, one set each: 2 benign of 900 s, and 10 with an attack by a plug after 300 s (5 families the plug can launch, both plugs). 24 captures, about 4 hours.
 - **The recorder's tail is cut by a rule fixed beforehand:** the recorder writes the time at which it starts to stop the containers into the manifest, and units that end after it are not scored. In E-P4-1, 13 of 17 false alarms on unseen devices lay there.
 
 ## Proposed limits (both sets must meet all of them)
@@ -30,4 +30,4 @@ Its limit of 70 % recall per family would rest on 2 captures per family and set,
 
 ## Decisions needed
 1. The limits above, the premise row included.
-2. Seeds 37 and 41, and about 3 hours of recording on the laptop.
+2. Seeds 37 and 41, and about 4 hours of recording on the laptop.
