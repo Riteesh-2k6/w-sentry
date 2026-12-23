@@ -1,0 +1,33 @@
+# Phase 4 unseen devices
+
+Written before any evaluation recording (`experiments/configs/p4_protocol.md`, section 1). These three devices are in no development capture and no method is developed on them. Code: `testbed/devices/`, `testbed/network/docker-compose.p4.yml`. All are on the IoT LAN, log one JSON line per event, and take their randomness from their seed (packet timing still varies with the host). Values below are what the compose override sets.
+
+## smart-plug-02 (10.10.1.13)
+The same program as `smart-plug-01` (`smart_plug.py`), changed through its environment only.
+
+| | smart-plug-02 | smart-plug-01 in the evaluation captures |
+|---|---|---|
+| state report | every 5.0 s, jitter 0.3 | every 0.6 s |
+| command to itself (toggle) | chance 0.5 per report | 0.15 |
+| reconnect | chance 0.08 per report, gap 3 to 12 s | 0.9, gap 0.1 to 0.5 s |
+
+MQTT 1883, client id `smart-plug-02`, topics `home/smart-plug-02/{state,cmd,ack}`, keepalive 30 s. It runs no host discovery.
+
+## camera-01 (10.10.1.14) and media-sink-01 (10.10.2.42)
+One long-lived TCP connection to the sink on port 9000, through the gateway. It sends chunks of 4096 random bytes. The mean rate is 2 chunks per second (about 8 KiB/s), swinging by +-50 % with a period of 180 s (random phase), with 10 % noise on each interval. After each chunk it reconnects with chance 0.004 (about once in two minutes), after a gap of 1 to 4 s. The sink reads, discards, and logs each connection's byte count. The sink sends no application data. No MQTT. Standard library only.
+
+## thermostat-01 (10.10.1.15)
+MQTT 1883, client id `thermostat-01`. A report on `home/thermostat-01/report` about every 60 s (jitter 0.1): temperature, setpoint, heating on or off. With chance 0.2 per report it issues a setpoint command on `.../set` at a random moment before the next report and answers it on `.../ack`. Between reports there are only MQTT keepalives (30 s). In the benign evaluation capture it moves its reports to `home/thermostat-01/zone2/report` at 450 s: a permitted change of topic.
+
+## Broker access
+The anonymous listener's ACL is the pattern `home/%c/#`, so each client id may use only its own namespace. No broker file changed.
+
+## Attacks
+Each device can run `testbed/attackers/attack.py` under its own address while it keeps working, as in condition D of M3. Every attack lasts 20 s; `attack.py` refuses targets outside the lab networks.
+
+| Start after the attack code starts | smart-plug-02 | camera-01 | thermostat-01 |
+|---|---|---|---|
+| 340 s (after the 300 s observation time) | flood_tcp, broker:1883, 21/s | scan_host, 10.10.1.0/24 and broker, 25/s | mqtt_auth_abuse, broker:1884, 10/s |
+| 120 s (inside it) | scan_port, broker ports 1000 to 1999, 50/s | flood_udp, broker:9999, 25/s | mqtt_topic_abuse, broker:1883, 3 rounds/s, client id `thermostat-01-x` |
+
+Rates and targets are those of the M3 same-device pairs of the same family. The captures that hold these attacks last 450 s and contain the known devices of condition D (no `attacker-01`) and all three unseen devices.
