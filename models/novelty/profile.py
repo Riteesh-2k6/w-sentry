@@ -2,8 +2,8 @@
 
 profile = per feature the maximum and the spread of log1p(value) over the device's benign bins. score = the largest exceedance of a maximum, in units of that spread (0 = nothing above its range).
 
-Only upward, and without iat_mean, pkt_len_mean and active: those also react when a device falls silent, which in this testbed marks the end of the attacker's benign phase and not its attack
-(E-P4-DEV-1 reports what that shortcut would have added). No address, name or port number is used. A silent bin always scores 0.
+Only upward, and without iat_mean, pkt_len_mean and active: they can rise when a device becomes quieter. In this testbed the attacker's normal traffic stops while it attacks, so iat_mean marks the
+recording procedure (E-P4-DEV-1 reports what that shortcut would have added). pkt_len_mean added nothing in development; it is left out for the same reason, without evidence of its own. No address, name or port number is used. A silent bin always scores 0.
 """
 import numpy as np
 

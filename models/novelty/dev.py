@@ -53,7 +53,7 @@ def family(f):
     benign, train, val = (u.family == m3.D.BENIGN).values, u.exp_id.isin(b["train"]).values, u.exp_id.isin(b["val"]).values
     fit, choose, target, fpr_on = benign & train & ~own, benign & val & ~own, (u.family == f).values, benign & own
     s = novelty(u, X, fit)
-    silent = novelty(u, table(ids, P.FEATURES + ["iat_mean", "pkt_len_mean"])[1], fit)  # not used: iat_mean rises when a device falls silent; sizes that shortcut
+    silent = novelty(u, table(ids, P.FEATURES + ["iat_mean", "pkt_len_mean"])[1], fit)  # not used: iat_mean rises when a device becomes quieter; sizes that shortcut
     r = {"attack_units": int(target.sum()), "benign_units": int(fpr_on.sum())}
 
     def add(name, flags):
