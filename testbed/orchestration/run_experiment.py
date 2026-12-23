@@ -153,7 +153,9 @@ def main():
         build = [] if os.environ.get("IOTV2_NO_BUILD") else ["--build"]  # campaigns: one prebuilt image set, no registry calls
         compose("up", "-d", *build, *services, env=env)
         print(f"recording {a.duration}s ...", flush=True)
+        t0 = time.time()
         time.sleep(a.duration)
+        print(f"recording done after {time.time() - t0:.1f}s of wall clock", flush=True)
     finally:
         if not a.keep:
             compose("stop", env=env, check=False)  # before the logs, so tcpdump's exit statistics are in gateway.log
