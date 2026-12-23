@@ -49,6 +49,6 @@ def test_attack_targets_stay_in_the_lab_and_smoke_uses_another_seed():
             if re.search(r"TARGET_IP|SWEEP_CIDRS", k) and v:
                 attack.lab_only(v)
     sm = dict(smoke())
-    assert len(sm) == 3 and all(n.startswith("smoke_p4_") and s["capture_set"] == "SMOKE-P4" and s["smoke"] for n, s in sm.items())
+    assert len(sm) == 6 and all(n.startswith("smoke_p4_") and s["capture_set"] == "SMOKE-P4" and s["smoke"] for n, s in sm.items())
     assert {s["env"]["ATTACK_SEED"] for s in sm.values()} == {"99"}
     assert not [v for s in sm.values() for k, v in s["env"].items() if k.endswith("SEED") and v in ("29", "31")]
