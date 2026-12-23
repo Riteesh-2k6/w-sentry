@@ -166,6 +166,8 @@ def sets():
             span = m["capture"]["last_packet_ts"] - m["capture"]["first_packet_ts"]
             if not m["requested_duration_s"] - 5 <= span <= m["requested_duration_s"] + MAX_OVERRUN_S or (m["p4_row"] == "benign" and span < 900):
                 raise ValueError(f"{m['exp_id']} spans {span:.1f} s, requested {m['requested_duration_s']} s")
+            if any(not m["capture"]["first_packet_ts"] <= w["start_ts"] < w["end_ts"] <= m["capture"]["last_packet_ts"] for w in m["label_windows"]):
+                raise ValueError(f"{m['exp_id']}: an attack window lies outside the capture")
             here = {d["device_id"] for d in m["devices"]}
             if (m["p4_row"] in ("benign", "unseen_after", "unseen_inside")) != bool(here & set(UNSEEN)):
                 raise ValueError(f"{m['exp_id']}: wrong devices for {m['p4_row']}")
