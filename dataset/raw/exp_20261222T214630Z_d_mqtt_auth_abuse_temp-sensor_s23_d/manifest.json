@@ -1,0 +1,231 @@
+{
+  "exp_id": "exp_20261222T214630Z_d_mqtt_auth_abuse_temp-sensor_s23_d",
+  "scenario_id": "d_mqtt_auth_abuse_temp-sensor_s23_d",
+  "description": "Condition D new pair: temp-sensor-01 runs mqtt_auth_abuse while its workload goes on, seed 23. Run with --duration 150.",
+  "attack_family": "mqtt_auth_abuse",
+  "label_default": "benign",
+  "label_windows": [
+    {
+      "label": "mqtt_auth_abuse",
+      "attacker_ip": "10.10.1.11",
+      "target_ip": "10.10.2.10",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1797976055.703889,
+      "end_ts": 1797976075.806338,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        60,
+        80
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    }
+  ],
+  "condition": "D",
+  "capture_set": "D23",
+  "attacker_identity": {
+    "device_id": "temp-sensor-01",
+    "ip": "10.10.1.11",
+    "mqtt_client_id": "temp-sensor-01",
+    "mac": "docker-assigned"
+  },
+  "network_config": {
+    "iot_lan": "10.10.1.0/24",
+    "upstream": "10.10.2.0/24",
+    "gateway": [
+      "10.10.1.254",
+      "10.10.2.254"
+    ],
+    "broker": "10.10.2.10",
+    "netem_delay_ms": 0,
+    "netem_jitter_ms": 0
+  },
+  "pair": {
+    "role": "new",
+    "device_id": "temp-sensor-01",
+    "family": "mqtt_auth_abuse"
+  },
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-22T21:46:30.177553+00:00",
+  "end_utc": "2026-12-22T21:49:43.615241+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1797975993.465205,
+    "last_packet_ts": 1797976168.105654,
+    "duration_s": 174.640449
+  },
+  "requested_duration_s": 150,
+  "generator_config": {
+    "SENSOR_SEED": "231",
+    "PLUG_SEED": "232",
+    "PLC_SEED": "233",
+    "POLLER_SEED": "234",
+    "COAP_SEED": "235",
+    "COAP_CLIENT_SEED": "236",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "SENSOR_ATTACK_FAMILY": "mqtt_auth_abuse",
+    "SENSOR_ATTACK_TARGET_IP": "10.10.2.10",
+    "SENSOR_ATTACK_START_OFFSET_S": "60",
+    "SENSOR_ATTACK_DURATION_S": "20",
+    "SENSOR_ATTACK_RATE_PPS": "10",
+    "SENSOR_ATTACK_SPORTS": "1024-32767",
+    "SENSOR_ATTACK_TARGET_PORT": "1884",
+    "ATTACK_SEED": "23"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "573e2609951c541a95580ce2d99d47317a1235c6e8ff16f76a6810bc0cc04b27",
+  "compose_override_sha256": "63e8477b635be27481fd093c48fab186acd3e2b7d94e064f47936397534da383",
+  "git": {
+    "commit": "70222654a1facdfe8284d945a572f9743f9bd9d2",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261222T214630Z_d_mqtt_auth_abuse_temp-sensor_s23_d/exp_20261222T214630Z_d_mqtt_auth_abuse_temp-sensor_s23_d.pcap",
+    "sha256": "87307bdc452d85a1f207592cb628b69337a1374a3db2ada3be5abe5628fdd9e3",
+    "bytes": 667916
+  },
+  "logs": [
+    "broker.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "temp-sensor-01.log"
+  ],
+  "services": {
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "coap-client-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "plc-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-poller-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.2.0",
+    "schema_version": "0.2.0",
+    "flow_timeout_s": 120.0,
+    "flows": 730,
+    "packets": 7382,
+    "ipv4": 7274,
+    "arp": 107,
+    "other": 1,
+    "tcp": 6877,
+    "udp": 395,
+    "icmp": 2,
+    "ipv6": 1,
+    "peak_open_flows": 609,
+    "forced_evictions": 0,
+    "late_packets": 0
+  },
+  "processed": "dataset/processed/exp_20261222T214630Z_d_mqtt_auth_abuse_temp-sensor_s23_d/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  }
+}
