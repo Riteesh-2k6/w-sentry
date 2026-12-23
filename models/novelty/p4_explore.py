@@ -132,7 +132,7 @@ def main():
     rows = {"left_out_families": left_out, **{k: attacks(t[t.kind == k], method, start) for k in ("known_attacker", "same_device", "unseen_after", "unseen_inside")},
             "unseen_after_frozen_classifier": attacks(t[t.kind == "unseen_after"], base, start), "unseen_inside_frozen_classifier": attacks(t[t.kind == "unseen_inside"], base, start)}
     out["2_3_attacks"] = {k: {"all": digest(v), "by_family": {f: digest([r for r in v if r["family"] == f]) for f in H.FAMILIES if any(r["family"] == f for r in v)}, "attacks": v} for k, v in rows.items()}
-    out["6_intervals_95"] = {"note": "captures resampled, not units; two seeds on one testbed, and 6 captures or fewer per group: a rough guide only",
+    out["6_intervals_95"] = {"note": "captures resampled, not units; two seeds on one testbed, and 6 to 42 captures per group: a rough guide only. The seven families are held fixed: the first interval shows no uncertainty about which families are chosen",
                              "left_out_mean_family_recall": interval(left_out, True), **{f"{k}_unit_recall": interval(rows[k], False) for k in ("known_attacker", "same_device", "unseen_after")}}
 
     stable, inside = [], []
@@ -145,7 +145,7 @@ def main():
         any_ = np.where(over.max(1) > 0)[0]
         if g.kind.iloc[0] != "unseen_inside" or not attack[ix].any():
             m = D.load_manifest(e)
-            end = m["capture"]["first_packet_ts"] + m["requested_duration_s"]  # from here on the recorder stops the containers: their closing connections are no device behaviour
+            end = m["capture"]["first_packet_ts"] + m["requested_duration_s"]  # the recorder stops the containers after this moment, a few seconds later: their closing connections are no device behaviour
             stable.append({"exp_id": e, "device_id": v, "judged_benign": len(quiet), "above_range": len(any_), "flagged": len(hit), "flagged_while_containers_stop": int((ts[quiet[hit]] + m3.UNIT_S > end).sum()), "runs_above_range": runs(any_), "runs_flagged": runs(hit),
                            "leading_features": pd.Series([P.FEATURES[j] for j in over[any_].argmax(1)]).value_counts().to_dict() if len(any_) else {},
                            "seconds_after_first_packet_of_flagged": [round(float(ts[quiet[h]] - ts[ix[w][0]]), 0) for h in hit]})
