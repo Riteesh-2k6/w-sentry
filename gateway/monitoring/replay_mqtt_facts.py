@@ -24,23 +24,24 @@ RESTRICT = ("rate_limit", "block_temp", "isolate_device")
 def run(exp_id):
     _, attack = load_rows(exp_id, ROOT)                  # refuses unscored captures, checks the PCAP hash
     _, pcap, inventory = mqttbins.load(exp_id)
-    man, rules, started = manifest_path(exp_id), Counter(), []
+    man, rules, started, by_device = manifest_path(exp_id), Counter(), [], {}
     with tempfile.TemporaryDirectory() as td:
         log = str(Path(td) / "decisions.jsonl")
         eng = PolicyEngine(protected_from_manifest(man) | {GATEWAY_UPSTREAM}, ENGINEERING, inventory=inventory_from_manifest(man), log_path=log)
         for rec in mqttbins.facts(mqttbins.events(pcap), inventory):
             d = eng.handle(rec)
             rules[d["rule"]] += 1
+            if d["rule"].startswith("R-MQTT"):
+                by_device.setdefault(d["rule"], Counter())[d["device_id"]] += 1
             r = apply(d, eng.allowlist)
             assert not r["error"] and not r["applied"], r
             if d["enforce"] and d["action"] in RESTRICT:
-                # facts about CONNECT rates carry the end of their second, so allow 1 s after the attack
-                inside = bool(attack) and d["device_id"] == attack["device"] and attack["start"] <= d["ts"] <= attack["end"] + 1
+                inside = bool(attack) and d["device_id"] == attack["device"] and attack["start"] <= d["ts"] <= attack["end"]
                 started.append({"device": d["device_id"], "rule": d["rule"], "action": d["action"], "duration_s": d["duration_s"], "in_attack": inside,
                                 "s_after_attack_start": round(d["ts"] - attack["start"], 3) if attack else None})
         eng.close()
         assert replay(log)["mismatches"] == 0
-    return {"family": attack and attack["family"], "attack_s": attack and round(attack["end"] - attack["start"], 1), "rules": dict(rules), "restrictions": started}
+    return {"family": attack and attack["family"], "attack_s": attack and round(attack["end"] - attack["start"], 1), "rules": dict(rules), "mqtt_rules_by_device": by_device, "restrictions": started}
 
 
 def main():

@@ -854,19 +854,38 @@ def test_topic_violation_respects_the_safeguards():
 def test_topic_facts_from_mqtt_packets_reach_the_rule():
     sys.path.insert(0, str(ROOT.parent / "feature-extractor/python"))
     import mqttbins as m
-    up = lambda t, ip, kind, detail: (T0 + t, ip, 1883, True, kind, detail)
+    accepted = m.Connection()
+    accepted.accepted = True
+    up = lambda t, ip, kind, detail: m.Event(T0 + t, ip, 1883, True, kind, detail, accepted)
     packets = [up(0, INV["attacker-01"], m.CONNECT, "plc-01"),                    # claims another device's id
                up(0.1, INV["temp-sensor-01"], m.PUBLISH, "home/temp-sensor-01/t"),
                up(0.2, INV["attacker-01"], m.PUBLISH, "home/plc-01/t"),           # so this must not pass
-               up(1.5, INV["temp-sensor-01"], m.SUBSCRIBE, ["home/temp-sensor-01/#"])]
+               up(1.5, INV["temp-sensor-01"], m.SUBSCRIBE, ["home/temp-sensor-01/#"]),
+               up(1.6, INV["plc-01"], m.UNREADABLE, "bytes missing in the capture")]
     ds = feed(engine(), m.facts(packets, {ip: d for d, ip in INV.items()}))
-    assert [(d["device_id"], d["rule"]) for d in ds if d["action"] != "allow"] == [("attacker-01", "R-MQTT-TOPIC")]
+    assert [(d["device_id"], d["rule"]) for d in ds if d["action"] != "allow"] == [("attacker-01", "R-MQTT-TOPIC"), ("plc-01", "R-MQTT-UNREADABLE")]
+
+
+def test_topic_violation_with_other_restrictions_and_evidence():
+    e = engine()
+    restrict(e, "attacker-01")
+    d = e.handle(violation("attacker-01", 17))                       # stronger than the live rate limit, and doubled by model evidence
+    assert (d["action"], d["duration_s"], d["enforce"]) == ("block_temp", 600, True)
+    d = engine().handle(proto("attacker-01", 0, mqtt_connect_rate=50.0, mqtt_topic_violation={"operation": "publish"}))
+    assert d["rule"] == "R-MQTT-TOPIC"                               # several facts in one record: the strongest rule decides
+
+
+def test_unreadable_connection_only_alerts():
+    e = engine()
+    ds = feed(e, [proto("attacker-01", i, mqtt_unreadable={"reason": "not MQTT"}) for i in range(50)])
+    assert {(d["action"], d["rule"], d["severity"]) for d in ds} == {("log_only", "R-MQTT-UNREADABLE", "medium")} and not e.restricted()
+    assert "not MQTT" in ds[0]["reason"]
 
 
 BAD = [ev("plc-01", 0, float("nan")), ev("plc-01", 0, float("inf")), ev("plc-01", 0, 1.7), *({**ev("plc-01", 0), "binary": {"p_attack": v}} for v in ("0.9", None, True)), ev("plc-01", float("nan")),
        {"ts": T0, "device_id": "plc-01"}, {"device_id": "plc-01"}, {**ev("plc-01", 0), "iface_version": "9"}, {**ev("plc-01", 0), "binary": [1]},
        {**ev("plc-01", 0), "device_id": ["x"]}, {**ev("plc-01", 0), "window": {"start_ts": "x"}}, {**ev("plc-01", 0), "anomaly": {"score": 1}},
-       proto("plc-01", 0, mqtt_connect_rate="many"), *(proto("plc-01", 0, mqtt_topic_violation=v) for v in (None, True, {}, {"operation": "delete"}, {"operation": ["publish"]})), proto("plc-01", 0, arp_reply={"claimed_ip": "10.10.1.254", "src_mac": 5}),
+       proto("plc-01", 0, mqtt_connect_rate="many"), *(proto("plc-01", 0, mqtt_unreadable=v) for v in (None, {}, {"reason": 5}, {"reason": ""})), *(proto("plc-01", 0, mqtt_topic_violation=v) for v in (None, True, {}, {"operation": "delete"}, {"operation": ["publish"]})), proto("plc-01", 0, arp_reply={"claimed_ip": "10.10.1.254", "src_mac": 5}),
        {**rollback("plc-01", 0), "operator": {"command": "rollback"}}, {**rollback("plc-01", 0), "operator": {"command": "isolate", "by": "x"}}, [1, 2], "not json"]
 
 
