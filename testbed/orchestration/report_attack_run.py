@@ -139,10 +139,11 @@ def report(manifest_path):
                                   "kernel_drops": rep["info"]["capture"]["tcpdump_dropped_by_kernel"]}
         rep["checks"]["achieved_rate_within_5pct"] = rates["within_5pct"]
         rep["checks"]["sent_equals_captured"] = rates["sent"] == captured
-    if man.get("condition") == "D":
+    if man.get("condition") == "D" or man.get("pair", {}).get("role") == "unseen":
         h = host_workload(ROOT / man["pcap"]["path"], rows, atk, w, evs, man["capture"]["first_packet_ts"])
         rep["attack"]["host_workload"] = h
-        rep["checks"]["host_benign_flow_starts_in_window"] = h["benign_flows_starting_in_window"] > 0
+        if man["condition"] == "D":  # a quiet unseen device keeps one session open: no flow need start in 20 s
+            rep["checks"]["host_benign_flow_starts_in_window"] = h["benign_flows_starting_in_window"] > 0
         rep["checks"]["window_is_attack_events"] = h["window_is_attack_events"]
     rep["pass"] = all(rep["checks"].values())
     return rep
