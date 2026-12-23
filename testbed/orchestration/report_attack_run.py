@@ -86,6 +86,19 @@ def host_workload(pcap, rows, host, window, events, first_ts):
             "window_is_attack_events": bool(begin and end) and abs(begin[0] - s) < 1e-3 and abs(end[-1] - e) < 1e-3}
 
 
+def log_matches(family, sent, tcp_flows, end):
+    """The attacker's log against what the capture holds: packets per protocol number (absent = 0) or TCP flows."""
+    return {
+        "flood_udp": lambda: sent.get("17", 0) == end["sent"],
+        "flood_tcp": lambda: tcp_flows == end["sent"],  # one SYN source port per flow
+        "scan_port": lambda: tcp_flows == end["tried"],
+        "flood_icmp": lambda: sent.get("1", 0) == end["sent"],  # echo requests the attacker sent
+        "scan_host": lambda: sent.get("1", 0) == end["icmp_probes"] and sent.get("2054", 0) >= end["arp_probes"],  # the sweep pairs also carry the attacker's own ARP
+        "mqtt_auth_abuse": lambda: tcp_flows == end["tried"] == end["refused"],
+        "mqtt_topic_abuse": lambda: tcp_flows == end["rounds"],
+    }[family]()
+
+
 def window_inside_capture(man):
     cap = man["capture"]
     return all(cap["first_packet_ts"] <= w["start_ts"] and w["end_ts"] <= cap["last_packet_ts"] for w in man["label_windows"])
@@ -133,15 +146,7 @@ def report(manifest_path):
     if family in ABUSE:  # refusals are the attack here: they must exist, and only inside the window
         del rep["checks"]["zero_broker_denials"]
         rep["checks"]["broker_refusals_only_in_window"] = refused["inside"] > 0 and refused["outside"] == 0
-    rep["checks"]["attacker_log_matches_attack_traffic"] = {
-        "flood_udp": lambda: sent.get("17") == end["sent"],
-        "flood_tcp": lambda: len(proto(6)) == end["sent"],  # one SYN source port per flow
-        "scan_port": lambda: len(proto(6)) == end["tried"],
-        "flood_icmp": lambda: sent.get("1") == end["sent"],  # echo requests the attacker sent
-        "scan_host": lambda: sent.get("1") == end["icmp_probes"] and sent.get("2054", 0) >= end["arp_probes"],  # the sweep pairs also carry the attacker's own ARP
-        "mqtt_auth_abuse": lambda: len(proto(6)) == end["tried"] == end["refused"],
-        "mqtt_topic_abuse": lambda: len(proto(6)) == end["rounds"],
-    }[family]()
+    rep["checks"]["attacker_log_matches_attack_traffic"] = log_matches(family, sent, len(proto(6)), end)
     captured, macs = wire_packets(ROOT / man["pcap"]["path"], atk, w["target_ip"], family, w.get("attacker_port_range"))
     rep["attack"]["attacker_macs_on_wire"] = macs
     if family in FLOODS:
