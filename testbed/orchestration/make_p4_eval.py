@@ -29,7 +29,7 @@ UNSEEN = {
     "unseen_after": [("smart-plug-02", "flood_tcp", 340, BROKER, "21", "1883", {}),
                      ("camera-01", "scan_host", 340, SWEEP, "25", None, {"SWEEP_CIDRS": SWEEP, "SWEEP_ROUNDS": "2"}),
                      ("thermostat-01", "mqtt_auth_abuse", 340, BROKER, "10", "1884", {})],
-    "unseen_inside": [("smart-plug-02", "scan_port", 120, BROKER, "50", None, {"SCAN_PORT_LO": "1000", "SCAN_PORT_HI": "1999"}),
+    "unseen_inside": [("smart-plug-02", "scan_port", 120, BROKER, "50", None, {"SCAN_PORT_LO": "1700", "SCAN_PORT_HI": "2699"}),
                       ("camera-01", "flood_udp", 120, BROKER, "25", "9999", {}),
                       ("thermostat-01", "mqtt_topic_abuse", 120, BROKER, "3", "1883", {"CLIENT_ID": "thermostat-01-x"})],
 }

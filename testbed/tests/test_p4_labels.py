@@ -73,3 +73,9 @@ def test_camera_sweep_lasts_as_in_m3_and_smoke_covers_all_six():
     assert ATTACKS["p4_s29_unseen_after_scan_host_camera-01"]["label_windows"][0]["end_offset_s"] == 370
     assert len(dict(smoke())) == 6
     assert float(ALL["p4_s29_benign"]["env"]["ATTACK_BENIGN_AFTER_S"]) == 700
+
+
+def test_the_port_scan_reaches_the_brokers_open_ports_within_20_s():
+    """About 40 ports/s are achieved (p4dev), so only the first 700 or so of the range are tried."""
+    env = ATTACKS["p4_s29_unseen_inside_scan_port_smart-plug-02"]["env"]
+    assert int(env["PLUG2_ATTACK_SCAN_PORT_LO"]) <= 1883 < int(env["PLUG2_ATTACK_SCAN_PORT_LO"]) + 700
