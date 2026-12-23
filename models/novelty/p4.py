@@ -82,7 +82,7 @@ def dev_one(e):
 
 
 def dev_run():
-    with ProcessPoolExecutor(4) as ex:
+    with ProcessPoolExecutor(3) as ex:
         rows = [r for x in ex.map(dev_one, dev_captures()) for r in x]
 
     def pooled(v, key, n, t):
@@ -114,7 +114,13 @@ def freeze():
         prof = {v: [a.tolist() for a in P.fit(X[fit & (u.device_id == v).values])] for v in sorted(set(u.device_id[fit]))}
         s = dev.novelty(u, X, fit)
         out["families"][f] = {"profiles": prof, "threshold": P.threshold(np.nan_to_num(s[choose]), dev.BUDGET)}
-    for name, path in model_paths().items():
+    top, spread = P.fit(X[benign & train])
+    out["global_profile"] = {"profile": [top.tolist(), spread.tolist()], "threshold": P.threshold(P.score((top, spread), X[benign & val]), DEV_FPR)}
+    paths, data_cfg = model_paths(), load_config(m3.CONFIG)["models"][MODEL]["data"]
+    vi = sorted(set(u.exp_id[benign & val]))
+    vu = m3.units(vi)
+    out["softmax_threshold"] = {str(s): P.threshold((1 - classifier(paths[f"m3/multiclass/s{s}"], "multiclass", vi, vu, data_cfg).max(1))[(vu.family == D.BENIGN).values], DEV_FPR) for s in SEEDS}
+    for name, path in paths.items():
         out["checkpoints"][name] = m3.sha256(path)
     m3.write_json(FROZEN, out)
     print("frozen:", len(out["checkpoints"]), "checkpoints, unseen threshold", out["unseen_threshold"], {f: v["threshold"] for f, v in out["families"].items()})
@@ -122,7 +128,7 @@ def freeze():
 
 def model_paths():
     base = load_config(m3.CONFIG)
-    out = {f"m3/binary/s{s}": m3.ckpt_path(base, MODEL, "binary", s) for s in SEEDS}
+    out = {f"m3/{t}/s{s}": m3.ckpt_path(base, MODEL, t, s) for t in ("binary", "multiclass") for s in SEEDS}
     for f in H.FAMILIES:
         c = H.split_cfg(H.all_models(), "family_" + f)
         out.update({f"{f}/{t}/s{s}": m3.ckpt_path(c, MODEL, t, s) for t in ("binary", "multiclass") for s in SEEDS})
@@ -160,7 +166,7 @@ def check_one(e):
 
 def preflight():
     ids = [e for v in sets().values() for e in v]
-    with ProcessPoolExecutor(6) as ex:
+    with ProcessPoolExecutor(3) as ex:
         out = dict(ex.map(check_one, ids))
     print(len(out), "captures passed the preflight")
     return out
@@ -195,23 +201,31 @@ def score_devices(ids, fz):
                 w, j = observed([rows[i] for i in ix])
                 watch[ix], judged[ix], s[ix] = w, j, judge_unseen(X[ix], w, j)
     new, flagged = np.isin(dv, UNSEEN), np.nan_to_num(s, nan=-1) > fz["unseen_threshold"]
-    clean = np.isin(kind, ("benign", "unseen_after"))  # the observation time holds no attack
     hosts = {(e, d) for e, d in zip(u.exp_id[attack], dv[attack])}
     hosting = np.array([(e, d) in hosts for e, d in zip(u.exp_id, dv)])
 
-    def mean(mask):
-        return float(np.mean([b[mask].mean() for b in base])) if mask.any() else None
-
     known = sorted(set(fz["known_devices"]) & set(dv))
     other = sorted(set(dv) - set(known) - set(UNSEEN))  # the camera's sink: neither known nor registered as unseen; reported
+    clean = ~((kind == "unseen_inside") & hosting)  # a device attacked from inside its own observation time: its rates are reported apart
+    soft = np.array([1 - classifier(paths[f"m3/multiclass/s{s}"], "multiclass", ids, u, data_cfg).max(1) > fz["softmax_threshold"][str(s)] for s in SEEDS])
+    one = P.score([np.array(a) for a in fz["global_profile"]["profile"]], X) > fz["global_profile"]["threshold"]
+
+    def mean(mask, flags=base):
+        return float(np.mean([b[mask].mean() for b in flags])) if mask.any() else None
+
+    def baseline(flags):
+        return {"unseen_fpr": {v: mean(clean & (dv == v) & judged & ~attack, flags) for v in UNSEEN}, "unseen_recall": mean((kind == "unseen_after") & attack, flags),
+                "known_idle_fpr": {v: mean((dv == v) & ~hosting, flags) for v in known if ((dv == v) & ~hosting).any()},
+                "recall_condition_a": mean((kind == "known_attacker") & attack, flags), "recall_condition_d": mean((kind == "same_device") & attack, flags)}
+
     r = {"unseen_fpr": {v: rate(flagged, clean & (dv == v) & judged & ~attack) for v in UNSEEN},
          "known_idle_fpr": {v: mean((dv == v) & ~hosting) for v in known if ((dv == v) & ~hosting).any()},
          "attacking_device_fpr": mean(np.isin(dv, known) & hosting & ~attack),
          "recall_condition_a": mean((kind == "known_attacker") & attack), "recall_condition_d": mean((kind == "same_device") & attack),
          "recall_condition_a_by_seed": [float(b[(kind == "known_attacker") & attack].mean()) for b in base],
-         "unseen_recall": rate(flagged, (kind == "unseen_after") & attack & judged),
-         "unseen_recall_by_device": {v: rate(flagged, (kind == "unseen_after") & attack & judged & (dv == v)) for v in UNSEEN},
-         "units": {"unseen_attack": int(((kind == "unseen_after") & attack & judged).sum()), "unseen_attack_not_judged": int(((kind == "unseen_after") & attack & ~judged).sum()),
+         "unseen_recall": rate(flagged, (kind == "unseen_after") & attack),
+         "unseen_recall_by_device": {v: rate(flagged, (kind == "unseen_after") & attack & (dv == v)) for v in UNSEEN},
+         "units": {"unseen_attack": int(((kind == "unseen_after") & attack).sum()), "unseen_attack_not_judged": int(((kind == "unseen_after") & attack & ~judged).sum()),
                    "unseen_benign": {v: int((clean & (dv == v) & judged & ~attack).sum()) for v in UNSEEN}}}
     inside = kind == "unseen_inside"
     r["reported"] = {"attack_inside_observation": {v: {"classifier_recall": mean(inside & attack & (dv == v)), "profile_recall": 0.0, "fpr_afterwards": rate(flagged, inside & (dv == v) & judged & ~attack)}
@@ -219,12 +233,12 @@ def score_devices(ids, fz):
                      "other_devices_fpr": {v: mean((dv == v) & ~attack) for v in other},
                      "benign_share_inside_observation": {v: rate(watch, clean & (dv == v) & ~attack) for v in UNSEEN},
                      "observation_time_fpr_of_the_classifier": {v: mean(clean & (dv == v) & watch & ~attack) for v in UNSEEN},
-                     "baseline_classifier": {"unseen_fpr": {v: mean(clean & (dv == v) & judged & ~attack) for v in UNSEEN}, "unseen_recall": mean((kind == "unseen_after") & attack & judged)},
+                     "baselines": {"classifier": baseline(base), "max_softmax": baseline(soft), "global_profile": baseline(one[None]), "policy_rule_no_evidence_for_unknown_devices": baseline(base & ~new)},
                      "unseen_recall_at_fpr_1": None}
     pool = clean & new & judged & ~attack
     if pool.any():
         t = P.threshold(s[pool], 0.01)
-        r["reported"]["unseen_recall_at_fpr_1"] = {"threshold": t, "recall": rate(np.nan_to_num(s, nan=-1) > t, (kind == "unseen_after") & attack & judged)}
+        r["reported"]["unseen_recall_at_fpr_1"] = {"threshold": t, "recall": rate(np.nan_to_num(s, nan=-1) > t, (kind == "unseen_after") & attack)}
     return r
 
 
@@ -263,13 +277,13 @@ def verdicts(devices, families):
     row = lambda values, limit, sign: {"values": values, "limit": limit, "verdict": verdict(values, limit, sign)}  # noqa: E731
     one = {**{f"L unseen FPR {v}": row([x["unseen_fpr"][v] for x in d], 0.05, -1) for v in UNSEEN},
            "L worst known idle device FPR": row([max(x["known_idle_fpr"].values()) for x in d], 0.005, -1),
-           "L attacking device FPR": {"values": [x["attacking_device_fpr"] for x in d], "limit": "the frozen M3 model, which decides here", "verdict": "met"},
+           "L attacking device FPR": {"values": [x["attacking_device_fpr"] for x in d], "limit": "the frozen M3 model, which decides here", "verdict": "met by construction"},
            "G recall condition A": row([x["recall_condition_a"] for x in d], 0.90, 1),
-           "G recall condition D": {"values": [x["recall_condition_d"] for x in d], "limit": "the frozen M3 model, which decides here", "verdict": "met"},
+           "G recall condition D": {"values": [x["recall_condition_d"] for x in d], "limit": "the frozen M3 model, which decides here", "verdict": "met by construction"},
            "G recall unseen devices": row([x["unseen_recall"] for x in d], 0.70, 1)}
     two = {"L mean family recall": row([m["recall"] for m in mean], 0.70, 1), "L benign FPR": row([m["fpr"] for m in mean], 0.01, -1),
            "L gain over maximum softmax": row([m["recall_at_fpr_1"] - m["softmax_recall_at_fpr_1"] for m in mean], 0.10, 1)}
-    return {n: {"rows": r, "supported": all(x["verdict"] == "met" for x in r.values())} for n, r in (("E-P4-1", one), ("E-P4-2", two))}
+    return {n: {"rows": r, "supported": all(x["verdict"].startswith("met") for x in r.values())} for n, r in (("E-P4-1", one), ("E-P4-2", two))}
 
 
 def score():
@@ -283,7 +297,7 @@ def score():
     if (fz["features"], fz["observe_bins"], fz["min_spread"]) != (P.FEATURES, OBSERVE, P.MIN_SPREAD) or fz["unseen_threshold"] is None:
         raise ValueError("the code and p4_frozen.json disagree")
     checked = preflight()
-    with ProcessPoolExecutor(6) as ex:
+    with ProcessPoolExecutor(3) as ex:
         dv = {k: ex.submit(score_devices, v, fz) for k, v in s.items()}
         fam = {k: dict(zip(H.FAMILIES, ex.map(score_family, [(v, f, fz) for f in H.FAMILIES]))) for k, v in s.items()}
         dv = {k: x.result() for k, x in dv.items()}
