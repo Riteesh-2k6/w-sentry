@@ -1,6 +1,6 @@
 # Attack coverage plan
 
-**Draft, 2026-12-24. Nothing here is registered, recorded or trained.** The project lead has to approve the limits and decisions at the end. Each evaluation then gets its own protocol in `experiments/configs/`, committed before its first evaluation capture.
+**Approved 2026-12-24 (limits, order and scope; see the end). Nothing here is registered, recorded or trained yet.** Each evaluation gets its own protocol in `experiments/configs/`, committed before its first evaluation capture.
 
 ## Why
 The project title is "AI-Powered Intrusion Detection System for Wireless Networks Using Deep Learning", and the project lead wants the system to detect all sorts of intrusions. V2 so far covers floods, scans and MQTT misuse at the IP layer, on a testbed without a radio.
@@ -23,7 +23,7 @@ No system detects every intrusion. The goal is therefore: **every major category
 ## Order
 | Step | Work | Needs | Can start |
 |---|---|---|---|
-| COV-0 | Ask the guide whether Wi-Fi attacks are required; request AWID3 access | a team member (the form asks for personal details) | now |
+| COV-0 | Wi-Fi attacks are required: confirmed 2026-12-24. Open: request AWID3 access | a team member (the form asks for personal details) | now |
 | COV-1 | Failed MQTT logins as a written fact | nothing new | after approval |
 | COV-2 | ARP spoofing: evidence, attack, rule | extractor change | after approval |
 | COV-3 | Password guessing on a device login | a small login service | after approval |
@@ -32,7 +32,7 @@ No system detects every intrusion. The goal is therefore: **every major category
 | COV-6 | Botnet traffic from IoT-23 | licence decision | after the decision |
 | Phase 6 | New device types, weaker attacks (`docs/phase6/draft.md`) | its own approval | see below |
 
-COV-1 to COV-3 share one recording campaign. COV-4 is desk work and runs beside it on another computer. **Phase 6 may run while COV-4 waits for access;** only the laptop's recording time is shared, never two recordings at once. If Wi-Fi attacks are required, COV-5 has priority over Phase 6 as soon as COV-4 has passed.
+COV-1 to COV-3 share one recording campaign. COV-4 is desk work and runs beside it on another computer. **Phase 6 may run while COV-4 waits for access;** only the laptop's recording time is shared, never two recordings at once. Wi-Fi attacks are required (confirmed 2026-12-24), so COV-5 has priority over Phase 6 as soon as COV-4 has passed.
 
 ## COV-1: failed MQTT logins
 - `mqttbins.py` already reads the broker's refusals (CONNACK), and `attack.py` already has the attack `mqtt_auth_abuse`. Missing: a fact for the policy engine and a rule.
@@ -86,7 +86,7 @@ No model is trained in this step. Questions, each answered from the files:
 - Reported apart: scans and floods by infected devices, which resemble our families, and contact with the control server.
 - **Expected result: poor on control-server contact.** It is rare, small and looks like normal traffic. A miss is reported as a miss.
 
-## Proposed limits (COV-1 to COV-3)
+## Limits, approved 2026-12-24 (COV-1 to COV-3)
 Each must hold in both evaluation sets. Development uses seed 7, evaluation seeds 53 and 59 (43 and 47 belong to Phase 6).
 
 | Step | Measure | Limit |
@@ -116,10 +116,14 @@ Each must hold in both evaluation sets. Development uses seed 7, evaluation seed
 ## Until then, the wording for report and presentation
 > The system aims to cover the major categories of intrusion in wireless IoT networks. Floods, scans and MQTT misuse have been evaluated on a virtual testbed. Spoofing, password guessing, Wi-Fi link attacks and botnet traffic are planned.
 
-## Decisions needed from the project lead
+## Decisions
+Approved 2026-12-24, as proposed:
 1. The limits above.
 2. Web attacks stay out of scope.
-3. What `R-MQTT-LOGIN` does. Proposal: block for 300 s, as for topic abuse (ADR-012).
-4. The order: COV-1 to COV-3 before Phase 6, or after it. Proposal: before, because they close gaps in the title's promise.
-5. IoT-23: who writes to the Stratosphere Lab.
-6. COV-0: who requests AWID3 and who asks the guide.
+3. `R-MQTT-LOGIN` blocks for 300 s, as for topic abuse (ADR-012). Dry run.
+4. COV-1 to COV-3 come before Phase 6.
+5. The system must also detect Wi-Fi-specific attacks.
+
+Open:
+1. Who writes to the Stratosphere Lab about IoT-23.
+2. Who requests AWID3.
