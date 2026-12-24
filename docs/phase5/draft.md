@@ -1,6 +1,10 @@
 # Draft: does a profile repair a classifier that condemns an unseen device?
 
-**Draft, 2026-12-23. Nothing here is registered, recorded or trained. The limits need the project lead's approval first.**
+**Draft, 2026-12-23. Nothing here is registered, recorded or trained. The project lead approved the limits on 2026-12-24.**
+
+**Open since then (2026-12-24): the design cannot work for one of its two plugs.** On captures that were already used, the classifier trained without a plug flags `smart-plug-01` in 95 to 99 % of its benign units (three `p4dev` benign captures, both Phase 4 benign captures) and `smart-plug-02` in 0 % (both Phase 4 benign captures).
+`smart-plug-02` reports every 5 s and seldom reconnects; `smart-plug-01` reports every 0.6 s and reconnects after 90 % of its reports. The premise row asks for at least 20 % on each plug, so the result would be "inconclusive" whatever the profile does.
+Proposal: the limits keep their values and apply to `smart-plug-01`, which launches all attacks. `smart-plug-02` and a new busy plug, `smart-plug-03`, run in the same captures and their false alarms are reported. This needs the project lead's decision before registration.
 
 ## Why this one next
 Phase 4 left one question open. An unseen smart plug got 88 % false alarms when no plug was in training (E-M3-CMP-3), and the range profile was built for that case. The three unseen devices of E-P4-1 did not trigger it: the classifier alone stayed at or below 0.23 %.
