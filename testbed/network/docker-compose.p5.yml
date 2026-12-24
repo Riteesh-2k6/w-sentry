@@ -1,0 +1,30 @@
+# Override for E-P5-1 (experiments/configs/p5_protocol.md), loaded only by scenarios with "compose_override": "p5".
+# smart-plug-02 is Phase 4's; smart-plug-03 is smart_plug.py on a third schedule, values fixed by the protocol,
+# no discovery and no attack code. smart-plug-01 gets what it needs to run every family (as in same-device.yml).
+services:
+  smart-plug-01:
+    environment:
+      SCAN_PORT_LO: ${PLUG_ATTACK_SCAN_PORT_LO:-1700}
+      SCAN_PORT_HI: ${PLUG_ATTACK_SCAN_PORT_HI:-1899}
+      ATTACK_CLIENT_ID: ${PLUG_ATTACK_CLIENT_ID:-}
+
+  smart-plug-02:
+    extends: {file: docker-compose.p4.yml, service: smart-plug-02}
+
+  smart-plug-03:
+    build: ../devices
+    cap_add: [NET_ADMIN]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && exec python -u smart_plug.py"]
+    environment:
+      DEVICE_ID: smart-plug-03
+      BROKER_HOST: 10.10.2.10
+      BROKER_PORT: "1883"
+      PERIOD_S: "1.0"
+      JITTER: "0.3"
+      P_SELFCMD: "0.3"
+      P_RECONNECT: "0.7"
+      RECONNECT_GAP_S: "0.2-1.0"
+      SEED: ${PLUG3_SEED:-10}
+    depends_on: [gateway, broker]
+    networks:
+      iot_lan: {ipv4_address: "10.10.1.16"}
