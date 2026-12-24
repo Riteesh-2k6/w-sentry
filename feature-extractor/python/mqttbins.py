@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flowmeter  # noqa: E402
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = json.loads((Path(__file__).resolve().parent.parent / "schema" / "mqttbin_schema_v0.1.0.json").read_text())
 FEATURES = [f["name"] for f in SCHEMA["fields"]]
@@ -33,6 +33,8 @@ WINDOW = 1 << 18           # bytes a client may have in flight; a larger one end
 MAX_CONNECTIONS = 256      # followed at once, and as many not yet confirmed; the source with the most loses its oldest.
                            # ponytail: worst case about 0.3 GB, if every client keeps a full window open; count bytes if that matters
 MAX_ALIASES = 256
+LOGIN_REFUSED = {4, 5, 0x86, 0x87}   # CONNACK: bad user name or password, not authorised (3.1.1 and 5); not "server busy" and the like
+LOGIN_WINDOW_S = 60.0      # failed logins are counted over this time
 CONNECT, CONNACK, PUBLISH, SUBSCRIBE, SUBACK = 1, 2, 3, 8, 9
 WILL, UNREADABLE = "will", "unreadable"   # event kinds that are no control packet; not counted in the bins
 
@@ -163,6 +165,8 @@ class Connection:
         self.seen_open = seen_open                     # False: opened before the capture, so a packet boundary is only assumed
         self.level, self.user = None, None             # of the CONNECT
         self.accepted = None                           # by the CONNACK; None: not seen
+        self.heard = False                             # the broker acknowledged something the client said
+        self.login_refused = False                     # the first CONNACK refused the credentials; facts() counts it once
         self.reset = False                             # by the client
         self.fin = None                                # sequence number after the client's FIN
         self.aliases = {}
@@ -201,6 +205,7 @@ def _parse(head, body, c, up):
     if not up and kind == CONNACK:
         if c.accepted is None:
             c.accepted = body[1] == 0
+            c.login_refused = body[1] in LOGIN_REFUSED   # the broker's word is enough: the CONNECT may be unreadable, on purpose too
         return [(kind, body[1] != 0)]
     if kind == PUBLISH:
         topic, i = _string(body, 0)
@@ -312,8 +317,8 @@ def events(pcap_path, ports=tuple(NAMESPACE)):
             if flags & flowmeter.TCP_FIN:
                 c.fin = (seq + len(payload) + 1) & 0xFFFFFFFF
             if c.accepted is None and c.down and flags & flowmeter.TCP_ACK and 0 < (ack - c.down.next) & 0xFFFFFFFF < WINDOW:
-                c.down.lost = "bytes missing in the capture"   # the client has more of the broker's bytes than we do
-                yield from read(key, c, c.down, 0, ts)
+                # the client has, or claims to have, more of the broker's bytes than we do; a CONNACK that still comes is read
+                yield from unreadable(ts, key, c, "bytes missing in the capture")
         elif syn:
             if flags & flowmeter.TCP_ACK and (c is None or c.opened != (seq, ack)):
                 live.pop(key, None)
@@ -325,12 +330,13 @@ def events(pcap_path, ports=tuple(NAMESPACE)):
                 n -= n == c.up.ready() + 1 and ack == c.fin   # the FIN itself takes one number
                 if n >= 0x80000000:                    # an old acknowledgement
                     n = 0
+                c.heard |= bool(n) or not c.seen_open
                 if key in unconfirmed and (n or not c.seen_open):   # no reset, so the broker knows this connection
                     live[key] = unconfirmed.pop(key)
                     if not c.seen_open:
                         yield from unreadable(ts, key, c, "opened before the capture")
                 yield from read(key, c, c.up, n, ts)
-                if payload:
+                if payload and c.heard:                # a broker never speaks first: anything earlier is forged
                     c.down = c.down or Half(seq)
                     c.down.put(seq, payload, ts)
                     yield from read(key, c, c.down, c.down.ready(), ts)
@@ -400,8 +406,9 @@ def facts(evs, inventory, namespace=NAMESPACE):
     """Protocol facts for gateway/policy/engine.py, each at the packet that shows it and never dated backwards:
     `mqtt_connect_rate`      at every CONNECT: CONNECTs of this source in the last second
     `mqtt_topic_violation`   a topic outside the device's namespace, on a connection the broker accepted (rule R-MQTT-TOPIC)
+    `mqtt_login_failures`    at every login the broker refused for its credentials: how many of this source in the last minute (rule R-MQTT-LOGIN)
     `mqtt_unreadable`        once per connection that cannot be followed (rule R-MQTT-UNREADABLE)"""
-    recent, now = defaultdict(deque), 0.0
+    recent, failed, now = defaultdict(deque), defaultdict(lambda: deque(maxlen=256)), 0.0
     for e in evs:
         now = max(now, e.ts)
         base = {"ts": now, "device_id": inventory.get(e.ip, "unknown"), "src_ip": e.ip}
@@ -418,6 +425,13 @@ def facts(evs, inventory, namespace=NAMESPACE):
             held, e.conn.held = e.conn.held, []
             if e.conn.accepted:
                 yield from map(violation, held)
+            elif e.conn.login_refused:                 # also on a connection not seen from its start
+                e.conn.login_refused = False
+                q = failed[e.ip]
+                q.append(now)
+                while q[0] <= now - LOGIN_WINDOW_S:
+                    q.popleft()
+                yield {**base, "protocol": {"mqtt_login_failures": len(q)}}
         elif e.up and e.kind in (WILL, PUBLISH, SUBSCRIBE) and e.conn.seen_open and e.conn.accepted is not False:
             for t in _used(e):
                 if not allowed(_filter(e, t), inventory.get(e.ip), e.port, e.conn.user, namespace):

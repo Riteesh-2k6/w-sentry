@@ -17,3 +17,4 @@ this file is the index. Status: proposed | accepted | superseded.
 | ADR-010 | 2026-12-21 | IoT-23 is audited independently and used for external evaluation before any training | accepted |
 | ADR-011 | 2026-12-22 | Model evidence counts once per disjoint window; enforcement stays dry run | accepted |
 | ADR-012 | 2026-12-23 | A topic outside the device's own MQTT namespace is a protocol fact, answered with a 300 s block (dry run) | accepted |
+| ADR-014 | 2026-12-24 | Five refused MQTT logins in 60 s are a protocol fact, answered with a 300 s block (dry run) | accepted |

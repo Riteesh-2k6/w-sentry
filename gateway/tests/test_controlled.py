@@ -942,3 +942,27 @@ def test_nothing_can_change_a_real_firewall():
             names = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or ""] if isinstance(n, ast.ImportFrom) else []
             assert not banned & {x.split(".")[0] for x in names}, p
             assert not (isinstance(n, ast.Attribute) and re.match(r"(system|popen|exec[lv]|spawn|fork)", n.attr)), (p, n.attr)
+
+
+# ---- failed MQTT logins (ADR-014) -----------------------------------------------------
+def failed(n, t=0.0, dev="attacker-01"):
+    return proto(dev, t, mqtt_login_failures=n)
+
+
+def test_fifth_failed_login_blocks_for_300_s():
+    ds = feed(engine(), [failed(n, n) for n in range(1, 8)])
+    assert [d["action"] for d in ds[:4]] == ["allow"] * 4
+    d = ds[4]
+    assert (d["action"], d["rule"], d["duration_s"], d["enforce"]) == ("block_temp", "R-MQTT-LOGIN", 300, True)
+    assert not any(d["enforce"] for d in ds[5:])       # not extended while it runs
+
+
+def test_failed_logins_of_a_protected_or_unknown_device_restrict_nobody():
+    e = engine()
+    assert not e.handle(failed(50, 0, "nobody-knows-me"))["enforce"]
+    assert all(e.handle(failed(50, 1, dev))["action"] in ("allow", "log_only") for dev in e.allowlist & set(e.inventory))
+
+
+@pytest.mark.parametrize("bad", [None, "5", -1, True, float("nan"), {}])
+def test_damaged_login_facts_are_refused(bad):
+    assert engine().handle(failed(bad))["rule"] == "R-MALFORMED"

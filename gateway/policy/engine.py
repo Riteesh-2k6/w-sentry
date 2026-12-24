@@ -31,6 +31,7 @@ Input records, in time order. More than clock_jitter_s late: logged and ignored.
   ProtocolObservation     has "protocol": one of
         {"mqtt_connect_rate": <connects per second from one source>}
         {"mqtt_topic_violation": {"operation": "publish" or "subscribe"}}   (outside the device's own topics)
+        {"mqtt_login_failures": <logins of one source refused by the broker in the last 60 s>}
         {"mqtt_unreadable": {"reason": "..."}}   (a connection whose topics cannot be checked)
         {"modbus_write": {"function": 6}}
         {"arp_reply": {"claimed_ip": "10.10.1.254", "src_mac": "02:..."}}
@@ -45,7 +46,7 @@ import sys
 from collections import Counter, deque
 from pathlib import Path
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 IFACE_VERSION = "0.2"
 ACCEPTED_IFACE = ("0.1", "0.2")
 ACTIONS = ("allow", "log_only", "rate_limit", "block_temp", "isolate_device")
@@ -78,11 +79,12 @@ DEFAULTS = {
     "impaired_window_s": 60.0,  # in such a stretch of time; one warning in each
     "duration_s": {"log_only": 30, "rate_limit": 60, "block_temp": 300, "isolate_device": 600},
     "mqtt_connect_rate_max": 10.0,
+    "mqtt_login_failures_max": 4,   # refused logins in 60 s that are still taken for mistakes (ADR-014)
 }
 # what a caller may set; whole numbers where the limits are whole numbers
 RANGES = {"p_threshold": (0.5, 1.0), "window_s": (1.0, 600.0), "evidence_span_s": (1.0, 600.0), "alert_hits": (1, 100), "limit_units": (2, 100), "isolate_units": (3, 100),
           "max_restricted": (1, 16), "rollback_hold_s": (60.0, 86400.0), "clock_jitter_s": (0.1, 30.0), "clock_jump_s": (10.0, 3600.0), "clock_forward_max_s": (60.0, 86400.0),
-          "impaired_after": (1, 100), "impaired_share": (0.01, 0.5), "impaired_window_s": (10.0, 600.0), "mqtt_connect_rate_max": (0.1, 1e6)}
+          "impaired_after": (1, 100), "impaired_share": (0.01, 0.5), "impaired_window_s": (10.0, 600.0), "mqtt_connect_rate_max": (0.1, 1e6), "mqtt_login_failures_max": (1, 100)}
 
 
 class DeviceState:
@@ -195,6 +197,8 @@ def check_record(rec):
         p = rec["protocol"]
         if "mqtt_connect_rate" in p:
             _num(p["mqtt_connect_rate"], "mqtt_connect_rate", 0)
+        if "mqtt_login_failures" in p:
+            _num(p["mqtt_login_failures"], "mqtt_login_failures", 0)
         if "mqtt_topic_violation" in p:
             v = p["mqtt_topic_violation"]
             if not isinstance(v, dict) or v.get("operation") not in ("publish", "subscribe"):
@@ -393,6 +397,10 @@ class PolicyEngine:
         if "mqtt_topic_violation" in p:                  # not rate_limit: the abuse seen so far stays under the packet limit (ADR-012)
             hits.append(("block_temp", "R-MQTT-TOPIC",
                          f"MQTT {p['mqtt_topic_violation']['operation']} from {src_ip} outside the device's own topics"))
+        failed = p.get("mqtt_login_failures")
+        if failed is not None and failed > self.cfg["mqtt_login_failures_max"]:
+            hits.append(("block_temp", "R-MQTT-LOGIN",
+                         f"{failed:g} MQTT logins from {src_ip} refused by the broker within 60 s"))
         if "mqtt_unreadable" in p:                       # no proof of abuse, but the topic rule is blind on this connection
             hits.append(("log_only", "R-MQTT-UNREADABLE",
                          f"MQTT connection from {src_ip} cannot be followed ({p['mqtt_unreadable']['reason'][:80]}), so its topics are not checked"))
