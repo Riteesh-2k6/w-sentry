@@ -98,10 +98,10 @@ Later, the login recordings of COV-3 test the frozen network on one more unfamil
 ## Not new
 Learning a device's normal traffic with a network is established. No novelty is claimed for the model:
 - Kitsune (Mirsky et al., NDSS 2018) and N-BaIoT (Meidan et al., 2018): autoencoders trained on normal traffic.
-- DIoT (Nguyen et al., ICDCS 2019): normal profiles per device type, learned in a federated way.
+- **DIoT (Nguyen et al., ICDCS 2019) is the closest:** a recurrent network (GRU) per device type predicts how likely the next packet is after the ones before it, and an alarm needs several unlikely packets in one window. Prediction, deviation and the event rule are therefore not new. Different here: 2 s units instead of single packets, one network for all devices instead of one per type, and judging a kind of device that was never in training after 300 s.
 - Sarfraz et al. 2024 ("Quo Vadis, Unsupervised Time Series Anomaly Detection?") report that simple baselines match or beat deep models. Kim et al. 2021 show that a common way of scoring (point adjustment) overstates results. That is why there is a linear baseline here, and why every 2 s unit is counted as it is.
 
-The last three were seen as abstracts or excerpts only and must be read before they are cited in the paper. What may be worth reporting is the controlled comparison on devices nobody designed for, whichever way it ends.
+DIoT and Kitsune were checked in the full text for these points only, the last two as excerpts. All must be read in full before they are cited in the paper. What may be worth reporting is the controlled comparison on devices nobody designed for, whichever way it ends.
 
 ## Decisions needed
 1. The go limits of AN-1 and the limits H1 to H3.
