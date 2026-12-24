@@ -35,7 +35,7 @@ def sh(*args, env=None, check=True, capture=False):
 
 FILES = [COMPOSE]  # plus OVERRIDE for scenarios with "compose_override" (docs/handover/ws1-independent.md)
 OVERRIDE = COMPOSE.with_name("docker-compose.independent.yml")
-COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat", "pair", "p4_row")  # scenario -> manifest
+COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat", "pair", "p4_row", "p5_row")  # scenario -> manifest
 
 
 def compose(*args, env, **kw):
