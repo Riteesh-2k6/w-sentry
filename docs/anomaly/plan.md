@@ -1,6 +1,6 @@
 # Plan: a deep learning model that finds anomalies in incoming traffic
 
-**Draft, 2026-12-24. Nothing here is registered, trained or recorded.** The project lead has to approve the limits first. The project lead's vision, in their words: "a Deep Learning model that monitors the incoming traffic and finds out anomalies".
+**Approved 2026-12-24 by the project lead, with two additions: attention against a slow increase, and a global overview.** The binding rules of AN-1 are in `experiments/configs/an1_rules.md`, written before any training. Phase 6 and its recordings still need their own approval. The project lead's vision, in their words: "a Deep Learning model that monitors the incoming traffic and finds out anomalies".
 
 ## Where we stand
 | Part of the vision | Today | Gap |
@@ -30,12 +30,16 @@ The project lead's picture (2026-12-24): like motion detection, the system has a
 
 **The slow update is a risk.** Someone who raises their traffic little by little could teach the system that the attack is normal. AN-1 therefore starts with a fixed standard. The update is a separate trial: it learns only from units that were not flagged, and it is kept only if a slowly growing attack (simulated) is still found.
 
+**The two additions of the project lead:**
+- **Attention against the slow increase.** The network looks back at the device's first 300 s, which stay fixed, and not only at the last 16 s, which an attacker can shape. A slow increase can move the recent past but not this reference.
+- **Global overview.** The network also attends to what all other devices do at the same time. Something odd on one device alone can then be told from something that happens to all.
+
 ## The model
 **A network that learns to predict normal traffic. What it predicts badly is an anomaly.**
 - **Input:** the last 8 units of 2 s of one device (16 s, as `tcn_2s`), with the 21 features of the profile. No address, name, port number or MAC address (ADR-009).
 - **Output:** for each feature the expected value of the next unit **and how much it normally varies.** Without the second, every ordinary burst would be an anomaly. The prediction may hold up to 3 normal states, each with its own values and share.
 - **Network:** the existing small TCN (`models/tcn/model.py`) with another output layer. No new architecture and no new dependency.
-- **Training:** normal traffic only. No attack is used for training, for the threshold (1 % of normal units of devices left out) or to choose the size of the network. Attacks serve only the comparison and the go decision.
+- **Training:** normal traffic only. No attack is used for training, for the threshold (1 % of normal units of devices left out) or to choose the network. Attacks serve only the comparison and the go decision.
 - **Adapting to a device:** the first 300 s set the scale of its errors. The network itself is not retrained there.
 - **Silence is not an alarm.** In our recordings some devices go quiet while they attack, which is a trait of the recording. The score therefore counts only what rises above the prediction, as the profile does. A two-sided score is reported as an audit, never as the result.
 
@@ -61,7 +65,7 @@ All on identical units and with the same 300 s:
 ### AN-1: development
 - **Data:** about 100 device-hours of normal traffic, from 13 virtual devices. Six of them have about 14 hours each, the others 0.6 to 5.5. Time around attacks (window plus 16 s) is left out of training. The captures of Phases 4 and 5 become development data with this step; their published results stay as they are.
 - **The real limit is 13 devices, not hours.** So every device is left out of training once and then judged as a new one. The two extra plugs are left out together with the first, because three plugs are one kind of device.
-- Three training seeds; the limits hold for their mean, and each seed is reported. All attempts are recorded in the registry, failed ones too. At most four versions of the network, to keep the search small: two sizes, each with 1 or with 3 normal states.
+- Three training seeds; the limits hold for their mean, and each seed is reported. All attempts are recorded in the registry, failed ones too. Four versions of the network, to keep the search small: with and without each of the two additions. The version with both is the main model; the others show what each part adds.
 - **Go, if** over the left-out devices the false positive rate is at most 1 % of active units on average and at most 2 % on each, and the network is at least 5 points better than **each** of the profile, the linear prediction and the Gaussian mixture in recall of weak attacks (a tenth of the rate, simulated), or of topic abuse from `attacker-01`, without being more than 2 points worse on the other attacks.
 - **Stop, if not.** Then the finding is that a statistic is enough on this traffic. The system keeps the profile for anomalies and the TCN as its deep learning part.
 
@@ -103,7 +107,7 @@ Learning a device's normal traffic with a network is established. No novelty is 
 
 DIoT and Kitsune were checked in the full text for these points only, the last two as excerpts. All must be read in full before they are cited in the paper. What may be worth reporting is the controlled comparison on devices nobody designed for, whichever way it ends.
 
-## Decisions needed
+## Decisions, approved 2026-12-24
 1. The go limits of AN-1 and the limits H1 to H3.
 2. AN-1 before COV-3.
-3. The final test on the Phase 6 recordings. Phase 6 itself still needs its own approval.
+3. The final test on the Phase 6 recordings. **Open:** Phase 6 itself still needs its own approval.
