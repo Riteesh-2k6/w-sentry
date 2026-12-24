@@ -2,7 +2,7 @@
 
 1. False alarms of the frozen models and of the profile on devices that no model was trained on.
 2. The same attacks made weaker: a share of the attack flows is dropped at random. A simulation, not a recording: a slower attack also changes the timing of what remains.
-The three sets: camera-01, thermostat-01, smart-plug-02, smart-plug-03 against the models trained on all known devices; smart-plug-01 against the models trained without it.
+camera-01, thermostat-01, smart-plug-02 and smart-plug-03 are judged by the models trained on all known devices, smart-plug-01 by the models trained without it.
 """
 import json
 from concurrent.futures import ProcessPoolExecutor
@@ -75,7 +75,7 @@ def capture(job):
             w, j = p4.observed([rows[i] for i in ix])
             fam = u.family.values[ix]
             end = ts[ix][fam != D.BENIGN].max(initial=-np.inf)
-            out.append(pd.DataFrame({"exp_id": e, "device_id": v, "keep": keep, "family": fam, "scored": j & (ts[ix] + 2 <= stop), "echo": (ts[ix] > end) & (ts[ix] < end + 2 + ECHO_S),
+            out.append(pd.DataFrame({"exp_id": e, "device_id": v, "keep": keep, "family": fam, "active": [float(rows[i]["fwd_pkts"]) + float(rows[i]["bwd_pkts"]) > 0 for i in ix], "holds": [int(rows[i]["attack_pkts"]) > 0 for i in ix], "scored": j & (ts[ix] + 2 <= stop), "echo": (ts[ix] > end) & (ts[ix] < end + 2 + ECHO_S),
                                      "profile0": np.nan_to_num(p4.judge_unseen(X[ix], w, j), nan=-1) > 0.5, **{k: p[ix] for k, p in prob.items()}}))
     return pd.concat(out)
 
@@ -97,14 +97,18 @@ def main():
     methods, res = ("profile", *MODELS), {"captures": len({j[0] for j in jobs}), "false_alarms": {}, "weaker_attacks": {}, "balanced_accuracy": {}}
     ben = t[t.scored & (t.keep == 1) & (t.family == D.BENIGN)]
     for v, g in ben.groupby("device_id"):
-        res["false_alarms"][v] = {"units": len(g), "captures": g.exp_id.nunique(), **{m: share(g, m) for m in methods}, **{f"{m}_outside_16s_after_attack": share(g[~g.echo], m) for m in methods},
+        res["false_alarms"][v] = {"units": len(g), "captures": g.exp_id.nunique(), "active_share": round(float(g.active.mean()), 3), "active_units_echo_cut": {"units": int((g.active & ~g.echo).sum()), **{m: share(g[g.active & ~g.echo], m) for m in methods}}, **{m: share(g, m) for m in methods}, **{f"{m}_outside_16s_after_attack": share(g[~g.echo], m) for m in methods},
                                   "profile_worst_capture": round(float(g.groupby("exp_id").profile0.mean().max()), 4), "profile_alarms_per_hour": round(float(g.profile0.sum() / (len(g) * 2 / 3600)), 2)}
     att = t[t.family != D.BENIGN]
     for (v, f, k), g in att.groupby(["device_id", "family", "keep"]):
-        res["weaker_attacks"][f"{v}/{f}/{k:g}"] = {"attacks": g.exp_id.nunique(), "units": len(g), **{m: share(g, m) for m in methods}, "attacks_found_by_profile": int(g.groupby("exp_id").profile0.any().sum())}
-    for k in KEEP:
-        cell = {m: [np.mean([share(g, m) for _, g in att[(att.device_id == v) & (att.keep == k)].groupby("family")]) / 2 + (1 - share(ben[ben.device_id == v], m)) / 2 for v in sorted(set(att.device_id))] for m in methods}
-        res["balanced_accuracy"][f"{k:g}"] = {"devices": sorted(set(att.device_id)), **{m: [round(float(x), 3) for x in c] for m, c in cell.items()}, "mean": {m: round(float(np.mean(c)), 3) for m, c in cell.items()}}
+        res["weaker_attacks"][f"{v}/{f}/{k:g}"] = {"attacks": g.exp_id.nunique(), "units": len(g), **{m: share(g, m) for m in methods}, "units_with_an_attack_packet": int(g.holds.sum()), "recall_on_those": {m: share(g[g.holds], m) for m in methods}, "attacks_found_by_profile": int(g.groupby("exp_id").profile0.any().sum())}
+    good = ben[ben.active & ~ben.echo]
+    for k in KEEP:  # as proposed in the draft: units that hold an attack packet against active benign units, 16 s after an attack left out
+        a = att[(att.keep == k) & att.holds]
+        cell = {v: {m: round(float(np.mean([share(g, m) for _, g in a[a.device_id == v].groupby("family")]) / 2 + (1 - share(good[good.device_id == v], m)) / 2), 3) for m in methods} for v in sorted(set(a.device_id))}
+        res["balanced_accuracy"][f"{k:g}"] = {**cell, "mean_without_smart-plug-01": {m: round(float(np.mean([c[m] for v, c in cell.items() if v != PLUG])), 3) for m in methods}}
+        pairs = [share(g, "profile") for _, g in a.groupby(["device_id", "family"])]
+        res["balanced_accuracy"][f"{k:g}"]["profile_recall_mean_of_pairs"] = round(float(np.mean(pairs)), 3)
     path = m3.RESULTS / "E-P6-DEV-1/summary.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8", newline="\n")

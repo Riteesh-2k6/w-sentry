@@ -4,7 +4,7 @@
 
 ## Why this one next
 E-P5-1 was supported on one plug that the profile's design already knew, chosen because the network fails on it. Open: device types that are new to everything, attacks weaker than ours, and rare normal activity outside the observation time.
-ChatGPT, asked as an outside reader, chose the same experiment and proposed limits. Where this draft departs from them is said below.
+ChatGPT, asked as an outside reader, chose the same experiment and proposed limits. An independent review of the first version of this draft changed three of the four rows. Where the draft departs from ChatGPT's limits is said below.
 
 **New evidence, on used captures only (E-P6-DEV-1, `python -m models.novelty.p6_evidence`).** Each frozen classifier condemns a different unseen device:
 
@@ -20,57 +20,68 @@ So the forest, which looked harmless on the plug of Phase 5, is no safe replacem
 
 ## Hypotheses
 Each is judged alone; there is no joint verdict. A hypothesis is supported only if every row of it is met in both sets.
-- **E-P6-1, false alarms:** a profile of the first 300 s keeps false alarms low on every one of four new device types, rare normal activity included.
-- **E-P6-2, detection:** it finds attacks by these devices at our usual rate and at a tenth of it.
-- **E-P6-3, benefit:** on these devices it is better than the better of the two frozen classifiers.
+- **E-P6-1, false alarms:** a profile of the first 300 s keeps false alarms low in the routine operation of every one of four new device types.
+- **E-P6-2, detection:** it finds attacks by these devices at our usual rate and at about a tenth of it.
+- **E-P6-3, benefit:** at the usual rate it is clearly better on these devices than each of the two frozen classifiers.
 
 ## Proposed limits
 | | Measure, in each set | Limit | Seen on used captures |
 |---|---|---|---|
-| E-P6-1 | benign FPR of the profile, **each** of the 4 devices | at most 2 % | 0 to 0.33 % per device, 4.1 % in the worst single capture |
-| E-P6-2 | recall at the usual rate, mean over the 28 device-family pairs | at least 80 % | 89 to 100 % |
-| E-P6-2 | recall at a tenth of the rate, same mean | at least 50 % | 7 to 98 %, about 60 % on average (simulated) |
-| E-P6-3 | balanced accuracy, mean over the 4 devices, minus that of the better classifier in that set | at least 10 points | profile 0.99 and 0.81, network 0.79 and 0.49, forest 0.64 and 0.45 (usual rate, a tenth) |
+| E-P6-1 | benign FPR of the profile on **active** units outside the logged rare activity, **each** of the 4 devices | at most 2 % | 0 to 0.79 % |
+| E-P6-2 | recall at the usual rate, mean over the 28 device-family pairs | at least 80 % | 98 % (8 pairs) |
+| E-P6-2 | recall at about a tenth of the rate, same mean | at least 50 % | 76 % (8 pairs, simulated) |
+| E-P6-3 | balanced accuracy at the usual rate, mean over the 4 devices, minus that of **each** classifier | at least 10 points | 10.4 over the network, 39.5 over the forest |
 
-- Recall is the share of 2 s attack units flagged. Balanced accuracy of a device = half its recall (mean over its 14 attacks) plus half (1 - FPR). A classifier that flags everything gets 0.5, so it cannot win by condemning.
-- The simulated weaker attacks drop 90 % of the attack flows at random. A real slow attack is timed differently, so these numbers are a guide only.
-- **If the better classifier already reaches 0.90 in a set, E-P6-3 is inconclusive:** there is no room for 10 points.
+- **Active units only.** A 2 s unit without a packet can never be flagged. Counting it would let a quiet device pass: the thermostat is active in 15 % of its units, and its rate rises from 0.10 to 0.68 % when only those count. Fewer than 200 active benign units of a device in a set make E-P6-1 inconclusive.
+- **What 2 % means:** up to 36 flagged units per hour for a device that is always active. Seen so far: 2 to 6 per hour. It is a research limit, not one an operator would accept.
+- **Recall** is the share of flagged units among those that hold at least one packet of the attack. At a tenth of the rate some units of the attack window hold none (in the simulated topic abuse, 40 of 44). Recall over the whole window is reported beside it.
+- **Balanced accuracy** of a device: half its recall (mean over its 7 families) plus half (1 - FPR). A classifier that flags everything gets 0.5, so it cannot win by condemning.
+- **For all methods** the 16 s after a device's own attack are left out, because the classifiers' window still holds the attack. They are reported apart.
+- **E-P6-3 may well fail.** The network has 0.888 on the three devices it never saw (camera, second plug, thermostat), the profile 0.992. If a classifier reaches more than 0.90, ten points are out of reach and the answer is "no clear benefit shown". It is judged at the usual rate only: the classifiers were never trained on weaker attacks and find almost none, so with those in the mean the profile would win by construction. The comparison at a tenth is reported.
 
 **Departures from ChatGPT's limits**
 | Its proposal | Here | Why |
 |---|---|---|
-| FPR at most 1 % | 2 % | The devices will have rare normal activity, which no earlier test judged. 2 % is about 24 s of false alarms in 20 minutes; still stricter than the 5 % of Phases 4 and 5 |
-| 70 % of attacks found | recall of units | One flagged unit "finds" an attack of 11 units. At 2 % false alarms that happens by chance in about one attack in five, and in the simulation nearly every attack is found that way. Attacks found are reported |
-| At most 15 points lost without the largest packet length | reported | With seven families one family can only move the mean by 14 points, so the row could hardly fail |
+| FPR at most 1 % | 2 % of active units | Counted this way the rates seen are up to 0.79 %. On 8 rows that must all pass, 1 % leaves almost no margin |
+| 70 % of attacks found | recall of units | One flagged unit "finds" an attack of 11. At 2 % false alarms chance alone finds one attack in five, at the rates seen 2 to 8 %. Attacks found are reported |
+| At most 15 points lost without the largest packet length | reported | One family of seven moves the mean by 14 points at most, so the row could hardly fail |
 | Median latency at most 2 s | reported | Units are 2 s long: at full rate the row would measure the unit, not the method |
 | Forest plus profile as a method | reported | Combined with the forest, the camera would keep its 95 % |
 
 ## Design
-- **Four new device types, written blind.** One author describes them from public descriptions of real products, without seeing `models/`, any result or the profile's features. Proposed kinds: a door and motion sensor (silent, then bursts), a voice assistant (irregular up- and downloads), an energy meter that is polled, and a lamp that fetches firmware. Not another plug.
-  Each has at least one **rare normal activity** at a random time of the run, as real devices do. The descriptions are committed before any traffic of these devices exists and do not change afterwards. The smoke test checks that they run and never computes a profile or a model output.
+- **Four new device kinds:** a door and motion sensor, a voice assistant, an energy meter that sends its readings itself, and a lamp. Not another plug, and not a polled device: the extractor gives a flow to the side that opens it, so a polled meter would have next to no traffic of its own.
+- **Written blind.** A separate author gets a brief and a fixed list of testbed files, and nothing else: no `docs/`, no `experiments/`, no `models/`, no registry. The brief and the rule for the device seeds are committed word for word before the programs exist; the programs are committed before their first packet and not changed after it. A program that does not run may be repaired; the change and its reason are recorded. The smoke test computes no profile and no model output.
+- **What the brief fixes for every device:** it opens its own connections; sends its first packet within 10 s of its start; is active in at least one 2 s unit in ten; does each kind of routine activity at least once in 5 minutes on average.
+- **Rare activity is measured, not judged.** Each device has one (such as a firmware check or a bulk upload), once per capture, at a uniformly random time, 10 to 30 s long, logged by the device. A profile is bound to flag what it first sees after its 300 s, so within a limit this row would be decided by whoever writes the devices.
+  Every event is reported: inside or outside the observation, flagged or not, and the FPR with it included. About 11 of 16 events per device and set should fall outside.
 - **Methods, all frozen:** the profile of `p4_frozen.json` (21 features, 300 s, threshold 0.5), `tcn_2s` and `rf_bin2s` of `m3_frozen_models.json`. No retraining, no tuning. Reported beside them: each classifier combined with the profile, both ways ("either", "both").
-- **Attacks:** all seven families, none left out, each at the usual rate and at a tenth, 20 s long (host scan 30 s). Every device runs each of the 14 once per set: 56 attacks per set.
-- **Four attacks per capture, one per device,** never two at the same time, at least 60 s apart, at random times from 360 s on. So each attack meets its own profile, and attacks no longer always start 40 s after the observation. The labelling code already takes one window per attacking device.
-- **Two sets,** seeds 43 and 47. Per set 14 attack captures of 960 s and 2 benign ones of 1800 s: 32 captures, about 5 hours per set, about 0.6 GB. One set per night is possible; nothing is scored before both are complete.
+- **Attacks:** all seven families, none left out, each at the usual setting and at a tenth of it, 20 s long (host scan 30 s). Every device runs each of the 14 once per set: 56 attacks per set. The tenth is defined by the tool's setting; the number of packets or tries achieved is reported. Topic abuse has a fixed pause of about 1 s per round, so its tenth is about a third (5 rounds instead of 15).
+- **Four attacks per capture, one per device,** never two at the same time, at least 60 s apart, at random times from 360 s on. So each attack meets its own profile, and attacks no longer always start 40 s after the observation. False alarms of the other devices during an attack are a row of their own (0.45 % on used captures, by the reviewer's count).
+- **Two sets,** seeds 43 and 47. Per set 14 attack captures of 960 s and 2 benign ones of 1800 s: 32 captures, about 5 hours per set. One set per night is possible; nothing is scored before both are complete. Disk use depends on the devices; it is measured in the smoke test (11 GB are free).
 - **Kept from Phase 5:** units after the recorder starts to stop the containers are not scored; ground truth from the attack's own log; a capture is rejected only for a failed integrity check and before any scoring; one scoring run; recomputation with separate code; an independent review.
 
 ## Reported without a limit
-Per device, family, rate and capture; attacks without a flagged unit; time to the first flagged unit; binary macro-F1; false alarms per hour; the rare activities one by one, flagged or not; the profile without each single feature in turn; how many of the four devices each classifier condemns (more than 20 % of benign units); the other devices in the captures.
+Per device, family, rate and capture; the rare activities; attacks without a flagged unit; time to the first flagged unit; binary macro-F1; false alarms per hour and over all units; the profile without each single feature in turn; how many of the four devices each method condemns (more than 20 % of active benign units); the other devices in the captures.
 
 ## How it can fail, and what that would mean
-- **Rare activity is the likeliest reason.** A profile flags what it did not see in its first 300 s. If E-P6-1 fails there, 300 s are too short or the profile must be able to learn later, which opens it to poisoning.
-- Weak topic abuse and failed logins: 7 and 27 % in the simulation. The mean can hide them, so the table per family stands beside it.
-- Neither classifier condemns a new device: then E-P6-3 rests on recall alone.
+- **E-P6-1:** 300 s do not show the routine of a new device. Then the observation must be longer, or the profile must be able to learn later, which opens it to poisoning.
+- **E-P6-2 at a tenth:** weak logins (36 % in the simulation) and a weak host scan (29 %) hide in normal traffic. The mean can cover one failing family, so the table per family stands beside it.
+- **E-P6-3:** a frozen classifier is good enough on most new devices, and the profile is an insurance against the one it condemns.
 
 ## What it will not show
-- Virtual devices on one testbed, written by one team. "New" means new to the models and to the profile's design, not real products.
-- Nothing about attacks during the observation time. That is the next experiment, on its own.
-- No enforcement, no real-time or edge claim.
+- **Four device kinds are the sample.** The two sets are the same programs on the same host with other seeds, so the 8 rows of E-P6-1 are not 8 independent tests.
+- Virtual devices, written by one team, with invented numbers. The four kinds and the bounds of the brief were chosen by people who know the profile; only the programs are blind.
+- The simulated weaker attacks drop flows at random; 5 of the 8 simulated pairs are `smart-plug-01`, and ICMP flood is not among them.
+- Nothing about attacks during the observation time. That is the next experiment, on its own. No enforcement, no real-time or edge claim.
 
 ## Work before recording
-Four device programs with their descriptions; a scenario generator; the scorer, extended from `p5.py` with tests; a smoke test; a review of all of it before registration. No new dependency.
+- Four device programs; a scenario generator.
+- Names of attack events as a fixed list in `run_experiment.py` and `label_join.py`. Today any event ending in `_begin` or `_end` in a device's log can move the attack window.
+- The scorer, extended from `p5.py`: several attack families and windows per capture, which `m3.py`, `p5.py` and `p4_explore.py` refuse or misread today. Recording and labelling already take several attacking devices, one attack each.
+- Tests, a smoke test with four attackers, and a review of all of it before registration. No new dependency.
 
 ## Decisions needed from the project lead
-1. The four limits above, with the inconclusive rule of E-P6-3.
-2. Two recordings of about 5 hours on the laptop, which has to stay on and otherwise idle.
+1. The four limits above, counted as described.
+2. Rare normal activity is measured and reported, not judged.
 3. The four device kinds.
+4. Two recordings of about 5 hours on the laptop, which has to stay on and otherwise idle.
