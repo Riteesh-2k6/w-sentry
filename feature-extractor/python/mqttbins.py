@@ -165,6 +165,7 @@ class Connection:
         self.seen_open = seen_open                     # False: opened before the capture, so a packet boundary is only assumed
         self.level, self.user = None, None             # of the CONNECT
         self.accepted = None                           # by the CONNACK; None: not seen
+        self.heard = False                             # the broker acknowledged something the client said
         self.login_refused = False                     # the first CONNACK refused the credentials; facts() counts it once
         self.reset = False                             # by the client
         self.fin = None                                # sequence number after the client's FIN
@@ -204,7 +205,7 @@ def _parse(head, body, c, up):
     if not up and kind == CONNACK:
         if c.accepted is None:
             c.accepted = body[1] == 0
-            c.login_refused = c.level is not None and body[1] in LOGIN_REFUSED
+            c.login_refused = body[1] in LOGIN_REFUSED   # the broker's word is enough: the CONNECT may be unreadable, on purpose too
         return [(kind, body[1] != 0)]
     if kind == PUBLISH:
         topic, i = _string(body, 0)
@@ -316,8 +317,8 @@ def events(pcap_path, ports=tuple(NAMESPACE)):
             if flags & flowmeter.TCP_FIN:
                 c.fin = (seq + len(payload) + 1) & 0xFFFFFFFF
             if c.accepted is None and c.down and flags & flowmeter.TCP_ACK and 0 < (ack - c.down.next) & 0xFFFFFFFF < WINDOW:
-                c.down.lost = "bytes missing in the capture"   # the client has more of the broker's bytes than we do
-                yield from read(key, c, c.down, 0, ts)
+                # the client has, or claims to have, more of the broker's bytes than we do; a CONNACK that still comes is read
+                yield from unreadable(ts, key, c, "bytes missing in the capture")
         elif syn:
             if flags & flowmeter.TCP_ACK and (c is None or c.opened != (seq, ack)):
                 live.pop(key, None)
@@ -329,12 +330,13 @@ def events(pcap_path, ports=tuple(NAMESPACE)):
                 n -= n == c.up.ready() + 1 and ack == c.fin   # the FIN itself takes one number
                 if n >= 0x80000000:                    # an old acknowledgement
                     n = 0
+                c.heard |= bool(n) or not c.seen_open
                 if key in unconfirmed and (n or not c.seen_open):   # no reset, so the broker knows this connection
                     live[key] = unconfirmed.pop(key)
                     if not c.seen_open:
                         yield from unreadable(ts, key, c, "opened before the capture")
                 yield from read(key, c, c.up, n, ts)
-                if payload:
+                if payload and c.heard:                # a broker never speaks first: anything earlier is forged
                     c.down = c.down or Half(seq)
                     c.down.put(seq, payload, ts)
                     yield from read(key, c, c.down, c.down.ready(), ts)
@@ -423,7 +425,7 @@ def facts(evs, inventory, namespace=NAMESPACE):
             held, e.conn.held = e.conn.held, []
             if e.conn.accepted:
                 yield from map(violation, held)
-            elif e.conn.login_refused and e.conn.seen_open:
+            elif e.conn.login_refused:                 # also on a connection not seen from its start
                 e.conn.login_refused = False
                 q = failed[e.ip]
                 q.append(now)

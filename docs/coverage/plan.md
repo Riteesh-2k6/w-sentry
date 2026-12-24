@@ -24,7 +24,7 @@ No system detects every intrusion. The goal is therefore: **every major category
 | Step | Work | Needs | Can start |
 |---|---|---|---|
 | COV-0 | Wi-Fi attacks are required: confirmed 2026-12-24. Open: request AWID3 access | a team member (the form asks for personal details) | now |
-| COV-1 | Failed MQTT logins as a written fact | nothing new | after approval |
+| COV-1 | Failed MQTT logins as a written fact | nothing new | rule built 2026-12-24 (ADR-014), evaluation open |
 | COV-2 | ARP spoofing: evidence, attack, rule | extractor change | after approval |
 | COV-3 | Password guessing on a device login | a small login service | after approval |
 | COV-4 | AWID3 audit, no training | access | when access is granted |

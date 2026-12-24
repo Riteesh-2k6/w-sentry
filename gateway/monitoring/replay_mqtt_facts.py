@@ -26,7 +26,8 @@ RESTRICT = ("rate_limit", "block_temp", "isolate_device")
 
 def run(exp_id, data_root):
     _, attack = load_rows(exp_id, data_root)             # refuses unscored captures, checks the PCAP hash
-    _, pcap, inventory = mqttbins.load(exp_id, data_root)
+    _, pcap, inventory = mqttbins.load(exp_id, ROOT)      # the manifest that was checked
+    pcap = Path(data_root) / pcap.relative_to(ROOT)
     man, rules, started, by_device = manifest_path(exp_id), Counter(), [], {}
     with tempfile.TemporaryDirectory() as td:
         log = str(Path(td) / "decisions.jsonl")
@@ -53,7 +54,8 @@ def main():
     ap.add_argument("--data-root", type=Path, default=ROOT)
     a = ap.parse_args()
     dst = ROOT / "experiments/results" / a.exp_id
-    dst.mkdir(parents=True)
+    if dst.exists():
+        ap.error(f"{dst} exists")
     split = json.loads((ROOT / "experiments/splits/identity_phase3b_h1a.json").read_text())["splits"]
     parts = {n: split[n]["exp_ids"] for n in ("train", "val", "test")}
     out = {}
@@ -62,6 +64,7 @@ def main():
         for e in exps:
             out[n][e] = r = run(e, a.data_root)
             print(n, e, r["family"], r["rules"], r["restrictions"], flush=True)
+    dst.mkdir(parents=True)
     (dst / "summary.json").write_text(json.dumps({"exp_id": a.exp_id, "engine_version": __version__, "mqttbins_version": mqttbins.__version__,
         "note": "dry run on captures already scored; exploratory; packet time as clock; no real-time claim", "captures": out}, indent=1) + "\n", newline="\n")
 

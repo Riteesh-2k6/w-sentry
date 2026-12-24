@@ -434,14 +434,18 @@ def test_refused_logins_are_counted_per_source(failures, level, code):
         ("temp-sensor-01", 1), ("smart-plug-01", 1), ("temp-sensor-01", 2), ("temp-sensor-01", 3)]
 
 
-@pytest.mark.parametrize("level,code", [(4, 0), (4, 1), (4, 2), (4, 3), (5, 0x88), (5, 0x89), (5, 0x97)])
-def test_other_answers_of_the_broker_are_no_failed_login(failures, level, code):
+def test_only_refused_credentials_count():
     """A broker that is down, busy or does not like the client id must not turn its clients into attackers."""
-    assert failures(*logins(8, code, level=level)) == []
+    def counted(code):
+        c = M.Connection()
+        M._parse(0x20, bytes([0, code]), c, False)
+        return c.login_refused
+    assert [code for code in range(256) if counted(code)] == [4, 5, 0x86, 0x87]
 
 
 def test_failures_are_forgotten_after_a_minute(failures):
     assert [n for _, n in failures(*logins(9, gap=16.0))] == [1, 2, 3, 4, 4, 4, 4, 4, 4]
+    assert [n for _, n in failures(*logins(6, gap=14.9))] == [1, 2, 3, 4, 5, 5]
 
 
 def test_a_good_login_does_not_reset_the_count(failures):
@@ -454,12 +458,64 @@ def test_one_refusal_counts_once(failures):
     assert [n for _, n in failures(w)] == [1]
 
 
-def test_refusal_without_a_connection_seen_from_its_start_counts_for_nobody(failures):
+def test_answers_of_the_broker_without_a_client_count_for_nobody(failures):
     w = Wire(port=1884)
     for _ in range(8):
-        w.down(refuse(5))                              # forged answers of the broker, no handshake
-    old = Wire(port=1884, sport=40001).up(connect(user="admin")).down(refuse(5))
-    assert failures(w, old) == []
+        w.down(refuse(5))
+    early = Wire(port=1884, sport=40001).open()        # nothing sent yet, so there is nothing to refuse
+    for _ in range(8):
+        early.raw(False, early.b, refuse(5), ack=early.c)
+    assert failures(w, early) == []
+
+
+def tricked(trick, n=8):
+    """n refused logins, each with `trick` between the handshake and the CONNECT."""
+    out = []
+    for i in range(n):
+        w = trick(Wire(sport=41000 + i, port=1884, t=100.0 + i, isn=9 + 1000 * i).open())
+        out.append(w.up(connect(user="admin")).down(refuse(5)))
+    return out
+
+
+TRICKS = {"urgent byte": lambda w: w.raw(True, w.c, b"X", flags=ACK | URG, ack=w.b),
+          "acknowledges a byte not yet sent": lambda w: w.raw(True, w.c, ack=w.b + 1),
+          "decoy at the place of the CONNECT": lambda w: w.raw(True, w.c, b"X", ack=w.b),
+          "reset with the broker's address": lambda w: w.raw(False, 77, flags=RST),
+          "refusal before the CONNECT": lambda w: w.raw(False, w.b, refuse(5), ack=w.c),
+          "acceptance before the CONNECT": lambda w: w.raw(False, w.b, CONNACK_OK, ack=w.c)}
+
+
+@pytest.mark.parametrize("trick", TRICKS.values(), ids=TRICKS)
+def test_one_more_packet_does_not_hide_a_refused_login(failures, trick):
+    assert [n for _, n in failures(*tricked(trick))] == [1, 2, 3, 4, 5, 6, 7, 8]
+
+
+def test_pushed_out_connections_still_count(monkeypatch, failures):
+    monkeypatch.setattr(M, "MAX_CONNECTIONS", 4)
+    guesses = [Wire(sport=41000 + i, port=1884, t=100.0 + i / 10).open() for i in range(12)]
+    for i, w in enumerate(guesses):
+        w.t = 110.0 + i
+        w.up(connect(user="admin")).down(refuse(5))
+    assert [n for _, n in failures(*guesses)] == list(range(1, 13))
+
+
+def test_decoy_far_ahead_on_a_connection_not_seen_from_its_start(failures):
+    w = Wire(port=1884).up(connect(user="admin"), acked=False)
+    assert [n for _, n in failures(w.raw(True, w.c + M.WINDOW + 999, b"X", ack=w.b).down(refuse(5)))] == [1]
+
+
+def test_answer_before_the_connect_does_not_hide_a_topic(facts):
+    w = Wire().open()
+    w.raw(False, w.b, refuse(5), ack=w.c)
+    assert facts(w.up(connect()).down(CONNACK_OK).up(publish(FOREIGN))) == CAUGHT
+
+
+def test_five_refused_logins_on_the_wire_reach_the_policy_engine(stream):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gateway"))
+    from policy.engine import PolicyEngine
+    e = PolicyEngine(("broker",), inventory={d: ip for ip, d in INV.items()})
+    ds = [e.handle(f) for f in M.facts(stream(*logins(5), *logins(4, src=OTHER)), INV)]
+    assert [(d["device_id"], d["rule"], d["action"]) for d in ds if d["enforce"] and d["action"] != "allow"] == [("temp-sensor-01", "R-MQTT-LOGIN", "block_temp")]
 
 
 def test_login_facts_name_no_user(stream):
