@@ -106,3 +106,8 @@ def test_table_cuts_at_the_stop_and_scores_only_plugs(monkeypatch):
     assert t.after_stop.tolist() == [False] * 4 + [True] + [False] * 4 + [True]
     assert not t.judged[:n].any() and t.judged[n:].tolist() == [False] * 3 + [True] * 2
     assert t.profile_score.notna().tolist() == [False] * (n + 3) + [True] * 2 and t.profile_score.iloc[-1] > t.profile_score.iloc[-2] == 0
+
+
+def test_a_commit_of_manifests_is_the_same_recorder_but_a_change_of_code_is_not():
+    """843c502 changed the recorder, a5362ca only documents."""
+    assert p5.recorded_with("843c502") == p5.recorded_with("a5362ca") != p5.recorded_with("dcbe2d0")

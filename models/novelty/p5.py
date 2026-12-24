@@ -7,6 +7,7 @@ Nothing is trained or tuned here: the models are those of E-M3-CMP-3 without a p
 """
 import argparse
 import json
+import subprocess
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -28,8 +29,14 @@ SPLIT = "device_smart-plug-01"
 TARGET, OTHERS = "smart-plug-01", ("smart-plug-02", "smart-plug-03")
 PLUGS = (TARGET, *OTHERS)
 FAMILIES = ("flood_tcp", "flood_udp", "scan_port", "mqtt_auth_abuse", "mqtt_topic_abuse")
+CODE = ("testbed/orchestration", "testbed/devices", "testbed/attackers", "testbed/network", "gateway", "feature-extractor")
 PREMISE, MAX_FPR, MIN_RECALL = 0.20, 0.05, 0.70
 MODELS = {"classifier": "tcn_2s", "forest": "rf_bin2s"}
+
+
+def recorded_with(commit):
+    """Hashes of the code that makes a capture. Manifests are committed while recording goes on, so the commit itself may differ."""
+    return subprocess.run(["git", "rev-parse", *(f"{commit}:{d}" for d in CODE)], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
 
 
 def sets():
@@ -38,7 +45,7 @@ def sets():
         raise ValueError(f"need both sets, got {sorted(s)}")
     m3.no_repeats(e for v in s.values() for e in v)
     every = [D.load_manifest(e) for v in s.values() for e in v]
-    if len({json.dumps(m["generator_config"], sort_keys=True) for m in every}) != len(every) or len({(m["compose_sha256"], m["compose_override_sha256"], m["git"]["commit"]) for m in every}) != 1:
+    if len({json.dumps(m["generator_config"], sort_keys=True) for m in every}) != len(every) or len({(m["compose_sha256"], m["compose_override_sha256"], recorded_with(m["git"]["commit"])) for m in every}) != 1:
         raise ValueError("two captures share all their seeds, or not all were recorded with the same code and compose files")
     for name, ids in s.items():
         ms = [D.load_manifest(e) for e in ids]
