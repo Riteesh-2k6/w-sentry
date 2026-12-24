@@ -2,8 +2,11 @@
 
 Only captures that are already scored (check_allowed): exploratory, no real-time claim.
 
-    python gateway/monitoring/replay_mqtt_facts.py      writes experiments/results/E-MQTT-3/summary.json
+    python gateway/monitoring/replay_mqtt_facts.py E-MQTT-4 [--data-root DIR]      writes experiments/results/E-MQTT-4/summary.json
+
+DIR: as for replay_captures.py. Results that exist are not overwritten.
 """
+import argparse
 import json
 import sys
 import tempfile
@@ -21,9 +24,9 @@ from policy.engine import PolicyEngine, __version__, inventory_from_manifest, pr
 RESTRICT = ("rate_limit", "block_temp", "isolate_device")
 
 
-def run(exp_id):
-    _, attack = load_rows(exp_id, ROOT)                  # refuses unscored captures, checks the PCAP hash
-    _, pcap, inventory = mqttbins.load(exp_id)
+def run(exp_id, data_root):
+    _, attack = load_rows(exp_id, data_root)             # refuses unscored captures, checks the PCAP hash
+    _, pcap, inventory = mqttbins.load(exp_id, data_root)
     man, rules, started, by_device = manifest_path(exp_id), Counter(), [], {}
     with tempfile.TemporaryDirectory() as td:
         log = str(Path(td) / "decisions.jsonl")
@@ -45,17 +48,21 @@ def run(exp_id):
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("exp_id")
+    ap.add_argument("--data-root", type=Path, default=ROOT)
+    a = ap.parse_args()
+    dst = ROOT / "experiments/results" / a.exp_id
+    dst.mkdir(parents=True)
     split = json.loads((ROOT / "experiments/splits/identity_phase3b_h1a.json").read_text())["splits"]
     parts = {n: split[n]["exp_ids"] for n in ("train", "val", "test")}
     out = {}
     for n, exps in parts.items():
         out[n] = {}
         for e in exps:
-            out[n][e] = r = run(e)
+            out[n][e] = r = run(e, a.data_root)
             print(n, e, r["family"], r["rules"], r["restrictions"], flush=True)
-    dst = ROOT / "experiments/results/E-MQTT-3"
-    dst.mkdir(parents=True, exist_ok=True)
-    (dst / "summary.json").write_text(json.dumps({"exp_id": "E-MQTT-3", "engine_version": __version__, "mqttbins_version": mqttbins.__version__,
+    (dst / "summary.json").write_text(json.dumps({"exp_id": a.exp_id, "engine_version": __version__, "mqttbins_version": mqttbins.__version__,
         "note": "dry run on captures already scored; exploratory; packet time as clock; no real-time claim", "captures": out}, indent=1) + "\n", newline="\n")
 
 
