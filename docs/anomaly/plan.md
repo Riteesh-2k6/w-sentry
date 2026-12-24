@@ -13,20 +13,40 @@ Two earlier results set the bar:
 - **The profile is strong.** Mean recall over left-out families 84 % at a false positive rate below 0.5 % (E-P4-2), and 97 to 98 % on the plug (E-P5-1). Its gaps: MQTT topic abuse from `attacker-01` (0 %, though it found all such attacks by the plug), and attacks at a tenth of the usual rate (76 %, simulated).
 - **Our first deep anomaly model failed its check.** The autoencoder flagged 94 % of the flows of a sensor left out of training (E-AUDIT-6). It worked per flow, with one threshold for all devices.
 
+## The idea: motion detection for traffic
+The project lead's picture (2026-12-24): like motion detection, the system has a concept of standard traffic and calculates the deviation from it, in an advanced form. A motion detector keeps a model of the empty scene and marks what differs. Carried over:
+
+| Motion detection | Here |
+|---|---|
+| Background: the scene without movement | the device's standard traffic |
+| Difference between picture and background | deviation of the next 2 s from the prediction |
+| Each pixel has its own noise level | each feature has its own normal variation |
+| Several backgrounds per pixel (a waving tree) | **several normal states** per device: idle, reporting, reconnecting |
+| Small specks are ignored, a connected area counts | **one odd unit is a hint, several in a row are an event** |
+| The marked area shows where something moved | **the alert names the device and the features that deviate** |
+| The background slowly follows the daylight | **the standard slowly follows the device** (optional, see below) |
+
+**The advanced part:** a plain motion detector compares with a fixed picture. The network predicts what should come next from the last 16 s, so the same amount of traffic can be normal at one moment and odd at another.
+
+**The slow update is a risk.** Someone who raises their traffic little by little could teach the system that the attack is normal. AN-1 therefore starts with a fixed standard. The update is a separate trial: it learns only from units that were not flagged, and it is kept only if a slowly growing attack (simulated) is still found.
+
 ## The model
 **A network that learns to predict normal traffic. What it predicts badly is an anomaly.**
 - **Input:** the last 8 units of 2 s of one device (16 s, as `tcn_2s`), with the 21 features of the profile. No address, name, port number or MAC address (ADR-009).
-- **Output:** for each feature the expected value of the next unit **and how much it normally varies.** Without the second, every ordinary burst would be an anomaly.
+- **Output:** for each feature the expected value of the next unit **and how much it normally varies.** Without the second, every ordinary burst would be an anomaly. The prediction may hold up to 3 normal states, each with its own values and share.
 - **Network:** the existing small TCN (`models/tcn/model.py`) with another output layer. No new architecture and no new dependency.
 - **Training:** normal traffic only. No attack is used for training, for the threshold (1 % of normal units of devices left out) or to choose the size of the network. Attacks serve only the comparison and the go decision.
 - **Adapting to a device:** the first 300 s set the scale of its errors. The network itself is not retrained there.
 - **Silence is not an alarm.** In our recordings some devices go quiet while they attack, which is a trait of the recording. The score therefore counts only what rises above the prediction, as the profile does. A two-sided score is reported as an audit, never as the result.
 
+- **Result per unit:** one deviation score and the three features that contribute most. **An event** is 2 flagged units within 3. The limits below count units, so that this filter cannot hide false alarms; events and their delay are reported beside them.
+
 ## What it is compared with
 All on identical units and with the same 300 s:
 1. **the device profile** (frozen),
 2. **a linear prediction** from the same 8 units: it shows whether the *network* adds anything,
-3. **the autoencoder,** now on 2 s units and with a threshold per device: a fair second chance.
+3. **a mixture of normal states without a network** (Gaussian mixture on the device's own 300 s): the classic method of motion detection,
+4. **the autoencoder,** now on 2 s units and with a threshold per device: a fair second chance.
 
 **The simplest one that is not clearly worse is kept.** If that is the profile, the report says so.
 
@@ -41,8 +61,8 @@ All on identical units and with the same 300 s:
 ### AN-1: development
 - **Data:** about 100 device-hours of normal traffic, from 13 virtual devices. Six of them have about 14 hours each, the others 0.6 to 5.5. Time around attacks (window plus 16 s) is left out of training. The captures of Phases 4 and 5 become development data with this step; their published results stay as they are.
 - **The real limit is 13 devices, not hours.** So every device is left out of training once and then judged as a new one. The two extra plugs are left out together with the first, because three plugs are one kind of device.
-- Three training seeds; the limits hold for their mean, and each seed is reported. All attempts are recorded in the registry, failed ones too. At most two sizes of the network, to keep the search small.
-- **Go, if** over the left-out devices the false positive rate is at most 1 % of active units on average and at most 2 % on each, and the network is at least 5 points better than **both** the profile and the linear prediction in recall of weak attacks (a tenth of the rate, simulated), or of topic abuse from `attacker-01`, without being more than 2 points worse on the other attacks.
+- Three training seeds; the limits hold for their mean, and each seed is reported. All attempts are recorded in the registry, failed ones too. At most four versions of the network, to keep the search small: two sizes, each with 1 or with 3 normal states.
+- **Go, if** over the left-out devices the false positive rate is at most 1 % of active units on average and at most 2 % on each, and the network is at least 5 points better than **each** of the profile, the linear prediction and the Gaussian mixture in recall of weak attacks (a tenth of the rate, simulated), or of topic abuse from `attacker-01`, without being more than 2 points worse on the other attacks.
 - **Stop, if not.** Then the finding is that a statistic is enough on this traffic. The system keeps the profile for anomalies and the TCN as its deep learning part.
 
 ### AN-3: final test, limits proposed
