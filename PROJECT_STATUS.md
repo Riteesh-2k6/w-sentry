@@ -155,7 +155,7 @@ Protocol `experiments/configs/p5_protocol.md` (limits approved 2026-12-24), row 
 
 | Id | Status |
 |---|---|
-| E-P5-1 profile instead of the classifier on `smart-plug-01` | **supported**: false alarms 97 % with the classifier, 0.33 and 0.08 % with the profile; recall 97 and 98 %. Pilot: one device, known to the profile's design |
+| E-P5-1 profile instead of the classifier on `smart-plug-01` | **supported**: false alarms 97 % with the classifier, 0.33 and 0.08 % with the profile; recall 97 and 98 %. Pilot: one device, known to the profile's design. A Random Forest trained without a plug does not have the problem, but misses topic abuse |
 
 ## Blockers (shared)
 
