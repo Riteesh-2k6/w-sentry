@@ -1,0 +1,254 @@
+{
+  "exp_id": "exp_20261224T073721Z_p5_s41_benign_r2",
+  "scenario_id": "p5_s41_benign_r2",
+  "description": "E-P5-1, seed 41, repeat 2: benign, the devices of condition D, smart-plug-02 and smart-plug-03. Run with --duration 900.",
+  "attack_family": "none",
+  "label_default": "benign",
+  "label_windows": [],
+  "condition": "P5",
+  "capture_set": "P5-41",
+  "network_config": {
+    "iot_lan": "10.10.1.0/24",
+    "upstream": "10.10.2.0/24",
+    "gateway": [
+      "10.10.1.254",
+      "10.10.2.254"
+    ],
+    "broker": "10.10.2.10",
+    "netem_delay_ms": 0,
+    "netem_jitter_ms": 0
+  },
+  "p5_row": "benign",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "smart-plug-02",
+      "role": "smart_plug",
+      "ip": "10.10.1.13",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-03",
+      "role": "smart_plug",
+      "ip": "10.10.1.16",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-24T07:37:21.141026+00:00",
+  "end_utc": "2026-12-24T07:53:10.031902+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1798097844.93607,
+    "last_packet_ts": 1798098768.446457,
+    "duration_s": 923.510387,
+    "containers_stop_ts": 1798098747.251197
+  },
+  "requested_duration_s": 900,
+  "generator_config": {
+    "SENSOR_SEED": "2411",
+    "PLUG_SEED": "2412",
+    "PLC_SEED": "2413",
+    "POLLER_SEED": "2414",
+    "COAP_SEED": "2415",
+    "COAP_CLIENT_SEED": "2416",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "PLUG2_SEED": "2417",
+    "PLUG3_SEED": "2420",
+    "ATTACK_SEED": "141"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "573e2609951c541a95580ce2d99d47317a1235c6e8ff16f76a6810bc0cc04b27",
+  "compose_override_sha256": "8b935ab0c74c66fe44be5e411db6873b416e626a34cec5e14d8ac50f6f043348",
+  "git": {
+    "commit": "22f1d22",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261224T073721Z_p5_s41_benign_r2/exp_20261224T073721Z_p5_s41_benign_r2.pcap",
+    "sha256": "ed003d23b2cbfdd7b8a9195fd2feffcc3ab4fb7c97ad7ff3c73222358151cac4",
+    "bytes": 3723946
+  },
+  "logs": [
+    "broker.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "smart-plug-02.log",
+    "smart-plug-03.log",
+    "temp-sensor-01.log"
+  ],
+  "services": {
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "coap-client-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "plc-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-poller-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-02": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-03": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.2.0",
+    "schema_version": "0.2.0",
+    "flow_timeout_s": 120.0,
+    "flows": 3250,
+    "packets": 40089,
+    "ipv4": 39893,
+    "arp": 195,
+    "other": 1,
+    "tcp": 37766,
+    "udp": 2125,
+    "icmp": 2,
+    "ipv6": 1,
+    "peak_open_flows": 484,
+    "forced_evictions": 0,
+    "late_packets": 0
+  },
+  "processed": "dataset/processed/exp_20261224T073721Z_p5_s41_benign_r2/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  },
+  "labels": {
+    "label_join_version": "0.1.0",
+    "rule": "attack iff {ip_a, ip_b} == {attacker_ip, target_ip} and [start_ts, end_ts] overlaps the window (closed)",
+    "capture_start_ts": 1798097845.122826,
+    "windows": [],
+    "counts": {
+      "label": {
+        "benign": 3250
+      },
+      "attack_family": {
+        "none": 3250
+      },
+      "device_id": {
+        "broker": 3,
+        "coap-client-01": 604,
+        "coap-sensor-01": 1,
+        "gateway": 3,
+        "plc-01": 1,
+        "plc-poller-01": 1065,
+        "smart-plug-01": 916,
+        "smart-plug-02": 20,
+        "smart-plug-03": 444,
+        "temp-sensor-01": 193
+      }
+    },
+    "labelled": "dataset/processed/exp_20261224T073721Z_p5_s41_benign_r2/flows_labelled.csv",
+    "labelled_sha256": "fb64db648211c4a4fbd691c4f41dbd61d439029cfb93ab4b831f532609aa8c67",
+    "flows": 3250
+  }
+}

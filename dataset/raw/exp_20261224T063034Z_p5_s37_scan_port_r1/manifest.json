@@ -1,0 +1,262 @@
+{
+  "exp_id": "exp_20261224T063034Z_p5_s37_scan_port_r1",
+  "scenario_id": "p5_s37_scan_port_r1",
+  "description": "E-P5-1, seed 37, repeat 1: smart-plug-01 runs scan_port while its workload goes on. Run with --duration 450.",
+  "attack_family": "scan_port",
+  "label_default": "benign",
+  "label_windows": [
+    {
+      "label": "scan_port",
+      "attacker_ip": "10.10.1.12",
+      "target_ip": "10.10.2.10",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1798094181.362631,
+      "end_ts": 1798094201.367555,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        340,
+        360
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    }
+  ],
+  "condition": "D",
+  "capture_set": "P5-37",
+  "attacker_identity": {
+    "device_id": "smart-plug-01",
+    "ip": "10.10.1.12",
+    "mqtt_client_id": "smart-plug-01",
+    "mac": "docker-assigned"
+  },
+  "network_config": {
+    "iot_lan": "10.10.1.0/24",
+    "upstream": "10.10.2.0/24",
+    "gateway": [
+      "10.10.1.254",
+      "10.10.2.254"
+    ],
+    "broker": "10.10.2.10",
+    "netem_delay_ms": 0,
+    "netem_jitter_ms": 0
+  },
+  "pair": {
+    "role": "p5",
+    "device_id": "smart-plug-01",
+    "family": "scan_port"
+  },
+  "p5_row": "attack",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "smart-plug-02",
+      "role": "smart_plug",
+      "ip": "10.10.1.13",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-03",
+      "role": "smart_plug",
+      "ip": "10.10.1.16",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-24T06:30:34.440699+00:00",
+  "end_utc": "2026-12-24T06:38:58.329993+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1798093839.191938,
+    "last_packet_ts": 1798094310.68625,
+    "duration_s": 471.494312,
+    "containers_stop_ts": 1798094291.386297
+  },
+  "requested_duration_s": 450,
+  "generator_config": {
+    "SENSOR_SEED": "7371",
+    "PLUG_SEED": "7372",
+    "PLC_SEED": "7373",
+    "POLLER_SEED": "7374",
+    "COAP_SEED": "7375",
+    "COAP_CLIENT_SEED": "7376",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "PLUG2_SEED": "7377",
+    "PLUG3_SEED": "7380",
+    "ATTACK_SEED": "37",
+    "PLUG_ATTACK_FAMILY": "scan_port",
+    "PLUG_ATTACK_TARGET_IP": "10.10.2.10",
+    "PLUG_ATTACK_START_OFFSET_S": "340",
+    "PLUG_ATTACK_DURATION_S": "20",
+    "PLUG_ATTACK_RATE_PPS": "50",
+    "PLUG_ATTACK_SPORTS": "1024-32767",
+    "PLUG_ATTACK_SCAN_PORT_LO": "1700",
+    "PLUG_ATTACK_SCAN_PORT_HI": "2699"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "573e2609951c541a95580ce2d99d47317a1235c6e8ff16f76a6810bc0cc04b27",
+  "compose_override_sha256": "8b935ab0c74c66fe44be5e411db6873b416e626a34cec5e14d8ac50f6f043348",
+  "git": {
+    "commit": "22f1d22",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261224T063034Z_p5_s37_scan_port_r1/exp_20261224T063034Z_p5_s37_scan_port_r1.pcap",
+    "sha256": "d98f85cef93ffa58c3c0e268d08538553be74818969fd790422931c036830d4c",
+    "bytes": 2034658
+  },
+  "logs": [
+    "broker.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "smart-plug-02.log",
+    "smart-plug-03.log",
+    "temp-sensor-01.log"
+  ],
+  "services": {
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "coap-client-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "plc-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-poller-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-02": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-03": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.2.0",
+    "schema_version": "0.2.0",
+    "flow_timeout_s": 120.0,
+    "flows": 2491,
+    "packets": 22153,
+    "ipv4": 22000,
+    "arp": 153,
+    "other": 0,
+    "tcp": 20927,
+    "udp": 1071,
+    "icmp": 2,
+    "ipv6": 0,
+    "peak_open_flows": 496,
+    "forced_evictions": 0,
+    "late_packets": 0
+  },
+  "processed": "dataset/processed/exp_20261224T063034Z_p5_s37_scan_port_r1/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  }
+}

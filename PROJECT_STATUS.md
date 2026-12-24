@@ -149,6 +149,14 @@ Plan `docs/phase4/plan.md`, protocol `experiments/configs/p4_protocol.md` (limit
 | E-P4-3 MQTT facts | topic rule merged (ADR-012), failed logins not built, not evaluated |
 | E-P4-4 isolated replay | waits for ADR-013 (proposed) |
 
+## Phase 5: a profile for a plug the classifier condemns
+
+Protocol `experiments/configs/p5_protocol.md` (limits approved 2026-12-24), row E-P5-1. Scored once on 2026-12-24 on 24 new captures, results in `docs/phase5/results.md`.
+
+| Id | Status |
+|---|---|
+| E-P5-1 profile instead of the classifier on `smart-plug-01` | **supported**: false alarms 97 % with the classifier, 0.33 and 0.08 % with the profile; recall 97 and 98 %. Pilot: one device, known to the profile's design. A Random Forest trained without a plug does not have the problem, but misses topic abuse |
+
 ## Blockers (shared)
 
 1. Resolved 2026-12-21: Docker Desktop does not start on the main laptop (AF_UNIX error 1920). Ubuntu 26.04 was installed in WSL2 with Docker Engine; `deployment/wsl/setup_ubuntu.sh` reproduces the host.
