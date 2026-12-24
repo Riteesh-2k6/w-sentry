@@ -1,0 +1,89 @@
+# Plan: a deep learning model that finds anomalies in incoming traffic
+
+**Draft, 2026-12-24. Nothing here is registered, trained or recorded.** The project lead has to approve the limits first. The project lead's vision, in their words: "a Deep Learning model that monitors the incoming traffic and finds out anomalies".
+
+## Where we stand
+| Part of the vision | Today | Gap |
+|---|---|---|
+| Deep learning | `tcn_2s`, a small network trained on **labelled attacks** | On families left out of its training it finds 19 % on average (E-P4-DEV-1). It flagged 97 % of the normal traffic of one plug it had not seen (E-P5-1) |
+| Finds anomalies | the device profile, **a statistic, not a network:** how far a 2 s unit rises above everything the device did in 300 s | It only sees counts that rise above the range. An attack within the range is missed by construction |
+| Monitors traffic | recorded captures only | no live path from the network to the model |
+
+Two earlier results set the bar:
+- **The profile is strong.** Mean recall over left-out families 84 % at a false positive rate below 0.5 % (E-P4-2), and 97 to 98 % on the plug (E-P5-1). Its gaps: MQTT topic abuse from `attacker-01` (0 %, though it found all such attacks by the plug), and attacks at a tenth of the usual rate (76 %, simulated).
+- **Our first deep anomaly model failed its check.** The autoencoder flagged 94 % of the flows of a sensor left out of training (E-AUDIT-6). It worked per flow, with one threshold for all devices.
+
+## The model
+**A network that learns to predict normal traffic. What it predicts badly is an anomaly.**
+- **Input:** the last 8 units of 2 s of one device (16 s, as `tcn_2s`), with the 21 features of the profile. No address, name, port number or MAC address (ADR-009).
+- **Output:** for each feature the expected value of the next unit **and how much it normally varies.** Without the second, every ordinary burst would be an anomaly.
+- **Network:** the existing small TCN (`models/tcn/model.py`) with another output layer. No new architecture and no new dependency.
+- **Training:** normal traffic only. No attack is used for training, for the threshold (1 % of normal units of devices left out) or to choose the size of the network. Attacks serve only the comparison and the go decision.
+- **Adapting to a device:** the first 300 s set the scale of its errors. The network itself is not retrained there.
+- **Silence is not an alarm.** In our recordings some devices go quiet while they attack, which is a trait of the recording. The score therefore counts only what rises above the prediction, as the profile does. A two-sided score is reported as an audit, never as the result.
+
+## What it is compared with
+All on identical units and with the same 300 s:
+1. **the device profile** (frozen),
+2. **a linear prediction** from the same 8 units: it shows whether the *network* adds anything,
+3. **the autoencoder,** now on 2 s units and with a threshold per device: a fair second chance.
+
+**The simplest one that is not clearly worse is kept.** If that is the profile, the report says so.
+
+## Steps
+| Step | Work | Needs |
+|---|---|---|
+| AN-1 | Build and compare on recordings already used. **Stop or go** | approval of this plan; training on the laptop |
+| AN-2 | Freeze model and limits, register the protocol | AN-1 passed |
+| AN-3 | Final test on new recordings | recordings, see below |
+| AN-4 | Live monitoring in the lab, alerts only | AN-1 passed; the lab running |
+
+### AN-1: development
+- **Data:** about 100 device-hours of normal traffic, from 13 virtual devices. Six of them have about 14 hours each, the others 0.6 to 5.5. Time around attacks (window plus 16 s) is left out of training. The captures of Phases 4 and 5 become development data with this step; their published results stay as they are.
+- **The real limit is 13 devices, not hours.** So every device is left out of training once and then judged as a new one. The two extra plugs are left out together with the first, because three plugs are one kind of device.
+- Three training seeds; the limits hold for their mean, and each seed is reported. All attempts are recorded in the registry, failed ones too. At most two sizes of the network, to keep the search small.
+- **Go, if** over the left-out devices the false positive rate is at most 1 % of active units on average and at most 2 % on each, and the network is at least 5 points better than **both** the profile and the linear prediction in recall of weak attacks (a tenth of the rate, simulated), or of topic abuse from `attacker-01`, without being more than 2 points worse on the other attacks.
+- **Stop, if not.** Then the finding is that a statistic is enough on this traffic. The system keeps the profile for anomalies and the TCN as its deep learning part.
+
+### AN-3: final test, limits proposed
+**Proposal: use the recordings that Phase 6 needs anyway** (`docs/phase6/draft.md`). It brings four new kinds of device whose programs are written blind, and 56 attacks per set, half of them at a tenth of the rate. The network joins as one more frozen method. That saves a second campaign of about ten hours. It requires that Phase 6 is approved, and that the network is frozen before its first capture.
+
+| | Measure, in each of the two sets | Limit |
+|---|---|---|
+| H1 | false positive rate on active units, **each** of the 4 new devices | at most 2 % |
+| H2 | recall at the usual rate, mean over device-family pairs | at least 80 % |
+| H3 | recall at a tenth of the rate, minus that of the profile | at least 10 points |
+
+H1 and H2 are the limits already proposed for the profile. **H3 decides whether deep learning is worth it here.** It is judged alone: a failed H3 means "no benefit shown", also if H1 and H2 hold.
+Later, the login recordings of COV-3 test the frozen network on one more unfamiliar kind of attack.
+
+### AN-4: live monitoring
+- Read packets at the gateway as they arrive, build the 2 s units, score them, raise an alert. **It blocks nothing,** and an anomaly score alone still cannot restrict a device (ADR-011).
+- Test: the same traffic, once live and once from the recording, must give the same units and scores.
+- Measured: delay from the packet to the alert, lost packets, memory. "Real time" is claimed only with these numbers, and only for the computer they were measured on.
+
+## What happens to the rest
+- The written rules for logins, topics and ARP stay. They cover attacks that barely change the traffic. A forged ARP message is booked under the forged address, so no model on these features can find its sender.
+- The supervised TCN stays as it is. It can name a known attack; an anomaly model can only say "unusual".
+- **Order:** AN-1 before COV-3. The captures for COV-1 to COV-3 wait until then.
+- Wi-Fi attacks are not covered. They happen below the IP layer and need their own data (COV-4, COV-5).
+
+## How it can fail
+- **13 devices are too few** to learn what "normal" means in general. This is the likeliest failure, and it is how the autoencoder failed.
+- **The profile leaves little room.** On loud attacks it is near 100 %, so a benefit can only show on weak or well hidden ones.
+- **An anomaly is not an attack.** Rare normal activity after the 300 s, such as a firmware update, will be flagged. Phase 6 measures it.
+- **An attack during the first 300 s** would be learned as normal. Not tested here.
+- **Our devices are programs** with regular habits. Real ones may be harder or easier to predict.
+
+## Not new
+Learning a device's normal traffic with a network is established. No novelty is claimed for the model:
+- Kitsune (Mirsky et al., NDSS 2018) and N-BaIoT (Meidan et al., 2018): autoencoders trained on normal traffic.
+- DIoT (Nguyen et al., ICDCS 2019): normal profiles per device type, learned in a federated way.
+- Sarfraz et al. 2024 ("Quo Vadis, Unsupervised Time Series Anomaly Detection?") report that simple baselines match or beat deep models. Kim et al. 2021 show that a common way of scoring (point adjustment) overstates results. That is why there is a linear baseline here, and why every 2 s unit is counted as it is.
+
+The last three were seen as abstracts or excerpts only and must be read before they are cited in the paper. What may be worth reporting is the controlled comparison on devices nobody designed for, whichever way it ends.
+
+## Decisions needed
+1. The go limits of AN-1 and the limits H1 to H3.
+2. AN-1 before COV-3.
+3. The final test on the Phase 6 recordings. Phase 6 itself still needs its own approval.
