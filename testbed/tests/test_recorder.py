@@ -36,6 +36,14 @@ def test_window_must_lie_inside_the_capture():
     assert not report.window_inside_capture({**MANIFEST, "label_windows": [{"start_ts": 1160.0, "end_ts": 1171.0}]})
 
 
+def test_stop_time_is_taken_before_the_containers_stop(monkeypatch):
+    order = []
+    monkeypatch.setattr(run_experiment, "compose", lambda *a, **k: order.append(a[0]))
+    monkeypatch.setattr(run_experiment.time, "time", lambda: order.append("clock") or 1000.1234567)
+    assert run_experiment.stop_containers({}) == 1000.123457
+    assert order == ["clock", "stop"]
+
+
 def test_one_attack_run_per_log():
     ev = lambda *names: [{"event": n} for n in names]
     assert report.one_run_per_log(ev("reconnect_begin", "scan_begin", "reconnect_begin", "idle_begin", "idle_begin", "scan_end"))

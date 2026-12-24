@@ -35,7 +35,7 @@ def sh(*args, env=None, check=True, capture=False):
 
 FILES = [COMPOSE]  # plus OVERRIDE for scenarios with "compose_override" (docs/handover/ws1-independent.md)
 OVERRIDE = COMPOSE.with_name("docker-compose.independent.yml")
-COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat", "pair", "p4_row")  # scenario -> manifest
+COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat", "pair", "p4_row", "p5_row")  # scenario -> manifest
 
 
 def compose(*args, env, **kw):
@@ -111,6 +111,13 @@ def service_states(env):
     return out
 
 
+def stop_containers(env):
+    """Stop everything; return the time just before it. Closing connections after it are the recorder's doing, not a device's (E-P4-EXP-1, item 4)."""
+    at = round(time.time(), 6)
+    compose("stop", env=env, check=False)
+    return at
+
+
 def git_commit():
     if os.environ.get("IOTV2_GIT_COMMIT"):  # "<hash>[+dirty]", for a Windows worktree that git inside WSL cannot read
         h, _, d = os.environ["IOTV2_GIT_COMMIT"].partition("+")
@@ -153,6 +160,7 @@ def main():
     names = {"gateway": "gateway", "broker": "broker", **{d.get("service", d["device_id"]): d["device_id"]
              for d in scenario["devices"] if d["role"] not in ("gateway", "mqtt_broker")}}
     services = list(names)
+    stop_ts = None
     try:
         build = [] if os.environ.get("IOTV2_NO_BUILD") else ["--build"]  # campaigns: one prebuilt image set, no registry calls
         compose("up", "-d", *build, *services, env=env)
@@ -162,7 +170,7 @@ def main():
         print(f"recording done after {time.time() - t0:.1f}s of wall clock", flush=True)
     finally:
         if not a.keep:
-            compose("stop", env=env, check=False)  # before the logs, so tcpdump's exit statistics are in gateway.log
+            stop_ts = stop_containers(env)  # before the logs, so tcpdump's exit statistics are in gateway.log
         states = service_states(env)
         for svc in services:
             r = compose("logs", "--no-color", "--timestamps", svc, env=env, check=False, capture=True)
@@ -191,7 +199,8 @@ def main():
         "start_utc": start.isoformat(), "end_utc": end.isoformat(),
         "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
         "capture": {"first_packet_ts": first_ts, "last_packet_ts": last_ts,
-                    "duration_s": None if first_ts is None else round(last_ts - first_ts, 6)},
+                    "duration_s": None if first_ts is None else round(last_ts - first_ts, 6),
+                    "containers_stop_ts": stop_ts},
         "requested_duration_s": a.duration,
         "generator_config": scenario.get("env", {}),
         "compose_file": str(COMPOSE.relative_to(ROOT)), "compose_sha256": sha256(COMPOSE),
