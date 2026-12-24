@@ -13,7 +13,7 @@ No system detects every intrusion. The goal is therefore: **every major category
 | Port and host scans | tested | M3, Phase 4 | none |
 | MQTT topic abuse | tested; from `attacker-01` the profile misses it, the written rule finds it | Phase 4, E-MQTT-3 | none |
 | MQTT failed logins | the models find it when trained on it, the profile when not; no written rule | M3, Phase 4 | COV-1 |
-| Spoofing, man in the middle | a rule for a faked gateway address exists, but nothing produces its input | none | COV-2 |
+| Spoofing, man in the middle | a rule for false address claims (ADR-015), not yet tested on a recorded attack | none | COV-2 |
 | Password guessing outside MQTT | missing | none | COV-3 |
 | Wi-Fi link attacks | missing | none | COV-4, COV-5 |
 | Botnet and malware traffic | missing | none | COV-6 |
@@ -25,7 +25,7 @@ No system detects every intrusion. The goal is therefore: **every major category
 |---|---|---|---|
 | COV-0 | Wi-Fi attacks are required: confirmed 2026-12-24. Open: request AWID3 access | a team member (the form asks for personal details) | now |
 | COV-1 | Failed MQTT logins as a written fact | nothing new | rule built 2026-12-24 (ADR-014), evaluation open |
-| COV-2 | ARP spoofing: evidence, attack, rule | extractor change | after approval |
+| COV-2 | ARP spoofing: evidence, attack, rule | nothing new | code built 2026-12-24 (ADR-015), nothing recorded yet, evaluation open |
 | COV-3 | Password guessing on a device login | a small login service | after approval |
 | COV-4 | AWID3 audit, no training | access | when access is granted |
 | COV-5 | Wi-Fi detector | COV-4 passed | after COV-4 |

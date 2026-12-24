@@ -724,6 +724,17 @@ def test_arp_rule_needs_the_gateway_mac_to_isolate():
     assert engine(gateway_mac="02:42:0a:0a:01:ff").handle(proto("plc-01", 0, arp_reply=arp))["action"] == "isolate_device"
 
 
+def test_arp_spoof_isolates_the_sender_and_refuses_malformed_facts():
+    ok = {"claimed_ip": "10.10.1.254", "src_mac": "02:42:0a:0a:01:42"}
+    d = engine().handle(proto("attacker-01", 0, arp_spoof=ok))
+    assert (d["action"], d["rule"], d["src_ip"]) == ("isolate_device", "R-ARP-SPOOF", INV["attacker-01"])
+    assert engine().handle(proto("nobody", 0, arp_spoof=ok))["action"] == "log_only"
+    d = engine().handle(proto("attacker-01", 0, arp_spoof={**ok, "claimed_ip": INV["plc-01"]}))   # a swapped address looks the same
+    assert (d["action"], d["rule"], d["severity"]) == ("log_only", "R-ARP-SPOOF", "medium")
+    for bad in (None, {}, [], {"claimed_ip": "10.10.1.254"}, {**ok, "claimed_ip": "x"}, {**ok, "claimed_ip": None}, {**ok, "src_mac": 5}, {**ok, "src_mac": ok["src_mac"] + "\n"}):
+        assert engine().handle(proto("attacker-01", 0, arp_spoof=bad))["rule"] == "R-MALFORMED", bad
+
+
 def test_renderer_checks_on_its_own():
     d = {"action": "isolate_device", "device_id": "broker", "src_ip": "10.10.1.99", "duration_s": 60}
     assert "refused" in nft_dryrun.apply(d, {"broker"})["error"] and "refused" in nft_dryrun.apply(d, {"10.10.1.99"})["error"]

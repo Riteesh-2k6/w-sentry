@@ -10,7 +10,8 @@ other flow gets label_default. label is binary (benign | attack); attack_family 
 window label (flood_tcp, scan_port, ...) or none. A window may also carry attacker_port_range
 [lo, hi] (the source ports the attack tool was confined to); then a flow whose attacker-side port is
 outside it stays default (TCP and UDP only: ICMP and ARP have no ports, so the pair rule decides), so a device that floods a host it also has a benign session with does not
-get that session labelled attack. device_id is the inventory device whose
+get that session labelled attack. A window with claimed_ip (arp_spoof) labels no flow: the flow table does not show who
+sent an ARP message. Its ground truth is forged_arp(), by the attacker's MAC address. device_id is the inventory device whose
 ip equals ip_a (the forward source, i.e. the initiator); unknown IPs get `unknown`.
 
 Window source: label_windows offsets are relative to capture start (first flow start_ts).
@@ -30,7 +31,7 @@ from ipaddress import ip_address, ip_network
 from collections import Counter
 from pathlib import Path
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 LABEL_FIELDS = ["device_id", "label", "attack_family", "exp_id", "scenario_id"]
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -56,7 +57,13 @@ def log_window(exp_id, attacker_device, root=ROOT):
 
 
 def ports(w):
-    return {"attacker_port_range": w["attacker_port_range"]} if w.get("attacker_port_range") else {}
+    return {k: w[k] for k in ("attacker_port_range", "claimed_ip") if w.get(k)}
+
+
+def forged_arp(packets, begin, end):
+    """Times of the forged ARP messages. begin, end: the arpspoof_begin and arpspoof_end events of the attacker's log."""
+    from arpfacts import claims
+    return [ts for ts, ip, mac, _ in claims(packets) if begin["ts"] <= ts <= end["ts"] and (ip, mac) == (begin["claimed_ip"], begin["own_mac"])]
 
 
 def resolve_windows(manifest, capture_start, source="auto", root=ROOT):
@@ -84,7 +91,7 @@ def resolve_windows(manifest, capture_start, source="auto", root=ROOT):
 
 def pair_matches(ends, w):
     """attacker_ip plus one target. target_ip is one address, or comma-separated CIDRs (scan_host sweeps)."""
-    if w["attacker_ip"] not in ends:
+    if w.get("claimed_ip") or w["attacker_ip"] not in ends:   # arp_spoof: no flow shows who sent it
         return False
     if "/" not in w["target_ip"] and "," not in w["target_ip"]:
         return ends == {w["attacker_ip"], w["target_ip"]}
