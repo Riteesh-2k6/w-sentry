@@ -1,5 +1,7 @@
 # Draft: does a profile repair a classifier that condemns an unseen device?
 
+**Superseded on 2026-12-24 by `experiments/configs/p5_protocol.md`, which is binding.** The project lead decided that the limits apply to `smart-plug-01` only, for the reason below.
+
 **Draft, 2026-12-23. Nothing here is registered, recorded or trained. The project lead approved the limits on 2026-12-24.**
 
 **Open since then (2026-12-24): the design cannot work for one of its two plugs.** On captures that were already used, the classifier trained without a plug flags `smart-plug-01` in 95 to 99 % of its benign units (three `p4dev` benign captures, both Phase 4 benign captures) and `smart-plug-02` in 0 % (both Phase 4 benign captures).
