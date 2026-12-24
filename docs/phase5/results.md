@@ -26,6 +26,8 @@ A low false-alarm rate was expected: the profile's features and threshold were c
 
 So "supported" means: a profile repairs **this network's** failure on this plug. It does not mean that a profile is needed.
 
+*Added later on 2026-12-24:* the forest is no safe replacement in general. On the used Phase 4 captures the frozen forest of M3 flags 95 % of the benign units of the unseen `camera-01`, where the network flags 0.2 % (E-P6-DEV-1, exploratory).
+
 | Recall by family (22 units, 2 attacks per set) | Profile | Classifier | Forest |
 |---|---|---|---|
 | flood_tcp | 1.00, 1.00 | 1.00, 1.00 | 0.89, 0.91 |
