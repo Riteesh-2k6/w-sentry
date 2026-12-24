@@ -729,6 +729,8 @@ def test_arp_spoof_isolates_the_sender_and_refuses_malformed_facts():
     d = engine().handle(proto("attacker-01", 0, arp_spoof=ok))
     assert (d["action"], d["rule"], d["src_ip"]) == ("isolate_device", "R-ARP-SPOOF", INV["attacker-01"])
     assert engine().handle(proto("nobody", 0, arp_spoof=ok))["action"] == "log_only"
+    d = engine().handle(proto("attacker-01", 0, arp_spoof={**ok, "claimed_ip": INV["plc-01"]}))   # a swapped address looks the same
+    assert (d["action"], d["rule"], d["severity"]) == ("log_only", "R-ARP-SPOOF", "medium")
     for bad in (None, {}, [], {"claimed_ip": "10.10.1.254"}, {**ok, "claimed_ip": "x"}, {**ok, "claimed_ip": None}, {**ok, "src_mac": 5}, {**ok, "src_mac": ok["src_mac"] + "\n"}):
         assert engine().handle(proto("attacker-01", 0, arp_spoof=bad))["rule"] == "R-MALFORMED", bad
 

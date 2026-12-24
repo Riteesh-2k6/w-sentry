@@ -416,7 +416,8 @@ class PolicyEngine:
             hits.append(("block_temp", "R-MODBUS-WRITE-UNAUTH",
                          f"Modbus write (function {fc}) from {src_ip}, not an engineering host"))
         if "arp_spoof" in p:                             # judged by the producer against the listed MAC addresses (ADR-015)
-            hits.append(("isolate_device", "R-ARP-SPOOF",
+            # another device's address: a swapped or outdated address list looks the same, so alert only
+            hits.append(("isolate_device" if p["arp_spoof"]["claimed_ip"] == self.gateway_ip else "log_only", "R-ARP-SPOOF",
                          f"ARP message claims {p['arp_spoof']['claimed_ip']} for MAC {p['arp_spoof']['src_mac']}, which does not own it"))
         arp = p.get("arp_reply")
         if arp and arp.get("claimed_ip") == self.gateway_ip and \
@@ -592,7 +593,7 @@ class PolicyEngine:
         duration_x = 1
         if det:
             action, rule, why = det
-            severity = "medium" if rule == "R-MQTT-UNREADABLE" else None
+            severity = "medium" if rule == "R-MQTT-UNREADABLE" or (rule, action) == ("R-ARP-SPOOF", "log_only") else None
             if st.units >= c["limit_units"]:             # model evidence raises severity/duration
                 why += f"; device already has {st.units} disjoint windows of model hits"
                 duration_x = 2

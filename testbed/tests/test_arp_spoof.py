@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / p) for p in ("testbed/attackers", "testbed/orchestration", "feature-extractor/python", "feature-extractor/tests")]
 import attack  # noqa: E402
 import label_join  # noqa: E402
+import backfill_windows  # noqa: E402
+import report_attack_run  # noqa: E402
 import run_experiment  # noqa: E402
 from test_arpfacts import EVIL, GW, MAC, PLUG, arp  # noqa: E402
 
@@ -39,22 +41,26 @@ def lab(monkeypatch):
     monkeypatch.setattr(attack, "DURATION_S", 5.0)
     monkeypatch.setattr(attack, "ARP_CLAIM_IP", GW)
     monkeypatch.setattr(attack, "ARP_VICTIM_IP", "")
-    return sent, events
+    waits = []
+    monkeypatch.setattr(attack.time, "sleep", waits.append)
+    return sent, events, waits
 
 
 @pytest.mark.parametrize("victim", ["", PLUG])
 def test_forges_for_the_duration_then_repairs(lab, monkeypatch, victim):
-    sent, events = lab
+    sent, events, waits = lab
     monkeypatch.setattr(attack, "ARP_VICTIM_IP", victim)
     attack.arp_spoof()
     assert {f["psrc"] for f in sent} == {GW} and {f["dst"] for f in sent} == {MAC[PLUG] if victim else "ff:ff:ff:ff:ff:ff"}
-    assert [f["hwsrc"] for f in sent] == [MAC[EVIL]] * 5 + [MAC[GW]] * 3
-    assert [e["event"] for e in events] == ["arpspoof_begin", "arpspoof_end", "arp_restored"]
+    assert [f["hwsrc"] for f in sent] == [MAC[EVIL]] * 5 + [MAC[GW]] * 4
+    assert {(f["src"], f["op"], f["pdst"]) for f in sent} == {(MAC[EVIL], 2, victim or GW)}
+    assert waits == [1.2] * 4                                                     # slower than Linux's 1 s lock
+    assert [e["event"] for e in events] == ["arpspoof_begin", "arpspoof_end", "arp_repair_sent"]
     assert events[0]["own_mac"] == MAC[EVIL] and events[0]["claimed_ip"] == GW and events[1]["frames"] == 5
 
 
 def test_repairs_when_it_breaks_off_and_sends_nothing_if_it_could_not_repair(lab, monkeypatch):
-    sent, events = lab
+    sent, events, _ = lab
 
     def broken(interval, duration, send_one):
         send_one(0)
@@ -63,11 +69,38 @@ def test_repairs_when_it_breaks_off_and_sends_nothing_if_it_could_not_repair(lab
         m.setattr(attack, "paced_loop", broken)
         with pytest.raises(RuntimeError):
             attack.arp_spoof()
-    assert [f["hwsrc"] for f in sent] == [MAC[EVIL]] + [MAC[GW]] * 3
+    assert [f["hwsrc"] for f in sent] == [MAC[EVIL]] + [MAC[GW]] * 4
     del sent[:], events[:]
     monkeypatch.setattr(attack, "ARP_CLAIM_IP", "10.10.1.99")
     attack.arp_spoof()
     assert not sent and [e["event"] for e in events] == ["error"]
+    monkeypatch.setattr(attack, "ARP_CLAIM_IP", GW)
+    monkeypatch.setattr(attack, "ARP_VICTIM_IP", "10.10.1.98")                    # the victim does not answer
+    attack.arp_spoof()
+    assert not sent
+
+
+@pytest.mark.parametrize("claim,victim", [("10.10.2.10", ""), (EVIL, ""), (GW, EVIL), (GW, GW), (GW, "10.10.2.10")])
+def test_only_other_devices_of_the_own_subnet(lab, monkeypatch, claim, victim):
+    monkeypatch.setattr(attack, "ARP_CLAIM_IP", claim)
+    monkeypatch.setattr(attack, "ARP_VICTIM_IP", victim)
+    with pytest.raises(SystemExit, match="own subnet"):
+        attack.arp_spoof()
+    assert not lab[0] and not lab[1]
+
+
+def test_report_holds_the_log_against_the_capture():
+    ip = lambda src, mac: b"\xff" * 6 + bytes.fromhex(mac.replace(":", "")) + b"\x08\x00" + b"\0" * 12 + bytes(map(int, src.split("."))) + b"\0" * 4
+    man = {"macs": MAC, "devices": [{"ip": i} for i in MAC]}
+    evs = [{"event": "arpspoof_begin", "ts": 10.0, "own_mac": MAC[EVIL], "claimed_ip": GW, "victim_ip": "broadcast"},
+           {"event": "arpspoof_end", "ts": 20.0, "frames": 1}, {"event": "arp_repair_sent", "ts": 25.0}]
+    at = lambda t, f: (t, 1, f, len(f))
+    good = [at(11.0, arp(GW, MAC[EVIL])), at(15.0, ip(PLUG, MAC[EVIL])), at(30.0, ip(PLUG, MAC[PLUG])), at(30.0, ip(EVIL, MAC[EVIL]))]
+    verdict = lambda p=good, e=evs, m=man: all(report_attack_run.arp_checks(p, e, m)[1].values())
+    alone = [{**evs[0], "victim_ip": PLUG}, *evs[1:]]
+    assert verdict() and verdict(good[1:], alone)
+    assert not verdict(good[1:]) and not verdict(good, alone) and not verdict(good + [at(31.0, ip(PLUG, MAC[EVIL]))])
+    assert not verdict(e=evs[:2]) and not verdict(e=[{"event": "error", "ts": 1.0}]) and not verdict(m={**man, "macs": {GW: MAC[GW]}})
 
 
 @pytest.mark.parametrize("name", ["ARP_CLAIM_IP", "ARP_VICTIM_IP"])
@@ -102,6 +135,49 @@ def test_recorder_lists_macs_from_docker(monkeypatch):
     monkeypatch.setattr(run_experiment, "compose", lambda *a, **k: types.SimpleNamespace(stdout="abc\ndef\n"))
     monkeypatch.setattr(run_experiment, "sh", lambda *a, **k: types.SimpleNamespace(stdout=json.dumps(nets)) if a[2:] == ("abc", "def") else pytest.fail(str(a)))
     assert run_experiment.container_macs({}) == {GW: MAC[GW], "10.10.2.254": "02:00:00:00:00:fd"}
+
+
+@pytest.mark.parametrize("docker", ["ok", "fails", "one missing"])
+def test_the_recording_keeps_the_list_or_says_what_is_missing(monkeypatch, tmp_path, capsys, docker):
+    """main() from scenario to manifest, without Docker."""
+    from test_arpfacts import struct
+    R, w = run_experiment, {"label": "arp_spoof", "attacker_ip": EVIL, "target_ip": "10.10.1.0/24", "claimed_ip": GW, "start_offset_s": 0, "end_offset_s": 9}
+    devices = [{"device_id": "gateway", "role": "gateway", "ip": GW}, {"device_id": "attacker-01", "role": "attacker", "ip": EVIL}]
+    (tmp_path / "testbed/scenarios").mkdir(parents=True)
+    (tmp_path / "dataset/manifests").mkdir(parents=True)
+    (tmp_path / "c.yml").write_text("")
+    (tmp_path / "testbed/scenarios/x.json").write_text(json.dumps({"scenario_id": "x", "description": "", "attack_family": "arp_spoof", "label_default": "benign",
+                                                                   "capture_location": "", "devices": devices, "env": {}, "label_windows": [w]}))
+    f = arp(GW, MAC[EVIL])
+    pcap = struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1) + struct.pack("<IIII", 7, 0, len(f), len(f)) + f
+
+    def compose(*a, **k):
+        if a[0] == "cp":
+            Path(a[2]).write_bytes(pcap)
+        return types.SimpleNamespace(stdout="", stderr="")
+
+    def macs(env):
+        if docker == "fails":
+            raise run_experiment.subprocess.CalledProcessError(1, "docker")
+        return {k: MAC[k] for k in ((GW, EVIL) if docker == "ok" else (GW,))}
+    for k, v in dict(ROOT=tmp_path, COMPOSE=tmp_path / "c.yml", FILES=[tmp_path / "c.yml"], compose=compose, container_macs=macs,
+                     service_states=lambda env: {}, git_commit=lambda: {}).items():
+        monkeypatch.setattr(R, k, v)
+    monkeypatch.setattr(sys, "argv", ["run_experiment.py", "--scenario", "x", "--duration", "0"])
+    R.main()
+    m = json.loads(next((tmp_path / "dataset/manifests").glob("*.json")).read_text())
+    assert m["devices"] == devices and m["label_windows"][0]["claimed_ip"] == GW   # later checks compare the devices with the scenario
+    assert m["macs"] == {"ok": {GW: MAC[GW], EVIL: MAC[EVIL]}, "fails": {}, "one missing": {GW: MAC[GW]}}[docker]
+    assert ("attacker-01" in capsys.readouterr().out) == (docker != "ok")
+
+
+def test_backfill_keeps_what_decides_the_labels(monkeypatch, tmp_path):
+    monkeypatch.setattr(backfill_windows, "ROOT", tmp_path)
+    monkeypatch.setattr(backfill_windows, "capture_span", lambda p: (0.0, 9.0, 1))
+    w = {"label": "arp_spoof", "attacker_ip": EVIL, "target_ip": GW, "claimed_ip": GW, "attacker_port_range": [1, 2], "declared_offset_s": [0, 9]}
+    (tmp_path / "m.json").write_text(json.dumps({"exp_id": "x", "devices": [], "label_windows": [w]}))
+    kept = backfill_windows.backfill(tmp_path / "m.json", tmp_path)[2][0]
+    assert kept["claimed_ip"] == GW and kept["attacker_port_range"] == [1, 2]
 
 
 def test_scenarios_and_compose_agree():

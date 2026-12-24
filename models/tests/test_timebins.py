@@ -40,3 +40,10 @@ def test_prepare_timebins_contract():
         assert s["X"].shape[1:] == (8, len(data["features"])) and len(s["X"]) == len(s["y"]) == len(s["dev"]) == len(s["mask"])
         assert len(s["X"]) == sum(s["counts"]["bins"].values()), "stride 1: one window per bin"
     assert data["splits"]["train"]["bin"].sum() > 0 and data["splits"]["val"]["bin"].sum() == 0
+
+
+def test_arp_spoof_labels_no_flow_by_its_addresses():
+    w = {"label": "arp_spoof", "attacker_ip": "10.10.1.66", "target_ip": "10.10.1.0/24", "claimed_ip": "10.10.1.254", "start_ts": 0, "end_ts": 9}
+    rec, = D.attack_windows({"exp_id": "none", "label_windows": [w]})
+    assert not D.pair_matches({"10.10.1.66", "10.10.1.254"}, rec)
+    assert D.pair_matches({"10.10.1.66", "10.10.1.254"}, {**rec, "claimed_ip": None})

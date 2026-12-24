@@ -8,11 +8,11 @@ sent, is judged per capture: the smart plug claims the gateway. It shows that th
 """
 import argparse
 import json
-import socket
 import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
+from ipaddress import IPv4Address
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,13 +32,15 @@ def run(exp_id, data_root):
     packets, seen = list(flowmeter.read_pcap(Path(data_root) / pcap.relative_to(ROOT))), defaultdict(set)
     for _, _, d, _ in packets:
         if d[12:14] == b"\x08\x00":
-            seen[socket.inet_ntoa(d[26:30])].add(d[6:12].hex(":"))
-    gw = {p[2][:6].hex(":") for p in packets if p[2][12:14] == b"\x08\x00" and socket.inet_ntoa(p[2][30:34]).startswith("10.10.2.")}
+            seen[str(IPv4Address(d[26:30]))].add(d[6:12].hex(":"))
+    gw = {p[2][:6].hex(":") for p in packets if p[2][12:14] == b"\x08\x00" and str(IPv4Address(p[2][30:34])).startswith("10.10.2.")}
     macs = {ip: m for ip, m in seen.items() if ip in inventory and ip.startswith("10.10.1.")} | {GATEWAY: gw}
     assert all(len(m) == 1 for m in macs.values()), macs
     macs = {ip: next(iter(m)) for ip, m in macs.items()}
+    unlisted = {ip for _, ip, _, _ in arpfacts.claims(packets) if ip in inventory and ip not in macs}
+    assert not unlisted, unlisted                        # else silence would prove nothing
     raw = lambda ip: bytes.fromhex(macs[ip].replace(":", ""))
-    forged = b"\xff" * 6 + raw(PLUG) + b"\x08\x06" + arpfacts.ARP_IPV4 + b"\0\2" + raw(PLUG) + socket.inet_aton(GATEWAY) + b"\xff" * 6 + socket.inet_aton(GATEWAY)
+    forged = b"\xff" * 6 + raw(PLUG) + b"\x08\x06" + arpfacts.ARP_IPV4 + b"\0\2" + raw(PLUG) + IPv4Address(GATEWAY).packed + b"\xff" * 6 + IPv4Address(GATEWAY).packed
     man, out = manifest_path(exp_id), {"arp_messages": sum(1 for _ in arpfacts.claims(packets)), "listed_addresses": len(macs)}
     for name, frames in (("recorded", packets), ("with_one_forged", packets + [(packets[-1][0], 1, forged, len(forged))])):
         eng = PolicyEngine(protected_from_manifest(man) | {GATEWAY_UPSTREAM}, inventory=inventory_from_manifest(man))

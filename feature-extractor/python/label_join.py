@@ -91,7 +91,7 @@ def resolve_windows(manifest, capture_start, source="auto", root=ROOT):
 
 def pair_matches(ends, w):
     """attacker_ip plus one target. target_ip is one address, or comma-separated CIDRs (scan_host sweeps)."""
-    if w["attacker_ip"] not in ends:
+    if w.get("claimed_ip") or w["attacker_ip"] not in ends:   # arp_spoof: no flow shows who sent it
         return False
     if "/" not in w["target_ip"] and "," not in w["target_ip"]:
         return ends == {w["attacker_ip"], w["target_ip"]}
@@ -112,7 +112,7 @@ def label_flow(row, windows, default):
     ends = {row["ip_a"], row["ip_b"]}
     s, e = float(row["start_ts"]), float(row["end_ts"])
     for w in windows:
-        if not w.get("claimed_ip") and pair_matches(ends, w) and port_matches(row, w) and s <= w["end_ts"] and e >= w["start_ts"]:
+        if pair_matches(ends, w) and port_matches(row, w) and s <= w["end_ts"] and e >= w["start_ts"]:
             w["flows"] += 1
             return "attack", w["label"]
     return default, "none"

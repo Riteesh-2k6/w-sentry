@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_benign_run as V  # noqa: E402
 import flowmeter  # noqa: E402  (V puts feature-extractor/python on sys.path)
+import label_join  # noqa: E402
 import timebins  # noqa: E402
 
 NOT_APPLICABLE = {"no_label_windows", "only_benign_flows"}
@@ -65,7 +66,7 @@ def flood_rates(events, window_s):
             "sent": end["sent"], "within_5pct": abs(achieved / requested - 1) <= RATE_TOLERANCE}
 
 
-ATTACK_BEGIN = ("flood_begin", "scan_begin", "sweep_begin", "auth_abuse_begin", "topic_abuse_begin")
+ATTACK_BEGIN = ("flood_begin", "scan_begin", "sweep_begin", "auth_abuse_begin", "topic_abuse_begin", "arpspoof_begin")
 
 
 def host_workload(pcap, rows, host, window, events, first_ts):
@@ -97,6 +98,22 @@ def log_matches(family, sent, tcp_flows, end):
         "mqtt_auth_abuse": lambda: tcp_flows == end["tried"] == end["refused"],
         "mqtt_topic_abuse": lambda: tcp_flows == end["rounds"],
     }[family]()
+
+
+def arp_checks(packets, events, man):
+    """arp_spoof labels no flow, so the log is held against the capture by MAC address (label_join.forged_arp).
+    Sent to one device only, the forged messages do not reach the gateway: then none may be there."""
+    ev = {e["event"]: e for e in events if e["event"].startswith("arp")}
+    begin, end, repair = (ev.get(k) for k in ("arpspoof_begin", "arpspoof_end", "arp_repair_sent"))
+    if not (begin and end and repair):
+        return {}, {"arp_attack_ran_and_repaired": False}
+    macs, own = man.get("macs") or {}, begin["own_mac"]
+    forged = len(label_join.forged_arp(packets, begin, end))
+    relayed = sum(d[12:14] == b"\x08\x00" and d[6:12].hex(":") == own and macs.get(socket.inet_ntoa(d[26:30]), own) != own
+                  for ts, _, d, _ in packets if ts > repair["ts"])
+    return ({"forged_sent": end["frames"], "forged_captured": forged, "victim": begin["victim_ip"], "others_packets_from_attacker_after_repair": relayed},
+            {"arp_attack_ran_and_repaired": relayed == 0, "mac_list_complete": all(d["ip"] in macs for d in man["devices"]),
+             "attacker_log_matches_attack_traffic": end["frames"] > 0 and forged == (end["frames"] if begin["victim_ip"] == "broadcast" else 0)})
 
 
 def window_inside_capture(man):
@@ -133,7 +150,7 @@ def report(manifest_path):
         "family": family, "window_source": w["source"], "window_s": round(w["end_ts"] - w["start_ts"], 2),
         "window_start_after_first_packet_s": round(w["start_ts"] - man["capture"]["first_packet_ts"], 2),
         "attacker_port_range": w.get("attacker_port_range"),
-        "attacker_log_end": {k: v for k, v in ends[-1].items() if k not in ("ts", "device_id")},
+        "attacker_log_end": {k: v for k, v in (ends[-1] if ends else {}).items() if k not in ("ts", "device_id")},
         "attack_flows_by_proto": dict(Counter(r["proto"] for r in att)),
         "attack_packets_sent_by_attacker_by_proto": {p: pkts(proto(p)) for p in sorted({r["proto"] for r in att})},
         "attacker_identity_flows": by(mine), "attacker_broker_pair_flows": by(broker_pair),
@@ -146,7 +163,11 @@ def report(manifest_path):
     if family in ABUSE:  # refusals are the attack here: they must exist, and only inside the window
         del rep["checks"]["zero_broker_denials"]
         rep["checks"]["broker_refusals_only_in_window"] = refused["inside"] > 0 and refused["outside"] == 0
-    rep["checks"]["attacker_log_matches_attack_traffic"] = log_matches(family, sent, len(proto(6)), end)
+    if family == "arp_spoof":
+        rep["attack"]["arp"], checks = arp_checks(list(flowmeter.read_pcap(ROOT / man["pcap"]["path"])), evs, man)
+        rep["checks"].update(checks)
+    else:
+        rep["checks"]["attacker_log_matches_attack_traffic"] = log_matches(family, sent, len(proto(6)), end)
     captured, macs = wire_packets(ROOT / man["pcap"]["path"], atk, w["target_ip"], family, w.get("attacker_port_range"))
     rep["attack"]["attacker_macs_on_wire"] = macs
     if family in FLOODS:

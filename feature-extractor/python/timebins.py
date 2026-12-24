@@ -108,6 +108,7 @@ def exp_bins(exp_id, bin_s, device_ids=None, root=ROOT):
     for dev in devs:
         for b in range(n_bins):
             b0 = first + b * bin_s
+            # the device that attacks, also for arp_spoof, whose forged messages the flow table books under the forged address
             w = next((w for w in windows if ip.get(dev) == w["attacker_ip"] and b0 <= w["end_ts"] and b0 + bin_s > w["start_ts"]), None)
             row = {"exp_id": exp_id, "device_id": dev, "bin_index": b, "bin_start_ts": round(b0, 6),
                    "label": int(w is not None), "attack_family": w["label"] if w else "none"}

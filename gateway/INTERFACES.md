@@ -87,7 +87,8 @@ the usual `ts`, `device_id`, `src_ip` carries one of: `{"mqtt_connect_rate": 25.
 (a topic outside the device's own namespace; the topic text, which the sender chooses, is not passed on; rule `R-MQTT-TOPIC`, ADR-012),
 `{"mqtt_login_failures": 5}` (logins of one source that the broker refused for their credentials in the last 60 s; rule `R-MQTT-LOGIN` above 4, ADR-014),
 `{"mqtt_unreadable": {"reason": "..."}}` (a connection whose topics cannot be checked; rule `R-MQTT-UNREADABLE`, alert only), `{"modbus_write": {"function": 6}}`,
-`{"arp_reply": {"claimed_ip": "10.10.1.254", "src_mac": "..."}}`.
+`{"arp_spoof": {"claimed_ip": "10.10.1.254", "src_mac": "..."}}` (an ARP message claims an address its sender does not own; `device_id` is the sender, `unknown` if it is not clear; rule `R-ARP-SPOOF`, ADR-015),
+`{"arp_reply": {"claimed_ip": "10.10.1.254", "src_mac": "..."}}` (older form, no producer).
 
 ## Operator -> L4: OperatorCommand (0.2)
 `{"ts": ..., "device_id": "plc-01", "operator": {"command": "rollback", "by": "<name>", "reason": "..."}}`. Rollback is the only command.
@@ -109,4 +110,4 @@ MAC) act without model evidence. Model evidence can double their duration;
 a single event never produces `rate_limit`, `block_temp` or `isolate_device`. The evidence ladder is in ADR-011.
 
 Order when rules conflict: allowlist, then the stronger of the live restriction and the new action, then the cap on restricted devices.
-The operator hold applies to model evidence only, the inventory check to every rule. The ARP rule isolates only if the gateway's MAC is configured, otherwise it alerts.
+The operator hold applies to model evidence only, the inventory check to every rule. `R-ARP-SPOOF` isolates only for the gateway's address, otherwise it alerts. `R-ARP-GW-CLAIM` isolates only if the gateway's MAC is configured, otherwise it alerts.

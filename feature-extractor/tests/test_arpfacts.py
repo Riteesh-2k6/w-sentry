@@ -1,4 +1,5 @@
 """ARP facts: who claims an address that is not theirs, judged against a given list of MAC addresses."""
+import json
 import socket
 import struct
 import sys
@@ -66,6 +67,7 @@ def test_an_address_without_a_known_mac_cannot_be_judged():
 def test_mac_case_vlan_tag_and_cut_or_foreign_frames():
     assert who(arp(GW, MAC[EVIL]), macs={k: v.upper() for k, v in MAC.items()}) == [("attacker-01", GW)]
     assert who(arp(GW, MAC[EVIL], tag=b"\x81\x00\x00\x05")) == [("attacker-01", GW)]
+    assert who(arp(GW, MAC[EVIL], tag=b"\x88\xa8\x00\x05\x81\x00\x00\x05")) == [("attacker-01", GW)]
     f = arp(GW, MAC[EVIL], pad=b"")
     for i in range(len(f)):
         assert who(f[:i]) == []
@@ -79,10 +81,24 @@ def test_time_never_runs_backwards():
     assert [r["ts"] for r in A.facts([(5.0, 1, f, 60), (4.0, 1, f, 60)], DEV, MAC, GW)] == [5.0, 5.0]
 
 
+def test_a_recording_with_an_incomplete_list_is_refused(tmp_path):
+    (tmp_path / "dataset/manifests").mkdir(parents=True)
+    f = arp(GW, MAC[EVIL])
+    (tmp_path / "x.pcap").write_bytes(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1) + struct.pack("<IIII", 7, 0, len(f), len(f)) + f)
+    m = {"devices": [{"ip": ip, "device_id": d, "role": d} for ip, d in DEV.items()], "pcap": {"path": "x.pcap"}}
+    for macs, ok in ((MAC, True), ({**MAC, "10.10.2.254": OTHER}, True), ({k: v for k, v in MAC.items() if k != PLUG}, False), ({}, False)):
+        (tmp_path / "dataset/manifests/x.json").write_text(json.dumps({**m, "macs": macs}))
+        if ok:
+            assert [r["device_id"] for r in A.exp_facts("x", tmp_path)] == ["attacker-01"]
+        else:
+            with pytest.raises(ValueError, match="no MAC address"):
+                A.exp_facts("x", tmp_path)
+
+
 def test_through_the_policy_engine():
     e = PolicyEngine(allowlist=["gateway"], gateway_ip=GW, inventory={d: ip for ip, d in DEV.items()})
     ds = [e.handle(r) for r in facts(arp(PLUG, MAC[GW]), arp(GW, OTHER), arp(GW, MAC[EVIL]), arp(GW, MAC[EVIL]))]
     assert [(d["action"], d["rule"], d["src_ip"]) for d in ds] == [
-        ("log_only", "R-UNKNOWN-DEVICE", None)] * 2 + [("isolate_device", "R-ARP-SPOOF", EVIL)] * 2
+        ("log_only", "R-ARP-SPOOF", None), ("log_only", "R-UNKNOWN-DEVICE", None)] + [("isolate_device", "R-ARP-SPOOF", EVIL)] * 2
     assert [d["enforce"] for d in ds] == [False, False, True, False]              # not extended while it runs
     assert set(e.restricted()) == {"attacker-01"}

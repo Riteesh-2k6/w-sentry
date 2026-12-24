@@ -29,7 +29,9 @@ def claims(packets):
     for ts, linktype, d, _ in packets:
         if linktype != flowmeter.LINKTYPE_ETHERNET:
             raise ValueError(f"link type {linktype}: ARP facts need Ethernet frames")
-        off = 18 if d[12:14] == b"\x81\x00" else 14
+        off = 14
+        while d[off - 2:off] in (b"\x81\x00", b"\x88\xa8"):       # VLAN tags
+            off += 4
         if d[off - 2:off] == b"\x08\x06" and len(d) >= off + 28 and d[off:off + 6] == ARP_IPV4:
             yield ts, socket.inet_ntoa(d[off + 14:off + 18]), d[off + 8:off + 14].hex(":"), d[6:12].hex(":")
 
@@ -51,11 +53,17 @@ def facts(packets, inventory, macs, gateway_ip):
                    "protocol": {"arp_spoof": {"claimed_ip": ip, "src_mac": mac}}}
 
 
+def exp_facts(exp_id, root=ROOT):
+    m = json.loads((Path(root) / "dataset/manifests" / f"{exp_id}.json").read_text())
+    inventory, macs = {d["ip"]: d["device_id"] for d in m["devices"]}, m.get("macs") or {}
+    if missing := sorted(set(inventory) - set(macs)):
+        raise ValueError(f"{exp_id}: no MAC address recorded for {', '.join(missing)}, so claims to them would pass unseen")
+    gw = next(d["ip"] for d in m["devices"] if d["role"] == "gateway")
+    return facts(flowmeter.read_pcap(Path(root) / m["pcap"]["path"]), inventory, {ip: macs[ip] for ip in inventory}, gw)
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    m = json.loads((ROOT / "dataset/manifests" / f"{sys.argv[1]}.json").read_text())
-    gw = next(d["ip"] for d in m["devices"] if d["role"] == "gateway")
-    for rec in facts(flowmeter.read_pcap(ROOT / m["pcap"]["path"]), {d["ip"]: d["device_id"] for d in m["devices"]},
-                     {d["ip"]: d["mac"] for d in m["devices"] if d.get("mac")}, gw):
+    for rec in exp_facts(sys.argv[1]):
         print(json.dumps(rec))

@@ -21,7 +21,7 @@ def backfill(manifest_path, raw_root):
     m["capture"] = {"first_packet_ts": first_ts, "last_packet_ts": last_ts,
                     "duration_s": None if first_ts is None else round(last_ts - first_ts, 6)}
     scenario = {"devices": m["devices"],
-                "label_windows": [{k: w[k] for k in ("attacker_ip", "target_ip", "label")}
+                "label_windows": [{k: w[k] for k in ("attacker_ip", "target_ip", "label", "attacker_port_range", "claimed_ip") if k in w}
                                   | {"start_offset_s": w.get("declared_offset_s", [w.get("start_offset_s")])[0],
                                      "end_offset_s": w.get("declared_offset_s", [None, w.get("end_offset_s")])[-1]}
                                   for w in m.get("label_windows", [])]}

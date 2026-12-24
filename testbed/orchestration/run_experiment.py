@@ -173,7 +173,12 @@ def main():
         compose("up", "-d", *build, *services, env=env)
         print(f"recording {a.duration}s ...", flush=True)
         t0 = time.time()
-        macs = container_macs(env)
+        try:
+            macs = container_macs(env)
+        except (subprocess.CalledProcessError, ValueError, KeyError) as e:    # the recording is worth more than the list
+            print(f"WARNING: no MAC addresses from Docker ({e!r})", flush=True)
+        if missing := [d["device_id"] for d in scenario["devices"] if d["ip"] not in macs]:
+            print(f"WARNING: no MAC address for {', '.join(missing)}: ARP claims cannot be judged in this recording", flush=True)
         time.sleep(max(0.0, a.duration - (time.time() - t0)))
         print(f"recording done after {time.time() - t0:.1f}s of wall clock", flush=True)
     finally:
@@ -202,7 +207,8 @@ def main():
         "label_default": scenario["label_default"],
         "label_windows": resolve_label_windows(scenario, raw_dir / "logs", first_ts),
         **{k: scenario[k] for k in COPIED_KEYS if k in scenario},
-        "devices": [{**d, "mac": macs.get(d["ip"])} for d in scenario["devices"]],
+        "devices": scenario["devices"],
+        "macs": macs,
         "capture_location": scenario["capture_location"],
         "start_utc": start.isoformat(), "end_utc": end.isoformat(),
         "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
