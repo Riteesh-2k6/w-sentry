@@ -339,9 +339,9 @@ def verdicts(devices, families):
     return {n: {"rows": r, "supported": all(x["verdict"] == "met" for x in r.values())} for n, r in (("E-P4-1", one), ("E-P4-2", two))}
 
 
-def committed():
+def committed(more=()):
     """Method, thresholds and capture list must be in git, unchanged, before the scoring. Returns what the result has to name."""
-    files = ["models/novelty", "models/compare", "models/common", "feature-extractor/python", "experiments/configs"]
+    files = ["models/novelty", "models/compare", "models/common", "feature-extractor/python", "experiments/configs", *more]
     git = lambda *a: subprocess.run(["git", *a], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
     if git("status", "--porcelain", "--", *files):
         raise SystemExit("commit these first:\n" + git("status", "--porcelain", "--", *files))

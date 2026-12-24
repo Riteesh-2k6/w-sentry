@@ -1,6 +1,6 @@
 """E-P5-1: a 300 s profile instead of a classifier that condemns an unseen plug. Protocol: experiments/configs/p5_protocol.md.
 
-python -m models.novelty.p5 preflight    every check on the evaluation captures, no model and no profile
+python -m models.novelty.p5 preflight    every check on the evaluation captures; shows no model output and no score
 python -m models.novelty.p5 score        once, both sets -> experiments/results/E-P5-1/
 
 Nothing is trained or tuned here: the models are those of E-M3-CMP-3 without a plug in training, the profile settings those of p4_frozen.json.
@@ -37,6 +37,9 @@ def sets():
     if set(s) != {"P5-37", "P5-41"}:
         raise ValueError(f"need both sets, got {sorted(s)}")
     m3.no_repeats(e for v in s.values() for e in v)
+    every = [D.load_manifest(e) for v in s.values() for e in v]
+    if len({json.dumps(m["generator_config"], sort_keys=True) for m in every}) != len(every) or len({(m["compose_sha256"], m["compose_override_sha256"], m["git"]["commit"]) for m in every}) != 1:
+        raise ValueError("two captures share all their seeds, or not all were recorded with the same code and compose files")
     for name, ids in s.items():
         ms = [D.load_manifest(e) for e in ids]
         want = {"none": 2, **{f: 2 for f in FAMILIES}}
@@ -45,7 +48,20 @@ def sets():
             raise ValueError(f"{name}: {got}, the protocol says {want}")
         for m in ms:
             check_manifest(m, name)
+            check_scenario(m)
     return s
+
+
+def check_scenario(m):
+    """The capture is what its committed scenario file says: devices, seeds and attack. The recorder ran committed code."""
+    sc = json.loads((REPO_ROOT / "testbed/scenarios" / f"{m['scenario_id']}.json").read_text())
+    if (sc["devices"], sc["env"], sc["attack_family"], sc["capture_set"]) != (m["devices"], m["generator_config"], m["attack_family"], m["capture_set"]):
+        raise ValueError(f"{m['exp_id']} differs from its scenario file")
+    if m["git"]["dirty"]:
+        raise ValueError(f"{m['exp_id']} was recorded with uncommitted code")
+    seed = m["generator_config"].get("ATTACK_SEED")
+    if m["attack_family"] != "none" and int(seed) % 100 != int(m["capture_set"][3:]):
+        raise ValueError(f"{m['exp_id']}: attack seed {seed} is not one of {m['capture_set']}")
 
 
 def check_manifest(m, name):
@@ -55,10 +71,12 @@ def check_manifest(m, name):
         raise ValueError(f"{e} does not belong in {name}")
     if stop is None:
         raise ValueError(f"{e}: no containers_stop_ts")
-    if m["requested_duration_s"] != asked or not asked - 5 <= stop - first <= asked + p4.MAX_OVERRUN_S or last - first > asked + p4.MAX_OVERRUN_S:
+    if m["requested_duration_s"] != asked or not asked - 5 <= stop - first <= asked + p4.MAX_OVERRUN_S or last - first > asked + p4.MAX_OVERRUN_S or last < stop - 5:
         raise ValueError(f"{e}: stopped {stop - first:.1f} s and ended {last - first:.1f} s after its first packet, requested {asked} s")
     if any(not first <= w["start_ts"] < w["end_ts"] <= min(last, stop) for w in m["label_windows"]) or len(m["label_windows"]) != (m["attack_family"] != "none"):
         raise ValueError(f"{e}: attack window missing or outside the scored time")
+    if any(w["source"] != "attacker_log" or list(w["declared_offset_s"]) != [340, 360] or w["end_ts"] - w["start_ts"] > 25 for w in m["label_windows"]):
+        raise ValueError(f"{e}: the attack window does not come from the attacker's log, or is not the registered 20 s from 340 s")
     devices = {d["device_id"]: d["ip"] for d in m["devices"]}
     if not set(PLUGS) <= set(devices) or {"attacker-01", "camera-01", "thermostat-01"} & set(devices):
         raise ValueError(f"{e}: wrong devices {sorted(devices)}")
@@ -71,7 +89,7 @@ def table(ids):
     u, X, ts = dev.table(ids)
     rows = [r for e in ids for r in m3.bins(e, m3.UNIT_S)[0]]
     stop = u.exp_id.map({e: D.load_manifest(e)["capture"]["containers_stop_ts"] for e in ids}).values
-    u = u.assign(ts=ts, after_stop=ts + m3.UNIT_S > stop, watch=False, judged=False, profile_score=np.nan)
+    u = u.assign(ts=ts, capture_family=u.exp_id.map({e: D.load_manifest(e)["attack_family"] for e in ids}), after_stop=ts + m3.UNIT_S > stop, watch=False, judged=False, profile_score=np.nan)
     for (_, v), g in u.groupby(["exp_id", "device_id"], sort=False):
         if v in PLUGS:
             ix = g.index.values
@@ -88,15 +106,28 @@ def check_one(e):
         attack, m = g.family != D.BENIGN, D.load_manifest(e)
         if attack.any() != (v == TARGET and m["attack_family"] != "none") or (attack & (~g.judged | g.after_stop)).any() or not (g.judged & ~attack & ~g.after_stop).any():
             raise ValueError(f"{e}: {v} has {int(attack.sum())} attack bins, {int((attack & ~g.judged).sum())} of them not judged, and {int((g.judged & ~attack & ~g.after_stop).sum())} scored benign bins")
-    return e, m3.check_capture({**cfg, "models": {m: H.all_models()["models"][m] for m in MODELS.values()}}, e, REGISTERED)
+    rec = m3.check_capture({**cfg, "models": {m: H.all_models()["models"][m] for m in MODELS.values()}}, e, REGISTERED)
+    if any(n != sum(rec["units"].values()) for n in rec["units_with_output"].values()):
+        raise ValueError(f"{e}: units without a model output: {rec['units_with_output']} of {sum(rec['units'].values())}")
+    return rec
+
+
+def try_one(e):
+    try:
+        return e, check_one(e), None
+    except Exception as x:  # all problems are reported at once
+        return e, None, f"{type(x).__name__}: {x}"
 
 
 def preflight():
+    model_paths()
     ids = [e for v in sets().values() for e in v]
     with ProcessPoolExecutor(3) as ex:
-        out = dict(ex.map(check_one, ids))
-    print(len(out), "captures passed the preflight")
-    return out
+        done = list(ex.map(try_one, ids))
+    if bad := [x for *_, x in done if x]:
+        raise ValueError("preflight failed, nothing scored:\n  " + "\n  ".join(bad))
+    print(len(done), "captures passed the preflight")
+    return {e: rec for e, rec, _ in done}
 
 
 def model_paths():
@@ -134,9 +165,11 @@ def rates(t, threshold):
     f = methods(t, threshold)
     start = {e: D.load_manifest(e)["label_windows"][0]["start_ts"] for e in t.exp_id[attack].unique()}
     r = {n: {"fpr": mean(x, plug & scored & ~attack), "recall": mean(x, plug & attack & ~t.after_stop), "binary": binary(t, x, plug & (scored | (attack & ~t.after_stop))),
-             "fpr_with_tail": mean(x, plug & t.judged & ~attack), "recall_with_tail": mean(x, plug & attack),
+             "binary_with_tail": binary(t, x, plug & (t.judged | attack)), "fpr_with_tail": mean(x, plug & t.judged & ~attack), "recall_with_tail": mean(x, plug & attack),
              "recall_by_family": {k: mean(x, plug & ~t.after_stop & (t.family == k)) for k in FAMILIES},
              "fpr_by_capture": {e: mean(x, plug & scored & ~attack & (t.exp_id == e)) for e in t.exp_id.unique()},
+             "fpr_by_capture_with_tail": {e: mean(x, plug & t.judged & ~attack & (t.exp_id == e)) for e in t.exp_id.unique()},
+             "fpr_by_family": {k: mean(x, plug & scored & ~attack & (t.capture_family == k)) for k in ("none", *FAMILIES)},
              "fpr_other_plugs": {v: mean(x, (t.device_id == v) & scored) for v in OTHERS}, "fpr_other_plugs_with_tail": {v: mean(x, (t.device_id == v) & t.judged) for v in OTHERS}} for n, x in f.items()}
     for n, x in f.items():
         a = attacks(t[plug & ~t.after_stop], x, start)
@@ -144,6 +177,7 @@ def rates(t, threshold):
     for n in MODELS:
         r[n]["fpr_inside_observation"] = {v: mean(f[n], (t.device_id == v) & t.watch & ~attack) for v in PLUGS}
     r["benign_share_not_judged"] = {v: float((~t.judged)[(t.device_id == v) & ~attack & ~t.after_stop].mean()) for v in PLUGS}
+    r["benign_share_not_judged_with_tail"] = {v: float((~t.judged)[(t.device_id == v) & ~attack].mean()) for v in PLUGS}
     return r
 
 
@@ -172,9 +206,9 @@ def score_set(ids, threshold):
 def score():
     m3.refuse_second_scoring(OUT)
     fz = json.loads(p4.FROZEN.read_text())
-    if (fz["features"], fz["observe_bins"], fz["min_spread"]) != (P.FEATURES, p4.OBSERVE, P.MIN_SPREAD):
+    if (fz["features"], fz["observe_bins"], fz["min_spread"]) != (P.FEATURES, p4.OBSERVE, P.MIN_SPREAD) or fz["unseen_threshold"] != 0.5:
         raise ValueError("the code and p4_frozen.json disagree")
-    about = {**{k: v for k, v in p4.committed().items() if k in ("commit", "p4_frozen_sha256")}, "registered": REGISTERED, "p5_sets_sha256": m3.sha256(SETS), "profile_threshold": fz["unseen_threshold"],
+    about = {**{k: v for k, v in p4.committed(["models/tcn", "models/baselines", "experiments/splits", "experiments/results/E-M3-CMP-3", "testbed/scenarios"]).items() if k in ("commit", "p4_frozen_sha256")}, "registered": REGISTERED, "p5_sets_sha256": m3.sha256(SETS), "profile_threshold": fz["unseen_threshold"],
              "models": {n: [m3.sha256(q) for q in v] for n, v in model_paths().items()}}
     s, checked = sets(), preflight()
     with ProcessPoolExecutor(2) as ex:
