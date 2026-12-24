@@ -92,7 +92,7 @@ def resolve_label_windows(scenario, logs_dir, capture_start):
             end_ts = capture_start + w["end_offset_s"]
             source = "declared_offsets_from_first_packet"
         out.append({"label": w["label"], "attacker_ip": w["attacker_ip"], "target_ip": w["target_ip"],
-                    **({"attacker_port_range": w["attacker_port_range"]} if "attacker_port_range" in w else {}),
+                    **{k: w[k] for k in ("attacker_port_range", "claimed_ip") if k in w},
                     "start_ts": round(start_ts, 6), "end_ts": round(end_ts, 6), "source": source,
                     "declared_offset_s": [w["start_offset_s"], w["end_offset_s"]],
                     "offset_reference": "attacker container start, not capture start"})
@@ -109,6 +109,13 @@ def service_states(env):
             for rec in recs if isinstance(recs, list) else [recs]:
                 out[rec.get("Service")] = {"state": rec.get("State"), "exit_code": rec.get("ExitCode")}
     return out
+
+
+def container_macs(env):
+    """{IP: MAC} of the running containers, from Docker and not from the traffic: the list ARP claims are judged against."""
+    ids = compose("ps", "-q", env=env, capture=True).stdout.split()
+    nets = [n for c in json.loads(sh("docker", "inspect", *ids, capture=True).stdout) for n in c["NetworkSettings"]["Networks"].values()]
+    return {n["IPAddress"]: n["MacAddress"] for n in nets if n["IPAddress"]}
 
 
 def stop_containers(env):
@@ -160,13 +167,14 @@ def main():
     names = {"gateway": "gateway", "broker": "broker", **{d.get("service", d["device_id"]): d["device_id"]
              for d in scenario["devices"] if d["role"] not in ("gateway", "mqtt_broker")}}
     services = list(names)
-    stop_ts = None
+    stop_ts, macs = None, {}
     try:
         build = [] if os.environ.get("IOTV2_NO_BUILD") else ["--build"]  # campaigns: one prebuilt image set, no registry calls
         compose("up", "-d", *build, *services, env=env)
         print(f"recording {a.duration}s ...", flush=True)
         t0 = time.time()
-        time.sleep(a.duration)
+        macs = container_macs(env)
+        time.sleep(max(0.0, a.duration - (time.time() - t0)))
         print(f"recording done after {time.time() - t0:.1f}s of wall clock", flush=True)
     finally:
         if not a.keep:
@@ -194,7 +202,7 @@ def main():
         "label_default": scenario["label_default"],
         "label_windows": resolve_label_windows(scenario, raw_dir / "logs", first_ts),
         **{k: scenario[k] for k in COPIED_KEYS if k in scenario},
-        "devices": scenario["devices"],
+        "devices": [{**d, "mac": macs.get(d["ip"])} for d in scenario["devices"]],
         "capture_location": scenario["capture_location"],
         "start_utc": start.isoformat(), "end_utc": end.isoformat(),
         "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",

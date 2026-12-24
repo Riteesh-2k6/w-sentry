@@ -34,6 +34,7 @@ Input records, in time order. More than clock_jitter_s late: logged and ignored.
         {"mqtt_login_failures": <logins of one source refused by the broker in the last 60 s>}
         {"mqtt_unreadable": {"reason": "..."}}   (a connection whose topics cannot be checked)
         {"modbus_write": {"function": 6}}
+        {"arp_spoof": {"claimed_ip": "10.10.1.254", "src_mac": "02:..."}}   (an address the sender does not own; device_id is the sender)
         {"arp_reply": {"claimed_ip": "10.10.1.254", "src_mac": "02:..."}}
   OperatorCommand         has "operator": {"command": "rollback", "by": "<name>", "reason": "..."}
 """
@@ -42,11 +43,12 @@ import ipaddress
 import json
 import math
 import os
+import re
 import sys
 from collections import Counter, deque
 from pathlib import Path
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 IFACE_VERSION = "0.2"
 ACCEPTED_IFACE = ("0.1", "0.2")
 ACTIONS = ("allow", "log_only", "rate_limit", "block_temp", "isolate_device")
@@ -207,6 +209,11 @@ def check_record(rec):
             v = p["mqtt_unreadable"]
             if not isinstance(v, dict) or not isinstance(v.get("reason"), str) or not v["reason"]:
                 raise ValueError("mqtt_unreadable needs a reason")
+        if "arp_spoof" in p:
+            v = p["arp_spoof"]
+            if not isinstance(v, dict) or not isinstance(v.get("src_mac"), str) or not re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", v["src_mac"]):
+                raise ValueError("arp_spoof needs claimed_ip and src_mac")
+            host_address(v.get("claimed_ip"), "claimed_ip")
         for k in ("modbus_write", "arp_reply"):
             if not isinstance(p.get(k), (dict, type(None))):
                 raise ValueError(f"{k} is not an object")
@@ -408,6 +415,9 @@ class PolicyEngine:
             fc = (p["modbus_write"] or {}).get("function", "?")
             hits.append(("block_temp", "R-MODBUS-WRITE-UNAUTH",
                          f"Modbus write (function {fc}) from {src_ip}, not an engineering host"))
+        if "arp_spoof" in p:                             # judged by the producer against the listed MAC addresses (ADR-015)
+            hits.append(("isolate_device", "R-ARP-SPOOF",
+                         f"ARP message claims {p['arp_spoof']['claimed_ip']} for MAC {p['arp_spoof']['src_mac']}, which does not own it"))
         arp = p.get("arp_reply")
         if arp and arp.get("claimed_ip") == self.gateway_ip and \
                 (arp.get("src_mac") or "").lower() != self.gateway_mac:
