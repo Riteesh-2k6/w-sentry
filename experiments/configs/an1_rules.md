@@ -54,6 +54,8 @@ Made after training had begun (the 3 `net` runs of the plug fold were finished) 
 4. Topic abuse by the attackers is the mean of the two attackers, like all other recalls. The time left out after an attack is 16 s, not 18 s, as written above.
 5. A simulated growing attack no longer has TCP or flow counts in a unit without a packet.
 
+**Correction, 2026-12-25, after the result:** not 3 but 18 runs were finished when training was stopped for these amendments: 15 of the plug fold (`net`, `net_all`, `net_mem`, autoencoder, and the three simple methods) and the 3 `net` runs of the attacker fold. All 18 were discarded; their scores were not opened. The 3 was the count of the evening before.
+
 Made plain, not changed:
 - Condition 2 is read strictly: the same one of its two measures must be 5 points above all four rivals.
 - In training the standard is any 150 consecutive normal units of the device in the set; in judging a long capture it is its first 300 s.
