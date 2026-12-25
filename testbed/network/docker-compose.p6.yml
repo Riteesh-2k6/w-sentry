@@ -1,0 +1,145 @@
+# Override for Phase 6 (docs/phase6/draft.md), loaded only by scenarios with "compose_override": "p6": four device kinds
+# whose programs were written blind (docs/phase6/device-brief.md), their cloud servers, and smart-plug-02 of Phase 4.
+# Each new device can run attack.py under its own address while it keeps working. The attack draws from ATTACK_SEED,
+# the device from its own seed. RARE_AT_S: when the device's one rare activity starts, set by the scenario.
+services:
+  smart-plug-02:
+    extends: {file: docker-compose.p4.yml, service: smart-plug-02}
+
+  door-sensor-01:
+    build: ../devices
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$ATTACK_FAMILY\" ]; then SEED=$$ATTACK_SEED python -u attack.py & fi; exec python -u door_sensor.py"]
+    volumes:
+      - ../attackers/attack.py:/app/attack.py:ro
+    environment:
+      DEVICE_ID: door-sensor-01
+      BROKER_HOST: 10.10.2.10
+      BROKER_PORT: "1883"
+      CLOUD_HOST: 10.10.2.43
+      SEED: ${DOOR_SEED:-11}
+      RARE_AT_S: ${DOOR_RARE_AT_S:-60}
+      ATTACK_SEED: ${ATTACK_SEED:-1}
+      ATTACK_FAMILY: ${DOOR_ATTACK_FAMILY:-}
+      TARGET_IP: ${DOOR_ATTACK_TARGET_IP:-10.10.2.10}
+      TARGET_PORT: ${DOOR_ATTACK_TARGET_PORT:-1883}
+      START_OFFSET_S: ${DOOR_ATTACK_START_OFFSET_S:-60}
+      ATTACK_DURATION_S: ${DOOR_ATTACK_DURATION_S:-20}
+      RATE_PPS: ${DOOR_ATTACK_RATE_PPS:-10}
+      MAX_PPS: "200"
+      ATTACK_SPORTS: ${DOOR_ATTACK_SPORTS:-}
+      SCAN_PORT_LO: ${DOOR_ATTACK_SCAN_PORT_LO:-1700}
+      SCAN_PORT_HI: ${DOOR_ATTACK_SCAN_PORT_HI:-1899}
+      SWEEP_CIDRS: ${DOOR_ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
+      SWEEP_ROUNDS: ${DOOR_ATTACK_SWEEP_ROUNDS:-2}
+      ATTACK_CLIENT_ID: ${DOOR_ATTACK_CLIENT_ID:-}
+      OWN_IP: 10.10.1.41
+    depends_on: [gateway, broker, cloud-01]
+    networks:
+      iot_lan: {ipv4_address: "10.10.1.41"}
+
+  voice-assistant-01:
+    build: ../devices
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$ATTACK_FAMILY\" ]; then SEED=$$ATTACK_SEED python -u attack.py & fi; exec python -u voice_assistant.py"]
+    volumes:
+      - ../attackers/attack.py:/app/attack.py:ro
+    environment:
+      DEVICE_ID: voice-assistant-01
+      BROKER_HOST: 10.10.2.10
+      BROKER_PORT: "1883"
+      CLOUD_HOST: 10.10.2.43
+      SEED: ${VOICE_SEED:-12}
+      RARE_AT_S: ${VOICE_RARE_AT_S:-60}
+      ATTACK_SEED: ${ATTACK_SEED:-1}
+      ATTACK_FAMILY: ${VOICE_ATTACK_FAMILY:-}
+      TARGET_IP: ${VOICE_ATTACK_TARGET_IP:-10.10.2.10}
+      TARGET_PORT: ${VOICE_ATTACK_TARGET_PORT:-1883}
+      START_OFFSET_S: ${VOICE_ATTACK_START_OFFSET_S:-60}
+      ATTACK_DURATION_S: ${VOICE_ATTACK_DURATION_S:-20}
+      RATE_PPS: ${VOICE_ATTACK_RATE_PPS:-10}
+      MAX_PPS: "200"
+      ATTACK_SPORTS: ${VOICE_ATTACK_SPORTS:-}
+      SCAN_PORT_LO: ${VOICE_ATTACK_SCAN_PORT_LO:-1700}
+      SCAN_PORT_HI: ${VOICE_ATTACK_SCAN_PORT_HI:-1899}
+      SWEEP_CIDRS: ${VOICE_ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
+      SWEEP_ROUNDS: ${VOICE_ATTACK_SWEEP_ROUNDS:-2}
+      ATTACK_CLIENT_ID: ${VOICE_ATTACK_CLIENT_ID:-}
+      OWN_IP: 10.10.1.42
+    depends_on: [gateway, broker, cloud-01]
+    networks:
+      iot_lan: {ipv4_address: "10.10.1.42"}
+
+  energy-meter-01:
+    build: ../devices
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$ATTACK_FAMILY\" ]; then SEED=$$ATTACK_SEED python -u attack.py & fi; exec python -u energy_meter.py"]
+    volumes:
+      - ../attackers/attack.py:/app/attack.py:ro
+    environment:
+      DEVICE_ID: energy-meter-01
+      BROKER_HOST: 10.10.2.10
+      BROKER_PORT: "1883"
+      CLOUD_HOST: 10.10.2.43
+      SEED: ${METER_SEED:-13}
+      RARE_AT_S: ${METER_RARE_AT_S:-60}
+      ATTACK_SEED: ${ATTACK_SEED:-1}
+      ATTACK_FAMILY: ${METER_ATTACK_FAMILY:-}
+      TARGET_IP: ${METER_ATTACK_TARGET_IP:-10.10.2.10}
+      TARGET_PORT: ${METER_ATTACK_TARGET_PORT:-1883}
+      START_OFFSET_S: ${METER_ATTACK_START_OFFSET_S:-60}
+      ATTACK_DURATION_S: ${METER_ATTACK_DURATION_S:-20}
+      RATE_PPS: ${METER_ATTACK_RATE_PPS:-10}
+      MAX_PPS: "200"
+      ATTACK_SPORTS: ${METER_ATTACK_SPORTS:-}
+      SCAN_PORT_LO: ${METER_ATTACK_SCAN_PORT_LO:-1700}
+      SCAN_PORT_HI: ${METER_ATTACK_SCAN_PORT_HI:-1899}
+      SWEEP_CIDRS: ${METER_ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
+      SWEEP_ROUNDS: ${METER_ATTACK_SWEEP_ROUNDS:-2}
+      ATTACK_CLIENT_ID: ${METER_ATTACK_CLIENT_ID:-}
+      OWN_IP: 10.10.1.43
+    depends_on: [gateway, broker, cloud-01]
+    networks:
+      iot_lan: {ipv4_address: "10.10.1.43"}
+
+  lamp-01:
+    build: ../devices
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$ATTACK_FAMILY\" ]; then SEED=$$ATTACK_SEED python -u attack.py & fi; exec python -u lamp.py"]
+    volumes:
+      - ../attackers/attack.py:/app/attack.py:ro
+    environment:
+      DEVICE_ID: lamp-01
+      BROKER_HOST: 10.10.2.10
+      BROKER_PORT: "1883"
+      CLOUD_HOST: 10.10.2.43
+      SEED: ${LAMP_SEED:-14}
+      RARE_AT_S: ${LAMP_RARE_AT_S:-60}
+      ATTACK_SEED: ${ATTACK_SEED:-1}
+      ATTACK_FAMILY: ${LAMP_ATTACK_FAMILY:-}
+      TARGET_IP: ${LAMP_ATTACK_TARGET_IP:-10.10.2.10}
+      TARGET_PORT: ${LAMP_ATTACK_TARGET_PORT:-1883}
+      START_OFFSET_S: ${LAMP_ATTACK_START_OFFSET_S:-60}
+      ATTACK_DURATION_S: ${LAMP_ATTACK_DURATION_S:-20}
+      RATE_PPS: ${LAMP_ATTACK_RATE_PPS:-10}
+      MAX_PPS: "200"
+      ATTACK_SPORTS: ${LAMP_ATTACK_SPORTS:-}
+      SCAN_PORT_LO: ${LAMP_ATTACK_SCAN_PORT_LO:-1700}
+      SCAN_PORT_HI: ${LAMP_ATTACK_SCAN_PORT_HI:-1899}
+      SWEEP_CIDRS: ${LAMP_ATTACK_SWEEP_CIDRS:-10.10.1.0/24,10.10.2.10/32}
+      SWEEP_ROUNDS: ${LAMP_ATTACK_SWEEP_ROUNDS:-2}
+      ATTACK_CLIENT_ID: ${LAMP_ATTACK_CLIENT_ID:-}
+      OWN_IP: 10.10.1.44
+    depends_on: [gateway, broker, cloud-01]
+    networks:
+      iot_lan: {ipv4_address: "10.10.1.44"}
+
+  cloud-01:
+    build: ../devices
+    cap_add: [NET_ADMIN]
+    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && exec python -u cloud_stub.py"]
+    environment:
+      DEVICE_ID: cloud-01
+    depends_on: [gateway]
+    networks:
+      upstream: {ipv4_address: "10.10.2.43"}

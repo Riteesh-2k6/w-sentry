@@ -517,11 +517,12 @@ def check_capture(cfg, exp_id, registered=None):
         raise ValueError(f"{exp_id} was recorded before the registration")
     u, fam = units([exp_id]), m["attack_family"]
     att = u[u.family != D.BENIGN]
-    hosts = {d["device_id"] for d in m["devices"] if d["ip"] in {w["attacker_ip"] for w in m["label_windows"]}}
+    ip = {d["ip"]: d["device_id"] for d in m["devices"]}
+    planned = {(ip[w["attacker_ip"]], w["label"]) for w in m["label_windows"]}  # Phase 6: several attacks by several devices ("several")
     if fam == "none" and len(att):
         raise ValueError(f"{exp_id}: a benign capture with {len(att)} attack units")
-    if fam != "none" and (set(att.family) != {fam} or set(att.device_id) != hosts):
-        raise ValueError(f"{exp_id}: attack units {att.groupby(['device_id', 'family']).size().to_dict()}, expected {fam} from {sorted(hosts)}")
+    if fam != "none" and (set(zip(att.device_id, att.family)) != planned or (fam != "several" and {f for _, f in planned} != {fam})):
+        raise ValueError(f"{exp_id}: attack units {att.groupby(['device_id', 'family']).size().to_dict()}, expected {fam} from {sorted(planned)}")
     rec["units"] = {k: int(v) for k, v in u.family.value_counts().sort_index().items()}
     plain, rec["units_with_output"] = SimpleNamespace(transform=lambda x: x), {}
     for name, spec in cfg["models"].items():
