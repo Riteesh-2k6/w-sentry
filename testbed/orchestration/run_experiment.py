@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMPOSE = ROOT / "testbed" / "network" / "docker-compose.yml"
 sys.path.insert(0, str(ROOT / "feature-extractor" / "python"))
 import flowmeter  # noqa: E402
+from label_join import attack_window  # noqa: E402
 
 
 def sh(*args, env=None, check=True, capture=False):
@@ -35,7 +36,7 @@ def sh(*args, env=None, check=True, capture=False):
 
 FILES = [COMPOSE]  # plus OVERRIDE for scenarios with "compose_override" (docs/handover/ws1-independent.md)
 OVERRIDE = COMPOSE.with_name("docker-compose.independent.yml")
-COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat", "pair", "p4_row", "p5_row")  # scenario -> manifest
+COPIED_KEYS = ("condition", "capture_set", "attacker_identity", "network_config", "smoke", "flood_repeat", "pair", "p4_row", "p5_row", "p6_row", "attacks")  # scenario -> manifest
 
 
 def compose(*args, env, **kw):
@@ -62,8 +63,8 @@ def capture_span(pcap):
 def resolve_label_windows(scenario, logs_dir, capture_start):
     """Absolute label windows for the manifest.
 
-    Ground truth is the attacker's own JSON log (ADR-003): its *_begin / *_end events give
-    the real window. The scenario's offsets are the plan, measured from the attacker
+    Ground truth is the attacker's own JSON log (ADR-003): the events of attack.py
+    (label_join.ATTACK_BEGIN) give the real window. The scenario's offsets are the plan, measured from the attacker
     container's start (ATTACK_START_OFFSET_S), not from the capture, so they are kept only
     as `declared_offset_s`. Without a log the window falls back to capture_start + offsets
     and says so in `source`.
@@ -74,17 +75,7 @@ def resolve_label_windows(scenario, logs_dir, capture_start):
         begin = end = None
         log = Path(logs_dir) / f"{ip2dev.get(w['attacker_ip'], '')}.log"
         if log.exists():
-            for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
-                if "{" not in line:
-                    continue
-                ev = json.loads(line[line.index("{"):])
-                name = ev.get("event", "")
-                if name.startswith(("reconnect_", "idle_")):  # a benign device's own cycle, not the attack window
-                    continue
-                if name.endswith("_begin") and begin is None:
-                    begin = ev["ts"]
-                elif name.endswith("_end"):
-                    end = ev["ts"]
+            begin, end = attack_window(log.read_text(encoding="utf-8", errors="replace").splitlines())
         if begin is not None and end is not None:
             start_ts, end_ts, source = begin, end, "attacker_log"
         else:

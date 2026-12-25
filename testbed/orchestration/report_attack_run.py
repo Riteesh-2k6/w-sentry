@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_benign_run as V  # noqa: E402
 import flowmeter  # noqa: E402  (V puts feature-extractor/python on sys.path)
 import label_join  # noqa: E402
+from label_join import ATTACK_BEGIN  # noqa: E402
 import timebins  # noqa: E402
 
 NOT_APPLICABLE = {"no_label_windows", "only_benign_flows"}
@@ -66,7 +67,6 @@ def flood_rates(events, window_s):
             "sent": end["sent"], "within_5pct": abs(achieved / requested - 1) <= RATE_TOLERANCE}
 
 
-ATTACK_BEGIN = ("flood_begin", "scan_begin", "sweep_begin", "auth_abuse_begin", "topic_abuse_begin", "arpspoof_begin")
 
 
 def host_workload(pcap, rows, host, window, events, first_ts):
