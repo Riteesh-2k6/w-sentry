@@ -4,6 +4,7 @@ Registered: the commit that sets `REGISTERED` in `models/novelty/p6.py`, pushed 
 
 ## Known when written
 - Every result up to E-P6-DEV-1. On used captures the network flags 97 % of the benign units of `smart-plug-01`, the forest 95 % of those of `camera-01`, the profile at most 0.79 % of the active units of any device.
+- The result of E-AN-1 (stop, 2026-12-25), on used captures and other device kinds. There the frozen profile finds 98 % of the attack units at the usual setting and 59 % at a simulated tenth. Its false positive rate is 1.3 % as mean over the devices and 8.4 % on the worst one, `attacker-02`: the discovery scans of the two attacking hosts, judged in short captures against 300 s taken from other captures.
 - The four programs and their description (`docs/dataset-documentation/phase6-devices.md`), committed at 8c7f221 before their first packet. Their author worked from `docs/phase6/device-brief.md` and a fixed list of files. Short summaries of the project's goal and of the Phase 4 and 5 results were in that session's context; the author reports to have used none of it. So the programs are blind to the profile's features, threshold and observation time, not to the existence of the project.
 - The smoke captures (seed 99, 240 s, and one rehearsal of 960 s) were used to see that everything runs. No profile score and no model output was computed on them.
 - The dry-run schedules of all captures, seeds 43 and 47 included: `testbed/tests/test_p6_devices.py` checks them against the brief. They hold no traffic.
@@ -12,8 +13,8 @@ Registered: the commit that sets `REGISTERED` in `models/novelty/p6.py`, pushed 
 
 ## Data
 `docs/phase6/seed-rule.md` and the committed scenario files `p6_s43_01` to `p6_s47_16`. Per set (seeds 43 and 47) 14 captures of 960 s with four attacks each, one per new device, and 2 benign captures of 1800 s. Per set every new device runs each of the seven families once at the usual setting and once at a tenth of it. The devices of condition D and `smart-plug-02` work in every capture.
-A capture is rejected and recorded again only for a failed integrity check of `preflight`, before any score, with id and reason in the registry. The repeat uses the same scenario file. The checks run on the first capture as soon as it exists, so that a systematic fault shows early; they print no score.
-Bounds of these checks that the project lead was not asked about: an attack may last 6 s longer than planned (its last operation), the logged rare activity 8 to 40 s, and the four devices and their cloud must run until the recorder stops them.
+A capture is rejected and recorded again only for a failed integrity check of `preflight`, before any score, with id and reason in the registry. The repeat uses the same scenario file. The checks run on every capture as soon as it exists, so that a fault shows early; they print no score. A rejected capture is recorded again once, after the others.
+Bounds of these checks, not in the draft, shown to the project lead before the order to record: an attack may last 6 s longer than planned (its last operation), the logged rare activity 8 to 40 s, and the four devices and their cloud must run until the recorder stops them.
 
 ## Methods, all frozen
 - **Profile:** `p4_frozen.json`: 21 features, 150 units from the device's first packet, threshold 0.5.
@@ -47,7 +48,7 @@ Before the result is reported, separate code recomputes every value with a limit
 A capture older than the registration; a hash that differs; scoring before both sets are complete; a second scoring. An invalid run is reported and repeated only if no score was seen.
 
 ## Other methods on these captures
-This follows from `docs/anomaly/plan.md`, approved 2026-12-24, which wants to test its network here. A method that is not named here may be scored on them only under its own protocol, frozen and registered before the first capture with seed 43 or 47 exists. Otherwise these captures count as used for it.
+Written for the network of `docs/anomaly/plan.md`. E-AN-1 ended with a stop, so none is planned. A method that is not named here may be scored on them only under its own protocol, frozen and registered before the first capture with seed 43 or 47 exists. Otherwise these captures count as used for it.
 
 ## What this cannot show
 As in `docs/phase6/draft.md`: four virtual device kinds are the sample, the two sets are the same programs on the same host, the numbers in the programs are invented, the observation time is assumed clean. No enforcement, no real-time or edge claim.
