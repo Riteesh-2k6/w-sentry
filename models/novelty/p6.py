@@ -26,7 +26,7 @@ from label_join import ATTACK_END  # noqa: E402  (models.common.data puts featur
 
 SETS = REPO_ROOT / "experiments/configs/p6_sets.json"  # {"P6-43": [exp_ids], "P6-47": [exp_ids]}
 OUT = m3.RESULTS / "E-P6-1"
-REGISTERED = None  # set by the commit that registers the protocol; without it nothing runs
+REGISTERED = "2026-12-25T13:40:46+00:00"  # the commit that adds this line registers the protocol
 NEW = ("door-sensor-01", "voice-assistant-01", "energy-meter-01", "lamp-01")
 LEVELS = ("usual", "tenth")
 MODELS = {"network": "tcn_2s", "forest": "rf_bin2s"}

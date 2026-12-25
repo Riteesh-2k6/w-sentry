@@ -159,9 +159,9 @@ Protocol `experiments/configs/p5_protocol.md` (limits approved 2026-12-24), row 
 |---|---|
 | E-P5-1 profile instead of the classifier on `smart-plug-01` | **supported**: false alarms 97 % with the classifier, 0.33 and 0.08 % with the profile; recall 97 and 98 %. Pilot: one device, known to the profile's design. A Random Forest trained without a plug does not have the problem, but misses topic abuse |
 
-## Phase 6: built, not registered (2026-12-25)
-Limits and design approved 2026-12-25 (`docs/phase6/draft.md`). Four new device programs written blind, 32 scenarios, scorer and protocol text are done; two reviews of the design and one of the code; four smoke captures and a rehearsal of full length pass (E-P6-SMOKE). **Nothing is registered, no evaluation capture exists.**
-Before recording: `REGISTERED` in `models/novelty/p6.py`, about 11 hours on an idle laptop, and the order with COV-1 to COV-3 and AN-1 (the network of AN-1 must be frozen before the first capture if it is to be tested on these).
+## Phase 6: registered 2026-12-25, recording
+Limits and design approved 2026-12-25 (`docs/phase6/draft.md`). Four new device programs written blind, 32 scenarios, scorer and protocol text are done; two reviews of the design and one of the code; four smoke captures and a rehearsal of full length pass (E-P6-SMOKE). **Protocol registered: `experiments/configs/p6_protocol.md`.**
+The project lead moved the recording before COV-1 to COV-3 on 2026-12-25, after AN-1 ended with a stop. 32 captures, about 10.5 hours, then one scoring.
 
 ## Blockers (shared)
 
