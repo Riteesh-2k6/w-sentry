@@ -57,7 +57,7 @@ All on identical units and with the same 300 s:
 ## Steps
 | Step | Work | Needs |
 |---|---|---|
-| AN-1 | Build and compare on recordings already used. **Stop or go** | approval of this plan; training on the laptop |
+| AN-1 | Build and compare on recordings already used. **Done 2026-12-25: stop** | approval of this plan; training on the laptop |
 | AN-2 | Freeze model and limits, register the protocol | AN-1 passed |
 | AN-3 | Final test on new recordings | recordings, see below |
 | AN-4 | Live monitoring in the lab, alerts only | AN-1 passed; the lab running |
@@ -106,6 +106,31 @@ Learning a device's normal traffic with a network is established. No novelty is 
 - Sarfraz et al. 2024 ("Quo Vadis, Unsupervised Time Series Anomaly Detection?") report that simple baselines match or beat deep models. Kim et al. 2021 show that a common way of scoring (point adjustment) overstates results. That is why there is a linear baseline here, and why every 2 s unit is counted as it is.
 
 DIoT and Kitsune were checked in the full text for these points only, the last two as excerpts. All must be read in full before they are cited in the paper. What may be worth reporting is the controlled comparison on devices nobody designed for, whichever way it ends.
+
+## Result of AN-1, 2026-12-25: stop
+
+**The network fails all three limits. The device profile stays; AN-2 to AN-4 do not follow for this network.** Exploratory: captures used before, weak and growing attacks simulated. Details: `E-AN-1` in the registry, `experiments/results/E-AN-1/`.
+
+| Method (devices left out, mean of three seeds) | False alarms, mean / worst device | Attacks found, usual rate | A tenth of the rate | Slow increase: share of the attack at the first event |
+|---|---|---|---|---|
+| **Network with both additions** | 1.2 / 8.0 % | 83 % | 37 % | 29 % |
+| Network with attention to its own standard | 1.1 / 8.4 % | 92 % | 45 % | 23 % |
+| Network with the global view | 1.1 / 8.1 % | 78 % | 36 % | 37 % |
+| Network with neither | 0.8 / 3.7 % | 84 % | 53 % | 21 % |
+| Device profile, frozen | 1.3 / 8.4 % | 98 % | 59 % | **11 %** |
+| Device profile, common threshold rule | 1.1 / 8.4 % | 94 % | 46 % | 18 % |
+| Gaussian mixture | 1.2 / 8.8 % | 94 % | 53 % | 18 % |
+| Linear prediction | 0.6 / 4.1 % | 69 % | 47 % | 26 % |
+| Autoencoder | 0.6 / 3.9 % | 78 % | 48 % | 28 % |
+
+Usual rate without topic abuse by the attackers, which none of the methods in the table finds (at most 0.3 % of the units).
+
+- **Attention to the device's own standard** helped at the usual rate (84 to 92 %) but not against weak attacks or the slow increase. It brings the network close to what the profile already does.
+- **The global view made it worse** in every measure of detection, alone and together with the attention.
+- **The slow increase** was found earliest by the profile, whose fixed standard cannot be dragged along.
+- **False alarms:** nearly all come from the two attackers in captures without an attack. There they contact more devices at once than in the captures their standard comes from. This weakness of the short captures raises the threshold for all other devices. Without the attackers as normal devices, checked **after** the verdict, the network passes the first limit but stays 26 points behind on weak attacks and 19 at the usual rate. The verdict does not depend on it.
+- A score that also counts what falls below the standard finds a third of the topic abuse (mixture, 35 %). The attackers' normal traffic stops while they attack, so this may be the recording procedure and not the attack. It is no evidence.
+- **Limits:** 12 devices of 9 kinds, one network setting without search, one training length. This says that this network does not beat the profile on this data, not that no network can.
 
 ## Decisions, approved 2026-12-24
 1. The go limits of AN-1 and the limits H1 to H3.

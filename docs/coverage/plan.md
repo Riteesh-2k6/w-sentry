@@ -34,7 +34,7 @@ No system detects every intrusion. The goal is therefore: **every major category
 
 COV-1 to COV-3 share one recording campaign. COV-4 is desk work and runs beside it on another computer. **Phase 6 may run while COV-4 waits for access;** only the laptop's recording time is shared, never two recordings at once. Wi-Fi attacks are required (confirmed 2026-12-24), so COV-5 has priority over Phase 6 as soon as COV-4 has passed.
 
-**Approved 2026-12-24:** a deep learning anomaly model comes before COV-3 (`docs/anomaly/plan.md`).
+**Approved 2026-12-24:** a deep learning anomaly model comes before COV-3 (`docs/anomaly/plan.md`). **Its first stage ended on 2026-12-25 with stop**, so COV-3 is next.
 
 ## COV-1: failed MQTT logins
 - `mqttbins.py` already reads the broker's refusals (CONNACK), and `attack.py` already has the attack `mqtt_auth_abuse`. Missing: a fact for the policy engine and a rule.
