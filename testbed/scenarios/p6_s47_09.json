@@ -1,0 +1,273 @@
+{
+  "scenario_id": "p6_s47_09",
+  "description": "Phase 6, seed 47, capture 9: door-sensor-01 flood_udp tenth; voice-assistant-01 mqtt_auth_abuse tenth; energy-meter-01 flood_icmp usual; lamp-01 mqtt_topic_abuse usual. Run with --duration 960.",
+  "attack_family": "several",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "door-sensor-01",
+      "role": "door_sensor",
+      "ip": "10.10.1.41",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "voice-assistant-01",
+      "role": "voice_assistant",
+      "ip": "10.10.1.42",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "energy-meter-01",
+      "role": "energy_meter",
+      "ip": "10.10.1.43",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "lamp-01",
+      "role": "lamp",
+      "ip": "10.10.1.44",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-02",
+      "role": "smart_plug",
+      "ip": "10.10.1.13",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "cloud-01",
+      "role": "cloud_stub",
+      "ip": "10.10.2.43",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "env": {
+    "SENSOR_SEED": "9471",
+    "PLUG_SEED": "9472",
+    "PLC_SEED": "9473",
+    "POLLER_SEED": "9474",
+    "COAP_SEED": "9475",
+    "COAP_CLIENT_SEED": "9476",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "PLUG2_SEED": "9477",
+    "DOOR_SEED": "9481",
+    "VOICE_SEED": "9482",
+    "METER_SEED": "9483",
+    "LAMP_SEED": "9484",
+    "ATTACK_SEED": "847",
+    "DOOR_RARE_AT_S": "23.0",
+    "DOOR_ATTACK_FAMILY": "flood_udp",
+    "DOOR_ATTACK_TARGET_IP": "10.10.2.10",
+    "DOOR_ATTACK_START_OFFSET_S": "867.5",
+    "DOOR_ATTACK_DURATION_S": "20",
+    "DOOR_ATTACK_RATE_PPS": "2.5",
+    "DOOR_ATTACK_SPORTS": "1024-32767",
+    "DOOR_ATTACK_TARGET_PORT": "9999",
+    "VOICE_RARE_AT_S": "593.5",
+    "VOICE_ATTACK_FAMILY": "mqtt_auth_abuse",
+    "VOICE_ATTACK_TARGET_IP": "10.10.2.10",
+    "VOICE_ATTACK_START_OFFSET_S": "452.2",
+    "VOICE_ATTACK_DURATION_S": "20",
+    "VOICE_ATTACK_RATE_PPS": "1",
+    "VOICE_ATTACK_SPORTS": "1024-32767",
+    "VOICE_ATTACK_TARGET_PORT": "1884",
+    "METER_RARE_AT_S": "532.7",
+    "METER_ATTACK_FAMILY": "flood_icmp",
+    "METER_ATTACK_TARGET_IP": "10.10.2.10",
+    "METER_ATTACK_START_OFFSET_S": "593.1",
+    "METER_ATTACK_DURATION_S": "20",
+    "METER_ATTACK_RATE_PPS": "22",
+    "METER_ATTACK_SPORTS": "1024-32767",
+    "LAMP_RARE_AT_S": "496.5",
+    "LAMP_ATTACK_FAMILY": "mqtt_topic_abuse",
+    "LAMP_ATTACK_TARGET_IP": "10.10.2.10",
+    "LAMP_ATTACK_START_OFFSET_S": "721.0",
+    "LAMP_ATTACK_DURATION_S": "20",
+    "LAMP_ATTACK_RATE_PPS": "3",
+    "LAMP_ATTACK_SPORTS": "1024-32767",
+    "LAMP_ATTACK_TARGET_PORT": "1883",
+    "LAMP_ATTACK_CLIENT_ID": "lamp-01-x"
+  },
+  "label_windows": [
+    {
+      "start_offset_s": 867.5,
+      "end_offset_s": 887.5,
+      "attacker_ip": "10.10.1.41",
+      "target_ip": "10.10.2.10",
+      "label": "flood_udp",
+      "attacker_port_range": [
+        1024,
+        32767
+      ]
+    },
+    {
+      "start_offset_s": 452.2,
+      "end_offset_s": 472.2,
+      "attacker_ip": "10.10.1.42",
+      "target_ip": "10.10.2.10",
+      "label": "mqtt_auth_abuse",
+      "attacker_port_range": [
+        1024,
+        32767
+      ]
+    },
+    {
+      "start_offset_s": 593.1,
+      "end_offset_s": 613.1,
+      "attacker_ip": "10.10.1.43",
+      "target_ip": "10.10.2.10",
+      "label": "flood_icmp",
+      "attacker_port_range": [
+        1024,
+        32767
+      ]
+    },
+    {
+      "start_offset_s": 721.0,
+      "end_offset_s": 741.0,
+      "attacker_ip": "10.10.1.44",
+      "target_ip": "10.10.2.10",
+      "label": "mqtt_topic_abuse",
+      "attacker_port_range": [
+        1024,
+        32767
+      ]
+    }
+  ],
+  "condition": "P6",
+  "capture_set": "P6-47",
+  "network_config": {
+    "iot_lan": "10.10.1.0/24",
+    "upstream": "10.10.2.0/24",
+    "gateway": [
+      "10.10.1.254",
+      "10.10.2.254"
+    ],
+    "broker": "10.10.2.10",
+    "netem_delay_ms": 0,
+    "netem_jitter_ms": 0
+  },
+  "compose_override": "p6",
+  "p6_row": "attack",
+  "attacks": [
+    {
+      "device_id": "door-sensor-01",
+      "family": "flood_udp",
+      "level": "tenth",
+      "rate": 2.5,
+      "start_s": 867.5,
+      "mqtt_client_id": "door-sensor-01"
+    },
+    {
+      "device_id": "voice-assistant-01",
+      "family": "mqtt_auth_abuse",
+      "level": "tenth",
+      "rate": 1.0,
+      "start_s": 452.2,
+      "mqtt_client_id": "voice-assistant-01"
+    },
+    {
+      "device_id": "energy-meter-01",
+      "family": "flood_icmp",
+      "level": "usual",
+      "rate": 22,
+      "start_s": 593.1,
+      "mqtt_client_id": "energy-meter-01"
+    },
+    {
+      "device_id": "lamp-01",
+      "family": "mqtt_topic_abuse",
+      "level": "usual",
+      "rate": 3,
+      "start_s": 721.0,
+      "mqtt_client_id": "lamp-01-x"
+    }
+  ]
+}

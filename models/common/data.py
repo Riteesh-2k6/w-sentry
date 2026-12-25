@@ -28,7 +28,7 @@ from sklearn.preprocessing import StandardScaler
 from .config import REPO_ROOT
 
 sys.path.insert(0, str(REPO_ROOT / "feature-extractor/python"))
-from label_join import pair_matches, port_matches  # noqa: E402
+from label_join import ATTACK_BEGIN, ATTACK_END, pair_matches, port_matches  # noqa: E402
 
 def load_schema(version="0.1.0"):
     return json.loads((REPO_ROOT / f"feature-extractor/schema/flow_schema_v{version}.json").read_text())
@@ -58,7 +58,7 @@ def attack_windows(manifest, root=REPO_ROOT, first_ts=None, slack_s=3.0):
             if "{" not in line:
                 continue
             ev = json.loads(line[line.index("{"):])
-            if ev.get("event", "").endswith(("_begin", "_end")):
+            if ev.get("event") in ATTACK_BEGIN + ATTACK_END:
                 kind, edge = ev["event"].rsplit("_", 1)
                 events.setdefault(kind, {})[edge] = ev["ts"]
     for w in manifest.get("label_windows", []):

@@ -1,6 +1,6 @@
 # Draft: does the profile hold on device types that nobody designed for?
 
-**Draft, 2026-12-24. Nothing here is registered, recorded or trained.** The project lead has to approve the limits first. After that the binding text is `experiments/configs/p6_protocol.md`, committed before the first capture.
+**Approved 2026-12-25 by the project lead: the limits, the design, the four device kinds and the two recordings. Nothing here is registered or recorded yet.** The binding text is `experiments/configs/p6_protocol.md`, committed before the first capture.
 
 ## Why this one next
 E-P5-1 was supported on one plug that the profile's design already knew, chosen because the network fails on it. Open: device types that are new to everything, attacks weaker than ours, and rare normal activity outside the observation time.

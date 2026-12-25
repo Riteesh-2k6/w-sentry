@@ -36,23 +36,31 @@ LABEL_FIELDS = ["device_id", "label", "attack_family", "exp_id", "scenario_id"]
 ROOT = Path(__file__).resolve().parents[2]
 
 
+# What attack.py logs around an attack. Any other event of a device, "firmware_begin" for example, never moves a window.
+ATTACK_BEGIN = ("flood_begin", "scan_begin", "sweep_begin", "auth_abuse_begin", "topic_abuse_begin", "arpspoof_begin")
+ATTACK_END = tuple(n.replace("_begin", "_end") for n in ATTACK_BEGIN)
+
+
+def attack_window(lines):
+    """(begin_ts, end_ts) of the attack in a device's JSON log: first begin, last end; None where one is missing."""
+    begin = end = None
+    for line in lines:
+        if not (m := re.search(r"\{.*\}", line)):
+            continue
+        ev = json.loads(m.group(0))
+        if ev.get("event") in ATTACK_BEGIN and begin is None:
+            begin = ev["ts"]
+        elif ev.get("event") in ATTACK_END:
+            end = ev["ts"]
+    return begin, end
+
+
 def log_window(exp_id, attacker_device, root=ROOT):
     """Absolute (begin_ts, end_ts) from the attacker's JSON log, or None."""
     log = root / "dataset" / "raw" / exp_id / "logs" / f"{attacker_device}.log"
     if not log.exists():
         return None
-    begin = end = None
-    for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
-        m = re.search(r"\{.*\}", line)
-        if not m:
-            continue
-        ev = json.loads(m.group(0))
-        if ev.get("event", "").startswith(("reconnect_", "idle_")):
-            continue
-        if ev.get("event", "").endswith("_begin"):
-            begin = ev["ts"]
-        elif ev.get("event", "").endswith("_end"):
-            end = ev["ts"]
+    begin, end = attack_window(log.read_text(encoding="utf-8", errors="replace").splitlines())
     return (begin, end) if begin is not None and end is not None else None
 
 
