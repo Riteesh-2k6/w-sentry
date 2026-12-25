@@ -45,3 +45,17 @@ Otherwise stop. A stop is a result and is reported as one.
 - **Slow increase (simulated):** a recorded attack is mixed into later normal traffic of the same device, its share growing from 0 to 100 % over 480 s. Reported: the share at which two of three units in a row are flagged, per method. The profile cannot be dragged along, because its standard is fixed; the question is whether the networks are.
 - The three other networks; each seed; the autoencoder; long and short captures apart; a two-sided score as an audit for silence.
 - Letting the standard follow the device is not part of this. It comes only after a go.
+
+## Amendments, 2026-12-25, after an independent review of the code
+Made after training had begun (the 3 `net` runs of the plug fold were finished) but **before any score, false positive rate or recall was looked at.** All runs start again.
+1. **Nine folds, not ten.** The camera's sink starts no flow in any capture, so it has no units to judge.
+2. Recall counts only units inside an attack window. The routine ARP exchange of a scanner with the gateway starts before the window and is labelled attack; it would have added five pairs that no method can find.
+3. The tenth of an attack is drawn anew for every capture. In 4 of the 190 attack captures nothing of the attack is left; these do not count towards the weak attacks. One fixed draw had kept the same positions in all of them (6 to 10 % of the flows).
+4. Topic abuse by the attackers is the mean of the two attackers, like all other recalls. The time left out after an attack is 16 s, not 18 s, as written above.
+5. A simulated growing attack no longer has TCP or flow counts in a unit without a packet.
+
+Made plain, not changed:
+- Condition 2 is read strictly: the same one of its two measures must be 5 points above all four rivals.
+- In training the standard is any 150 consecutive normal units of the device in the set; in judging a long capture it is its first 300 s.
+- In judging, the network sees all other devices in the capture, also those of the left-out kind. In training it never does.
+- Only the networks are trained with a raised past. The linear method is not, so it may follow a slow increase more easily.

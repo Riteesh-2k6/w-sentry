@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import re
+import zlib
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
@@ -24,7 +25,7 @@ import timebins  # noqa: E402
 
 UNIT_S, ECHO_S, OBSERVE, LONG_S = 2.0, 16, 150, 400
 PACKETS, FLOWS = timebins.packets, sequences.load_flows
-KINDS = {"plug": ("smart-plug-01", "smart-plug-02", "smart-plug-03"), "attacker": ("attacker-01", "attacker-02"), "camera": ("camera-01",), "sink": ("media-sink-01",),
+KINDS = {"plug": ("smart-plug-01", "smart-plug-02", "smart-plug-03"), "attacker": ("attacker-01", "attacker-02"), "camera": ("camera-01",),  # media-sink-01 starts no flow, so it has no units
          "thermostat": ("thermostat-01",), "sensor": ("temp-sensor-01",), "plc": ("plc-01",), "poller": ("plc-poller-01",), "coap-sensor": ("coap-sensor-01",), "coap-client": ("coap-client-01",)}
 KIND = {d: k for k, ds in KINDS.items() for d in ds}
 
@@ -74,7 +75,7 @@ def build(job, roots):
         raise ValueError(f"{e}: PCAP hash differs")
     if mode != "full":
         pk = PACKETS(root / ours["pcap"]["path"], ours["extraction"].get("flow_timeout_s", 120.0), icmp_keying=tuple(map(int, ours["extraction"].get("schema_version", "0.1.1").split("."))) >= (0, 2, 0))
-        rows, pk = select(FLOWS(e, root), pk, mode, np.random.default_rng(1))
+        rows, pk = select(FLOWS(e, root), pk, mode, np.random.default_rng(zlib.crc32(e.encode())))  # its own draw per capture
         sequences.load_flows, timebins.packets = (lambda *a, **k: rows), (lambda *a, **k: pk)
     try:
         bins, info = timebins.exp_bins(e, UNIT_S, root=root)
@@ -87,7 +88,7 @@ def build(job, roots):
     stop = cap.get("containers_stop_ts") or cap["first_packet_ts"] + ours["requested_duration_s"]
     clean = np.ones(T, bool)
     for w in info["windows"]:
-        clean &= ~((ts + UNIT_S > w["start_ts"]) & (ts < w["end_ts"] + UNIT_S + ECHO_S))
+        clean &= ~((ts + UNIT_S > w["start_ts"]) & (ts < w["end_ts"] + ECHO_S))
     return {"exp": e, "mode": mode, "devs": devs, "raw": raw, "family": get("attack_family", object), "holds": get("attack_pkts", int) > 0, "clean": clean, "valid": ts + UNIT_S <= stop, "long": cap["duration_s"] > LONG_S}
 
 
@@ -100,10 +101,11 @@ def thin(a, p, rng):
         n = a[i[f"{s}_pkts"]]
         for k in (f"{s}_bytes", f"{s}_payload_bytes"):
             out[i[k]] = a[i[k]] * out[i[f"{s}_pkts"]] / n if n else 0
-    if out[i["fwd_pkts"]] + out[i["bwd_pkts"]]:
-        out[i["pkt_len_max"]] = a[i["pkt_len_max"]]
-        for k in ("flows_seen", "distinct_peers", "distinct_dst_ports"):
-            out[i[k]] = max(1, rng.binomial(int(a[i[k]]), p)) if a[i[k]] else 0
+    if not out[i["fwd_pkts"]] + out[i["bwd_pkts"]]:
+        return np.zeros_like(a)
+    out[i["pkt_len_max"]] = a[i["pkt_len_max"]]
+    for k in ("flows_seen", "distinct_peers", "distinct_dst_ports"):
+        out[i[k]] = max(1, rng.binomial(int(a[i[k]]), p)) if a[i[k]] else 0
     return out
 
 

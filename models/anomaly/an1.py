@@ -95,8 +95,9 @@ def add_growing(caps):
     for c in caps:
         if c["mode"] == "attack":
             for d, dev in enumerate(c["devs"]):
-                if c["holds"][d].any():
-                    attacks.setdefault((dev, c["family"][d][c["holds"][d]][0]), []).append(c["raw"][d][c["holds"][d]])
+                hit = c["holds"][d] & (c["family"][d] != "none")
+                if hit.any():
+                    attacks.setdefault((dev, c["family"][d][hit][0]), []).append(c["raw"][d][hit])
     out = []
     for c in caps:
         if c["mode"] == "full" and c["long"] and c["clean"].all():
@@ -325,14 +326,14 @@ def measure(u, t, S, thr):
     ben = judged & (t["mode"] == "full") & t["clean"] & t["active"]
     devs = sorted(set(t["dev"][ben]))
     fpr = {d: float(flag[ben & (t["dev"] == d)].mean()) for d in devs}
-    out = {"fpr": fpr, "fpr_mean": float(np.mean(list(fpr.values()))), "fpr_worst": max(fpr.values()),
-           **{f"fpr_mean_{n}": float(np.mean([flag[m].mean() for d in devs if (m := ben & (t["dev"] == d) & (t["long"] == v)).any()])) for n, v in (("long", True), ("short", False))}}
-    topic = np.isin(t["dev"], KINDS["attacker"]) & (t["family"] == "mqtt_topic_abuse")
+    out = {"fpr": fpr, "normal_units": {d: int((ben & (t["dev"] == d)).sum()) for d in devs}, "fpr_mean": float(np.mean(list(fpr.values()))), "fpr_worst": max(fpr.values()),
+           **{f"fpr_mean_{n}": float(np.mean(r)) if (r := [flag[m].mean() for d in devs if (m := ben & (t["dev"] == d) & (t["long"] == v)).any()]) else None for n, v in (("long", True), ("short", False))}}
     for name, mode in (("usual", "full"), ("weak", "weak")):
-        a = judged & (t["mode"] == mode) & t["holds"]
+        a = judged & (t["mode"] == mode) & t["holds"] & (t["family"] != "none")  # the routine ARP of a scanner is labelled attack before its window
         pairs = {f"{d}/{f}": float(flag[a & (t["dev"] == d) & (t["family"] == f)].mean()) for d, f in sorted({(d, f) for d, f in zip(t["dev"][a], t["family"][a])})}
+        topic = [v for k, v in pairs.items() if k.startswith("attacker") and k.endswith("topic_abuse")]
         rest = [v for k, v in pairs.items() if not (k.startswith("attacker") and k.endswith("topic_abuse"))]
-        out[name] = {"pairs": pairs, "mean": float(np.mean(list(pairs.values()))), "mean_without_topic_by_attackers": float(np.mean(rest)), "topic_by_attackers": float(flag[a & topic].mean())}
+        out[name] = {"pairs": pairs, "mean": float(np.mean(list(pairs.values()))), "mean_without_topic_by_attackers": float(np.mean(rest)), "topic_by_attackers": float(np.mean(topic)), "units": int(a.sum())}
         long_ = [flag[m].mean() for d, f in sorted({(d, f) for d, f in zip(t["dev"][a & t["long"]], t["family"][a & t["long"]])}) if (m := a & t["long"] & (t["dev"] == d) & (t["family"] == f)).any()]
         out[name]["mean_long_captures"] = float(np.mean(long_))
     return out, flag
