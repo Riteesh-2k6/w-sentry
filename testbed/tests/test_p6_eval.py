@@ -58,6 +58,8 @@ def test_no_capture_replays_a_device_schedule_of_another():
 def test_smoke_runs_every_attack():
     sm = dict(smoke())
     assert len({(a["family"], a["level"]) for s in sm.values() for a in s["attacks"]}) == 14
+    full = sm.pop("smoke_p6_full")
+    assert full["smoke"] and full["capture_set"] == "SMOKE-P6" and duration(full) == 960
     assert all(s["smoke"] and duration(s) == 240 and s["capture_set"] == "SMOKE-P6" and max(a["start_s"] for a in s["attacks"]) <= 190 for s in sm.values())
 
 

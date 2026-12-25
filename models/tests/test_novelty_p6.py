@@ -73,7 +73,7 @@ def units():
             for k in range(20):
                 attack = 12 <= k < 15
                 rows.append({"exp_id": f"e{i}", "device_id": v, "k": k, "ts": 2.0 * k + 100 * d, "family": fam if attack else "benign", "level": level if attack else "none", "active": k != 3, "holds": k in (12, 13),
-                             "watch": k < 1, "judged": k > 1, "after_stop": k == 19, "echo": k in (15, 16), "rare": k == 5, "seen_kind": "seen", "profile_score": 1.0 if k in (3, 5, 6, 12, 14, 15, 19) else 0.0})
+                             "watch": k < 1, "judged": k > 1, "after_stop": k == 19, "echo": k in (15, 16), "rare": k == 5, "rare_echo": k == 6, "seen_kind": "seen", "profile_score": 1.0 if k in (3, 5, 6, 12, 14, 15, 19) else 0.0})
     t = pd.DataFrame(rows)
     for f in p6.P.FEATURES:
         t[f"without_{f}"] = t.profile_score
@@ -92,8 +92,32 @@ def test_rates_count_only_what_the_protocol_counts():
     assert net["condemned"] == list(p6.NEW) and prof["condemned"] == []
     assert len(prof["attacks"]) == 56 and prof["attacks"][0]["seconds_to_first_flag"] == [2.0]
     assert len(prof["rare"]) == 56 and prof["rare"][0]["flagged_share"] == 1
+    assert prof["without_16s_after_rare"]["fpr"]["lamp-01"] == 0 and net["without_16s_after_rare"]["fpr"]["lamp-01"] == 1
     assert prof["alarms_per_hour"]["lamp-01"] == pytest.approx(14 / (14 * 11 * 2 / 3600))
     json.dumps(r)
+
+
+def test_a_short_device_is_judged_only_if_another_one_misses_the_limit():
+    data = by_set()
+    a = data["P6-43"]
+    a["units"]["lamp-01"], a["methods"]["profile"]["fpr"]["lamp-01"] = 150, 0.5
+    assert p6.verdict(data)["E-P6-1"]["verdict"] == "inconclusive"  # its own rate on too few units decides nothing
+    a["units"]["door-sensor-01"] = 150
+    assert p6.verdict(data)["E-P6-1"]["verdict"] == "not supported"
+
+
+def test_a_crashed_device_and_the_achieved_counts(tmp_path, monkeypatch):
+    monkeypatch.setattr(p6, "REPO_ROOT", tmp_path)
+    logs = tmp_path / "dataset/raw/e/logs"
+    logs.mkdir(parents=True)
+    for v in (*p6.NEW, "cloud-01"):
+        (logs / f"{v}.log").write_text('x | {"ts": 1, "event": "flood_begin"}\nx | {"ts": 2, "event": "flood_end", "sent": 42}\nx | {"ts": 3, "event": "stop"}\n')
+    m = {"exp_id": "e", "services": {v: {"exit_code": 0} for v in (*p6.NEW, "cloud-01")}, "attacks": [{"device_id": "lamp-01", "family": "flood_tcp", "level": "tenth", "rate": 2.1}]}
+    p6.ran_to_the_end(m)
+    assert p6.achieved(m) == [{"device_id": "lamp-01", "family": "flood_tcp", "level": "tenth", "rate": 2.1, "sent": 42}]
+    m["services"]["cloud-01"]["exit_code"] = 1
+    with pytest.raises(ValueError):
+        p6.ran_to_the_end(m)
 
 
 def test_nothing_runs_without_a_registration():

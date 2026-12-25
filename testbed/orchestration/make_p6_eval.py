@@ -91,12 +91,15 @@ def scenarios():
 
 
 def smoke():
-    """Plumbing only, seed 99, never scored: four captures of 240 s that run all 14 attacks at least once."""
+    """Plumbing only, seed 99, never scored: four captures of 240 s that run all 14 attacks at least once, and a rehearsal of full length."""
     for n in (1, 2, 3, 4):
         sc = capture(SMOKE_SEED, n, lo=60, hi=190, apart=35, rare=(10, 200))
         sc.update(scenario_id=f"smoke_p6_{n}", capture_set="SMOKE-P6", smoke=True,
                   description="Smoke run, not data. " + sc["description"].replace("960", "240"))
         yield sc["scenario_id"], sc
+    sc = capture(SMOKE_SEED, 5)
+    sc.update(scenario_id="smoke_p6_full", capture_set="SMOKE-P6", smoke=True, description="Smoke run, not data. " + sc["description"])
+    yield sc["scenario_id"], sc
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ def dry(program, seed, rare_at, seconds):
 def check(job):
     sid, sc, device = job
     role, _, prefix, _ = NEW[device]
-    seconds = 240 if sc.get("smoke") else SECONDS[sc["p6_row"]]
+    seconds = 240 if sc.get("smoke") and not sid.endswith("full") else SECONDS[sc["p6_row"]]
     ev = dry(role, sc["env"][f"{prefix}_SEED"], sc["env"][f"{prefix}_RARE_AT_S"], seconds)
     where = f"{sid} {device}"
     assert ev[0]["event"] == "start" and all({"ts", "device_id", "event"} <= set(e) and e["device_id"] == device for e in ev), where
@@ -53,7 +53,7 @@ def check(job):
 
 def test_every_schedule_of_every_scenario():
     jobs = [(sid, sc, d) for sid, sc in [*scenarios(), *smoke()] for d in NEW]
-    assert len(list(map(check, jobs))) == 36 * 4
+    assert len(list(map(check, jobs))) == 37 * 4
 
 
 def test_a_seed_is_one_schedule():

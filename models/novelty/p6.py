@@ -22,6 +22,8 @@ from models.novelty import dev, p4, p5
 from models.novelty import profile as P
 from models.novelty.p4_explore import binary
 
+from label_join import ATTACK_END  # noqa: E402  (models.common.data puts feature-extractor/python on the path)
+
 SETS = REPO_ROOT / "experiments/configs/p6_sets.json"  # {"P6-43": [exp_ids], "P6-47": [exp_ids]}
 OUT = m3.RESULTS / "E-P6-1"
 REGISTERED = None  # set by the commit that registers the protocol; without it nothing runs
@@ -30,7 +32,7 @@ LEVELS = ("usual", "tenth")
 MODELS = {"network": "tcn_2s", "forest": "rf_bin2s"}
 MAX_FPR, MIN_RECALL, MARGIN, MIN_UNITS = 0.02, {"usual": 0.80, "tenth": 0.60}, 0.10, 200
 CONDEMNED = 0.20
-ECHO_S, RARE_MARGIN_S, OVERRUN_S = 16, 4, 6  # the classifiers' window; around the logged rare activity; an attack's last operation
+ECHO_S, RARE_MARGIN_S, OVERRUN_S, RARE_LENGTH_S = 16, 4, 6, (8, 40)  # the classifiers' window; around the logged rare activity; an attack's last operation; integrity bounds for 10 to 30 s
 
 
 # ---- captures
@@ -87,9 +89,27 @@ def activities(exp_id, device):
     return [tuple(a) for a in out]
 
 
+def ran_to_the_end(m):
+    """The four devices and their cloud were stopped by the recorder and did not crash before."""
+    for v in (*NEW, "cloud-01"):
+        log = (REPO_ROOT / "dataset/raw" / m["exp_id"] / "logs" / f"{v}.log").read_text(encoding="utf-8", errors="replace")
+        if m["services"][v]["exit_code"] != 0 or "Traceback" in log:
+            raise ValueError(f"{m['exp_id']}: {v} ended with exit code {m['services'][v]['exit_code']}{', a traceback in its log' if 'Traceback' in log else ''}")
+
+
+def achieved(m):
+    """What each attack really did: the counts of the last event of the attack program, beside the planned setting."""
+    out = []
+    for a in m["attacks"]:
+        ends = [x for line in (REPO_ROOT / "dataset/raw" / m["exp_id"] / "logs" / f"{a['device_id']}.log").read_text(encoding="utf-8", errors="replace").splitlines()
+                if '_end"' in line and (x := json.loads(line[line.index("{"):]))["event"] in ATTACK_END]
+        out.append({**a, **{k: v for k, v in ends[-1].items() if k in ("sent", "tried", "refused", "rounds", "arp_probes", "icmp_probes", "elapsed_s")}})
+    return out
+
+
 def rare_one(exp_id, device):
     a = [x for x in activities(exp_id, device) if x[1]]
-    if len(a) != 1 or not 8 <= a[0][3] - a[0][2] <= 40:
+    if len(a) != 1 or not RARE_LENGTH_S[0] <= a[0][3] - a[0][2] <= RARE_LENGTH_S[1]:
         raise ValueError(f"{exp_id}: {device} logged {len(a)} rare activities {[round(x[3] - x[2], 1) for x in a]} s, expected one of 10 to 30 s")
     return a[0]
 
@@ -102,7 +122,7 @@ def table(ids):
     rows = [r for e in ids for r in m3.bins(e, m3.UNIT_S)[0]]
     man = {e: D.load_manifest(e) for e in ids}
     pk = np.array([float(r["fwd_pkts"]) + float(r["bwd_pkts"]) for r in rows])
-    u = u.assign(ts=ts, active=pk > 0, holds=np.array([int(r["attack_pkts"]) > 0 for r in rows]), level="none", watch=False, judged=False, echo=False, rare=False, seen_kind="none",
+    u = u.assign(ts=ts, active=pk > 0, holds=np.array([int(r["attack_pkts"]) > 0 for r in rows]), level="none", watch=False, judged=False, echo=False, rare=False, rare_echo=False, seen_kind="none",
                  after_stop=ts + m3.UNIT_S > u.exp_id.map({e: m["capture"]["containers_stop_ts"] for e, m in man.items()}).values, profile_score=np.nan)
     lofo = np.full((len(u), len(P.FEATURES)), np.nan)  # the score without each single feature
     for (e, v), g in u.groupby(["exp_id", "device_id"], sort=False):
@@ -123,6 +143,7 @@ def table(ids):
             u.loc[ix, "echo"] = ~attack & (t >= end) & (t < end + ECHO_S)
         _, _, a, b = rare_one(e, v)
         u.loc[ix, "rare"] = overlaps(t, a - RARE_MARGIN_S, b + RARE_MARGIN_S)
+        u.loc[ix, "rare_echo"] = overlaps(t, b, b + m3.UNIT_S + ECHO_S)
         u.loc[ix, "seen_kind"] = kinds(t, w, activities(e, v))
     return u.assign(**{f"without_{f}": lofo[:, n] for n, f in enumerate(P.FEATURES)})
 
@@ -145,7 +166,9 @@ def kinds(t, watch, acts):
 
 def check_one(e):
     """Everything that would fail or bend the scoring fails here. No model output, no profile score is shown."""
-    cfg, m, t = load_config(m3.CONFIG), D.load_manifest(e), table([e])
+    cfg, m = load_config(m3.CONFIG), D.load_manifest(e)
+    ran_to_the_end(m)
+    t = table([e])
     for v in NEW:
         g = t[t.device_id == v]
         attack, planned = g[g.family != D.BENIGN], [a["family"] for a in m["attacks"] if a["device_id"] == v]
@@ -156,7 +179,7 @@ def check_one(e):
     rec = m3.check_capture({**cfg, "models": {n: H.all_models()["models"][n] for n in MODELS.values()}}, e, REGISTERED)
     if any(n != sum(rec["units"].values()) for n in rec["units_with_output"].values()):
         raise ValueError(f"{e}: units without a model output: {rec['units_with_output']} of {sum(rec['units'].values())}")
-    return rec
+    return {**rec, "attacks": achieved(m)}
 
 
 def try_one(e):
@@ -229,7 +252,7 @@ def rates(t, threshold):
     groups = lambda mask: [g for _, g in t[mask].groupby(["exp_id", "device_id"], sort=False)]  # noqa: E731
     rare_events, attacks = groups(rare & new), groups(new & in_window)
 
-    def short(x):
+    def short(x, good=good):
         fpr = {v: rate(x, good & own[v]) for v in NEW}
         rec = {l: {v: {f: rate(x, hit & m) for f, m in c.items()} for v, c in pairs[l].items()} for l in LEVELS}
         per_device = {l: {v: mean(list(c.values())) for v, c in rec[l].items()} for l in LEVELS}
@@ -239,7 +262,8 @@ def rates(t, threshold):
     def full(x):
         r = short(x)
         hours = {v: (base & ~echo & ~rare & own[v]).sum() * m3.UNIT_S / 3600 for v in NEW}
-        return {**r, "condemned": [v for v in NEW if (r["fpr"][v] or 0) > CONDEMNED],
+        after_rare = short(x, good & ~t.rare_echo.values)  # the classifiers' window still holds the rare activity for 16 s
+        return {**r, "without_16s_after_rare": {k: after_rare[k] for k in ("fpr", "balanced_accuracy")}, "condemned": [v for v in NEW if (r["fpr"][v] or 0) > CONDEMNED],
                 "recall_whole_window": {l: mean([rate(x, in_window & m) for c in pairs[l].values() for m in c.values()]) for l in LEVELS},
                 "alarms_per_hour": {v: float(np.mean([f[good & own[v]].sum() for f in x])) / hours[v] if hours[v] else None for v in NEW},
                 "fpr_all_units": {v: rate(x, base & ~echo & ~rare & own[v]) for v in NEW}, "fpr_with_rare": {v: rate(x, base & active & ~echo & own[v]) for v in NEW},
@@ -274,7 +298,8 @@ def verdict(by_set):
     word = lambda rows: "supported" if all(rows.values()) else "not supported"  # noqa: E731
     fpr = {f"{n}/{v}": get(n, "profile")["fpr"][v] for n in names for v in NEW}
     few = sorted(f"{n}/{v}" for n in names for v in NEW if by_set[n]["units"][v] < MIN_UNITS)
-    one = {k: ok(x, MAX_FPR, -1) for k, x in fpr.items() if k not in few}
+    missed = {k for k, x in fpr.items() if not ok(x, MAX_FPR, -1)}
+    one = "supported" if not missed and not few else "not supported" if not few or any(missed - {k} for k in few) else "inconclusive"
     two = {f"{n}/{l}": get(n, "profile")["recall"][l] for n in names for l in LEVELS}
     three = {}
     for n in names:
@@ -282,7 +307,7 @@ def verdict(by_set):
         for m in MODELS:
             c = get(n, m)["balanced_accuracy"]["usual"]
             three[f"{n}/{m}"] = None if p is None or c is None else p - c
-    return {"E-P6-1": {"limit": MAX_FPR, "values": fpr, "too_few_units": few, "verdict": "not supported" if not all(one.values()) else "inconclusive" if few else "supported"},
+    return {"E-P6-1": {"limit": MAX_FPR, "values": fpr, "too_few_units": few, "verdict": one},
             "E-P6-2": {"limit": MIN_RECALL, "values": two, "verdict": word({k: ok(x, MIN_RECALL[k.split("/")[1]], 1) for k, x in two.items()})},
             "E-P6-3": {"limit": MARGIN, "values": three, "verdict": word({k: ok(x, MARGIN, 1) for k, x in three.items()})}}
 
