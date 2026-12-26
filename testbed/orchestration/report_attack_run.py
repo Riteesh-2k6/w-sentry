@@ -104,22 +104,28 @@ def log_matches(family, sent, tcp_flows, end):
 def arp_checks(packets, events, man):
     """arp_spoof labels no flow, so the log is held against the capture by MAC address (label_join.forged_arp).
     Sent to one device only, the forged messages do not reach the gateway: then none may be there. That the attack took
-    effect shows in the victims' IP packets, which must come from the attacker's MAC during it and no longer after it."""
+    effect shows in the victims' IP packets: during it most of each victim's come from the attacker's MAC (it asks for the
+    gateway now and then and gets a true answer too), after the repair none, and each victim is heard directly again.
+    An attacker that does not relay fails this check."""
     ev = {e["event"]: e for e in events if e["event"].startswith("arp")}
     begin, end, repair = (ev.get(k) for k in ("arpspoof_begin", "arpspoof_end", "arp_repair_sent"))
     if not (begin and end and repair):
         return {}, {"arp_attack_ran_and_repaired": False}
-    macs, own, victim = man.get("macs") or {}, begin["own_mac"], begin["victim_ip"]
-    forged = len(label_join.forged_arp(packets, begin, end))
-    relayed = lambda lo, hi: Counter(ip for ts, _, d, _ in packets if lo <= ts <= hi and d[12:14] == b"\x08\x00" and d[6:12].hex(":") == own
-                                     and macs.get(ip := socket.inet_ntoa(d[26:30]), own) != own)
-    during, after = relayed(begin["ts"], end["ts"]), relayed(repair["ts"], float("inf")).total()
-    lan = {d["ip"] for d in man["devices"] if d["ip"].rsplit(".", 1)[0] == begin["claimed_ip"].rsplit(".", 1)[0] and macs.get(d["ip"]) != own}
-    return ({"forged_sent": end["frames"], "forged_captured": forged, "victim": victim, "victims_packets_through_attacker": dict(sorted(during.items())),
-             "others_packets_from_attacker_after_repair": after},
-            {"arp_attack_ran_and_repaired": after == 0, "mac_list_complete": all(d["ip"] in macs for d in man["devices"]),
-             "attack_took_effect_on_its_victims_only": set(during) == (lan - {begin["claimed_ip"]} if victim == "broadcast" else {victim}),
-             "attacker_log_matches_attack_traffic": end["frames"] > 0 and forged == (end["frames"] if victim == "broadcast" else 0)})
+    macs, own, claimed = man.get("macs") or {}, begin["own_mac"], begin["claimed_ip"]
+    forged, everyone = len(label_join.forged_arp(packets, begin, end)), begin["victim_ip"] == "broadcast"
+    lan = {d["ip"] for d in man["devices"] if d["ip"].rsplit(".", 1)[0] == claimed.rsplit(".", 1)[0] and macs.get(d["ip"]) != own}
+    victims = lan - {claimed} if everyone else {begin["victim_ip"]}
+
+    def heard(lo, hi):
+        """IP packets by listed source address: (through the attacker, directly)."""
+        n = Counter((socket.inet_ntoa(d[26:30]), d[6:12].hex(":")) for ts, _, d, _ in packets if lo <= ts <= hi and d[12:14] == b"\x08\x00")
+        return ({ip: k for (ip, m), k in sorted(n.items()) if m == own != macs.get(ip, own)}, {ip: k for (ip, m), k in sorted(n.items()) if m == macs.get(ip)})
+    (through, direct), (after, back) = heard(begin["ts"], end["ts"]), heard(repair["ts"], float("inf"))
+    return ({"forged_sent": end["frames"], "forged_captured": forged, "victim": begin["victim_ip"], "victims_packets_through_attacker": through,
+             "victims_packets_direct": {ip: direct.get(ip, 0) for ip in sorted(victims)}, "others_packets_from_attacker_after_repair": sum(after.values())},
+            {"arp_attack_ran_and_repaired": not after and victims <= set(back), "mac_list_complete": all(d["ip"] in macs for d in man["devices"]),
+             "attack_took_effect_on_its_victims_only": set(through) == victims and all(through[ip] > direct.get(ip, 0) for ip in victims),
+             "attacker_log_matches_attack_traffic": end["frames"] > 0 and forged == (end["frames"] if everyone else 0)})
 
 
 def window_inside_capture(man):

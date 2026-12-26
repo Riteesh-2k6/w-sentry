@@ -58,12 +58,19 @@ COV-1 to COV-3 share one recording campaign. COV-4 is desk work and runs beside 
 - The victim-only variant is recorded and reported as a known blind spot. Closing it needs a sensor on the access point or switch.
 
 **Trial recordings, 2026-12-26** (E-COV2-SMOKE, seed 7, one capture per variant, not evaluation data):
-- **The attack works.** During it every IP packet of the victims reached the gateway through the attacker's MAC address (broadcast: all four LAN devices; victim only: `smart-plug-01` alone). The container relays them, so their sessions go on. After the repair none did. The report now checks this; before, it would have passed an attack that every victim ignored.
+- **The attack works.** During it almost every IP packet of the victims reached the gateway through the attacker's MAC address: 488 of 492 from the four LAN devices (broadcast), 263 of 263 from `smart-plug-01` (victim only). The other four are from `coap-sensor-01`, which had just asked for the gateway and got the true answer. The container relays the packets, so the victims keep sending at about their usual rate. For up to 1.2 s after the label window, until the repair, 27 and 17 more packets were relayed; after the repair none. The report now checks the effect; before, it would have passed an attack that every victim ignored.
 - Broadcast: 30 forged messages sent, 30 captured, 30 facts, all naming `attacker-01`; `R-ARP-SPOOF` isolates it from the first one. Victim only: 30 sent, 0 captured, no fact, no decision, as expected.
 - **The victim-only attack is not invisible after all, only its ARP messages are.** All 263 packets the plug sent during it carry the attacker's MAC with the plug's IP address. A comparison of the source MAC of IP packets with the same MAC list would show it, as long as the attacker relays the traffic under its own MAC. No such check exists; it needs a decision, an amendment to ADR-015 and its own benign controls.
 - **`attacker-01` stops its own work during the attack**, the mark the review objected to in COV-3. The rule reads only ARP messages, so it cannot use this. A model could: these scenarios must not be used to test one.
 
 **Open for the protocol:** let a working device attack (as in condition D) instead of `attacker-01`; whether the source MAC check is built first; attacks without relaying, where the victims lose their connection; claims to another device's address; a device that restarts during the capture as a benign control.
+
+**Added by an independent review of the trial:**
+- **The COV-2 limits are decided by construction as long as the attack is this simple.** The rule compares with a MAC list taken from Docker, and the attacker always uses its own MAC, so seeds 53 and 59 would repeat the trial's result. A meaningful evaluation needs variants: a forged Ethernet sender, another device's MAC (which would accuse an innocent device), forged requests, and forged messages to the gateway about a victim.
+- The interception is one-way: packets to the victims still go directly. A two-way attack has to send forged messages to the gateway as well, and those the gateway sees.
+- Relaying comes from Docker's default setting. It has to be set explicitly, and be switchable for attacks without relaying.
+- Relayed packets arrive with TTL 63, direct ones with 64. TTL must not become a feature or part of a source MAC check without saying so.
+- To be fixed beforehand: whether the label window runs until the repair, whether an alert without a restriction counts as "reported", and whether the attack or the message is counted.
 
 ## COV-3: password guessing
 - A small login service on one virtual device, Telnet-like and written with the standard library, because IoT botnets spread through such logins. An attack `login_bruteforce` against it, with made-up test passwords only.
