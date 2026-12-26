@@ -75,4 +75,7 @@ if __name__ == "__main__":
     pairs = [(mine["E-EXT-2"], theirs["E-EXT-2"]["value"])] + [(mine[h].get(k), v) for h in ("E-EXT-1", "E-EXT-3") for k, v in theirs[h]["values"].items()]
     assert set(mine["E-EXT-1"]) == set(theirs["E-EXT-1"]["values"])
     print(json.dumps(mine, indent=1))
-    print("largest difference:", max(abs(a - b) for a, b in pairs), "over", len(pairs), "values")
+    worst = max(abs(a - b) for a, b in pairs)
+    print("largest difference:", worst, "over", len(pairs), "values")
+    if worst > 1e-9:
+        raise SystemExit("the recomputation DISAGREES with the scorer")

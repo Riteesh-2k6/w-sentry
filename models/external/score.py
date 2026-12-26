@@ -21,7 +21,7 @@ from models.novelty import p4, p6
 from models.novelty import profile as P
 
 OUT = m3.RESULTS / "E-EXT-1"
-REGISTERED = None  # set by the commit that registers the protocol
+REGISTERED = "2026-12-26T15:41:10+00:00"  # the commit that adds this line registers the protocol
 FLOODERS = ("combined-cycle-1", "building-monitor-1")
 FLOODS = ("flood_icmp", "flood_udp", "flood_tcp")
 MAX_FPR, MIN_RECALL, MARGIN, MIN_UNITS, MIN_KINDS, MIN_ATTACK_UNITS = 0.02, 0.80, 0.10, 200, 5, 3
@@ -134,21 +134,23 @@ def floods(t, m, pairs):
         g = t[(t.device_id == p[0]) & (t.scenario == p[1])].set_index("k")
         cols, runs = [c for c in t if c.startswith(f"{m}_s") and c[len(m) + 2:].isdigit()], bursts(t.k[mask])
         out["/".join(p)] = {"floods": len(runs), "units_each": [len(r) for r in runs], "flagged": float(np.mean([sum(bool(g[c].loc[r].any()) for r in runs) for c in cols])) if runs else None,
-                            "flagged_within_16s": float(np.mean([sum(bool(g[c].reindex(range(r[0], r[-1] + WAIT + 1)).fillna(False).astype(bool).any()) for r in runs) for c in cols])) if runs else None}
+                            "flagged_within_16s": float(np.mean([sum(bool(g[c].reindex(range(r[0], r[0] + WAIT + 1)).fillna(False).astype(bool).any()) for r in runs) for c in cols])) if runs else None}
     return out
 
 
 def other(t, m):
-    """Share of flagged units, no limit: attack captures without any attack packet, control traffic sent, and everything the other classes hold."""
+    """Units and share flagged per attack capture, no limit: attack captures without any attack packet, control traffic sent, and everything the other classes hold."""
     act, out = t.active > 0, {}
-    for s in sorted(set(t.scenario) - {"benign"}):
-        here = (t.scenario == s) & t.has_profile
-        out[f"{s}/clean active"] = [int((here & act & t.clean).sum()), rate(t, m, here & act & t.clean)]
+    for s, v in sorted(set(zip(t.scenario, t.device_id))):
+        if s == "benign":
+            continue
+        here = (t.scenario == s) & (t.device_id == v) & t.has_profile
+        out[f"{s}/{v}/clean active"] = [int((here & act & t.clean).sum()), rate(t, m, here & act & t.clean)]
         flood = t[[f"sent {f}" for f in (*FLOODS, "flood_gre")]].sum(axis=1) > 0
         for c in [c for c in t if c.startswith(("sent ", "received ")) and not c.endswith(" benign")]:
             mask = here & (t[c] > 0) & (~flood if c == "sent control" else True)
             if mask.any():
-                out[f"{s}/{c}"] = [int(mask.sum()), rate(t, m, mask)]
+                out[f"{s}/{v}/{c}"] = [int(mask.sum()), rate(t, m, mask)]
     return out
 
 

@@ -9,7 +9,7 @@ Registered: the commit that sets `REGISTERED` in `models/external/score.py`. The
 
 ## Data
 Gotham 2025 (Zenodo 14502760, CC BY 4.0): 90 captures, every one without the video devices and without the Mirai floods. Sizes, CRC-32 and SHA-256: `dataset/registry/gotham_download_log.json`. Files stay outside the repository. The unit files that are scored are listed with their hashes in `experiments/configs/ext_units.json`.
-- **Truth:** the authors' address rules at commit cad1575, per packet, in `models/external/gotham.py`. One addition: a TCP connection attempt to port 23 or 2323 that their rules leave unlabelled or call a TCP scan is `scan_telnet`. Compared with the authors' own table for `building-monitor-1`: 196,245 of 197,107 packets agree (99.6 %), every flood packet among them. The other 862 belong to the network scan and are "Unknown" in their table.
+- **Truth:** the authors' address rules at commit cad1575, per packet, in `models/external/gotham.py`. One addition: a TCP connection attempt to port 23 or 2323 that their rules leave unlabelled or call a TCP scan is `scan_telnet`. Compared with the authors' own tables: `building-monitor-1` 196,245 of 197,107 packets agree (99.6 %), `combined-cycle-1` 471,544 of 472,360 (99.8 %), every flood packet among them. The other 862 and 816 belong to the network scan and are "Unknown" in their tables.
 - **Gate, passed:** 8 of 9 kinds have at least 200 counted benign units. `city-power` has 57 and is not judged. Units with flood packets sent by the device (ICMP / UDP / TCP): `combined-cycle-1` 3 / 4 / 7, `building-monitor-1` 4 / 4 / 7.
 
 ## Methods, all frozen
@@ -30,19 +30,25 @@ Gotham 2025 (Zenodo 14502760, CC BY 4.0): 90 captures, every one without the vid
 | E-EXT-2 | recall of the profile, mean over the 6 pairs of flooding device and flood type | at least 80 % |
 | E-EXT-3 | balanced accuracy of the profile, mean over the 2 flooding devices, minus that of the network, and minus that of the forest | at least 10 points each |
 
-Balanced accuracy of a flooding device: half its recall (mean over the 3 flood types) plus half (1 - FPR of its device kind). The FPR of the kind, because `combined-cycle-1` alone has only about 48 counted units.
+Balanced accuracy of a flooding device: half its recall (mean over the 3 flood types) plus half (1 - FPR of its device kind). The FPR of the kind, because `combined-cycle-1` alone has only 46 counted units.
 
 ## Reported without a limit
-Everything in `rates()`: FPR per copy, false alarms per hour, macro-F1, every single flood and whether it is flagged within 16 s (the classifiers' window), telnet scans sent by infected devices, traffic of attack captures without an attack packet, control traffic, and all other classes. Classes named `sent login` and `sent scan` are mostly the device's **replies** to an outside attacker. No detection claim is made from them.
+Everything in `rates()`: FPR per copy, false alarms per hour, macro-F1, every single flood and whether it is flagged within 16 s (the classifiers' window), telnet scans sent by infected devices, traffic of attack captures without an attack packet, control traffic, and all other classes, each per capture. Classes named `sent login` and `sent scan` are mostly the device's **replies** to an outside attacker. No detection claim is made from them.
 
 ## The Mirai floods (EXT-5)
-Same methods, units and limits, on `combined-cycle-1` and `building-monitor-1`, flood types UDP and TCP, GRE reported. They get their own verdict beside the first one and never replace it. Whether they are fetched is the project lead's decision and does not depend on the result.
+Same methods, units and limits, on `combined-cycle-1` and `building-monitor-1`, flood types UDP and TCP, GRE reported. They get their own verdict beside the first one and never replace it. Whether they are fetched is the project lead's decision and does not depend on the result. The present `score()` cannot run them: the code for it, with its own output folder `experiments/results/E-EXT-5/` and unit list, is added and committed before those captures are scored.
 
 ## What makes a run invalid
 A hash that differs, a second scoring, or a scoring before the independent review is answered. An invalid run is reported.
 
 ## Before the result is reported
 `models/external/recompute.py`, committed before the scoring, recomputes every value with a limit with its own profile, masks and rates. It shares with the scorer the unit files and the outputs of network and forest.
+
+## Found by the independent review, before any score
+Another model reviewed protocol, adapter, scorer and recomputation (2026-12-26). It confirmed the flood packets per unit with its own pcap reader and found no error that changes a verdict. Its points, fixed or written down here:
+- **Half of E-EXT-2 is certain in advance.** `combined-cycle-1` starts nothing but ARP on the benign day. One IP packet in a flow it starts is therefore above the threshold (2.3 against 0.5). All its 14 flood units must be flagged, and so must its control traffic. Only `building-monitor-1` can make this row fail, so **its three pairs are always reported beside the mean.**
+- **E-EXT-3 leaves out one cost of the profile.** The FPR comes from the benign day only. Alarms on the attack day outside attack traffic are in no limit; they are reported as "clean active" (135 and 257 units on the two flooding devices).
+- "Within 16 s" counts from the first flood unit. Control bursts start 8 to 9 units after some floods end and would otherwise earn the flag.
 
 ## What this cannot show
 - **E-EXT-2 and E-EXT-3 rest on 2 devices and 8 floods, all by one tool.** Each type weighs a third of a device, and some types have 3 units.
