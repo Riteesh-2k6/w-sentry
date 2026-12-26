@@ -159,9 +159,16 @@ Protocol `experiments/configs/p5_protocol.md` (limits approved 2026-12-24), row 
 |---|---|
 | E-P5-1 profile instead of the classifier on `smart-plug-01` | **supported**: false alarms 97 % with the classifier, 0.33 and 0.08 % with the profile; recall 97 and 98 %. Pilot: one device, known to the profile's design. A Random Forest trained without a plug does not have the problem, but misses topic abuse |
 
-## Phase 6: registered 2026-12-25, recording
-Limits and design approved 2026-12-25 (`docs/phase6/draft.md`). Four new device programs written blind, 32 scenarios, scorer and protocol text are done; two reviews of the design and one of the code; four smoke captures and a rehearsal of full length pass (E-P6-SMOKE). **Protocol registered: `experiments/configs/p6_protocol.md`.**
-The project lead moved the recording before COV-1 to COV-3 on 2026-12-25, after AN-1 ended with a stop. 32 captures, about 10.5 hours, then one scoring.
+## Phase 6: four device kinds written blind, scored 2026-12-26
+Protocol `experiments/configs/p6_protocol.md` (limits and design approved 2026-12-25, registered before the first capture). 32 captures recorded overnight, none rejected, scored once. Results in `docs/phase6/results.md`.
+
+| Id | Status |
+|---|---|
+| E-P6-1 benign FPR of the profile at most 2 % on each device | **not supported**: voice assistant 7.7 and 10.1 %, lamp 2.7 and 3.8 %; door sensor and energy meter below 1.2 %. It flags ordinary behaviour first seen after its 300 s |
+| E-P6-2 recall at least 80 % and, at a tenth of the setting, 60 % | **supported**: 99 and 97 % |
+| E-P6-3 balanced accuracy 10 points above network and forest | **supported**: at least 14 and 23 points, by recall; the forest has fewer false alarms, and without the first 8 s of each attack the margin over the network is 12.8 and 9.6 points |
+
+Next: COV-1 to COV-3 (`docs/coverage/plan.md`).
 
 ## Blockers (shared)
 
