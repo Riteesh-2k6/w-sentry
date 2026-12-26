@@ -166,7 +166,7 @@ Protocol `experiments/configs/p6_protocol.md` (limits and design approved 2026-1
 |---|---|
 | E-P6-1 benign FPR of the profile at most 2 % on each device | **not supported**: voice assistant 7.7 and 10.1 %, lamp 2.7 and 3.8 %; door sensor and energy meter below 1.2 %. It flags ordinary behaviour first seen after its 300 s |
 | E-P6-2 recall at least 80 % and, at a tenth of the setting, 60 % | **supported**: 99 and 97 % |
-| E-P6-3 balanced accuracy 10 points above network and forest | **supported**: at least 14 and 23 points, by recall; the forest has fewer false alarms |
+| E-P6-3 balanced accuracy 10 points above network and forest | **supported**: at least 14 and 23 points, by recall; the forest has fewer false alarms, and without the first 8 s of each attack the margin over the network is 12.8 and 9.6 points |
 
 Next: COV-1 to COV-3 (`docs/coverage/plan.md`).
 
