@@ -1,6 +1,6 @@
 {
   "scenario_id": "attack_login_bruteforce",
-  "description": "COV-3 smoke run, not data, seed 7. plc-poller-01, outside the LAN, guesses passwords on camera-01: 5 connections per second for 20 s, one guess each. Its user logs in rightly and with 1 to 3 mistyped passwords all the time. Run with --duration 160.",
+  "description": "COV-3 smoke run, not data, seed 7. plc-poller-01, outside the LAN, guesses passwords on camera-01: 5 connections per second for 20 s, one guess each. It keeps polling, and its user and a script log in all the time. Run with --duration 160.",
   "attack_family": "login_bruteforce",
   "label_default": "benign",
   "capture_location": "gateway iot_lan interface (10.10.1.254)",
@@ -106,7 +106,7 @@
     "COAP_CLIENT_SERVE": "1",
     "ATTACK_SEED": "7",
     "LOGIN_SEED": "77",
-    "LOGIN_PERIOD_S": "6",
+    "LOGIN_PERIOD_S": "3",
     "POLLER_ATTACK_FAMILY": "login_bruteforce",
     "POLLER_ATTACK_TARGET_IP": "10.10.1.14",
     "POLLER_ATTACK_START_OFFSET_S": "60",

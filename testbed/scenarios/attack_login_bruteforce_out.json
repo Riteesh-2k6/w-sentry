@@ -1,6 +1,6 @@
 {
   "scenario_id": "attack_login_bruteforce_out",
-  "description": "COV-3 smoke run, not data, seed 7. attacker-01, inside the LAN, guesses passwords on camera-02 at another site: 5 connections per second for 20 s, three guesses each. Its user logs in rightly and with 1 to 3 mistyped passwords all the time; heavy benign phases before and after. Run with --duration 160.",
+  "description": "COV-3 smoke run, not data, seed 7. smart-plug-01, inside the LAN, guesses passwords on camera-02 at another site: 5 connections per second for 20 s, three guesses each. It keeps working, and its user and a script log in all the time. Run with --duration 160.",
   "attack_family": "login_bruteforce",
   "label_default": "benign",
   "capture_location": "gateway iot_lan interface (10.10.1.254)",
@@ -54,14 +54,6 @@
       ]
     },
     {
-      "device_id": "attacker-01",
-      "role": "attacker",
-      "ip": "10.10.1.66",
-      "protocols": [
-        "tcp"
-      ]
-    },
-    {
       "device_id": "camera-02",
       "role": "camera",
       "ip": "10.10.2.44",
@@ -104,28 +96,24 @@
     "COAP_CLIENT_PERIOD_S": "1.5",
     "COAP_CLIENT_FRESH": "1",
     "COAP_CLIENT_SERVE": "1",
-    "ATTACK_SEED": "7",
     "LOGIN_SEED": "77",
-    "LOGIN_PERIOD_S": "6",
-    "ATTACK_FAMILY": "login_bruteforce",
-    "ATTACK_TARGET_IP": "10.10.2.44",
-    "ATTACK_TARGET_PORT": "23",
-    "ATTACK_START_OFFSET_S": "60",
-    "ATTACK_DURATION_S": "20",
-    "ATTACK_RATE_PPS": "5",
-    "ATTACK_SPORTS": "1024-32767",
+    "LOGIN_PERIOD_S": "3",
+    "ATTACK_SEED": "7",
     "ATTACK_LOGIN_TRIES": "3",
-    "ATTACK_BENIGN_PHASE": "1",
-    "ATTACK_BENIGN_MIX": "1",
-    "ATTACK_BENIGN_PERIOD_S": "0.2",
-    "ATTACK_BENIGN_AFTER_S": "60",
-    "ATTACKER_LOGIN_HOST": "10.10.2.44"
+    "PLUG_LOGIN_HOST": "10.10.2.44",
+    "PLUG_ATTACK_FAMILY": "login_bruteforce",
+    "PLUG_ATTACK_TARGET_IP": "10.10.2.44",
+    "PLUG_ATTACK_TARGET_PORT": "23",
+    "PLUG_ATTACK_START_OFFSET_S": "60",
+    "PLUG_ATTACK_DURATION_S": "20",
+    "PLUG_ATTACK_RATE_PPS": "5",
+    "PLUG_ATTACK_SPORTS": "1024-32767"
   },
   "label_windows": [
     {
       "start_offset_s": 60,
       "end_offset_s": 80,
-      "attacker_ip": "10.10.1.66",
+      "attacker_ip": "10.10.1.12",
       "target_ip": "10.10.2.44",
       "label": "login_bruteforce",
       "attacker_port_range": [

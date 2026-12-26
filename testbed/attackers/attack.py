@@ -14,7 +14,7 @@ benign device's container for the attacker-identity control, ADR-009):
   arp_spoof  : ARP replies that claim ARP_CLAIM_IP (the gateway) for this container's own MAC, to everyone or only to
                ARP_VICTIM_IP. The right address is sent afterwards; if it cannot be learned first, nothing is sent.
   login_bruteforce : password guesses against a camera's Telnet-like login (devices/login_service.py), RATE_PPS connections per
-               second in parallel, LOGIN_TRIES guesses on each. Made-up words only; the right password is not among them.
+               second (at most 20) in parallel, LOGIN_TRIES guesses on each. Made-up words only, never the right password.
   none       : no attack at all (benign-only control); with ATTACK_BENIGN_PHASE=1 the container
                only runs its benign phases and logs no *_begin/*_end event.
 
@@ -78,7 +78,8 @@ SPORTS = tuple(int(p) for p in (os.environ.get("ATTACK_SPORTS") or "1024-65535")
 SCAN_BIND = bool(os.environ.get("ATTACK_SPORTS"))           # connect() scans pick a kernel port unless a range is set
 ICMP_RANDOM_ID = os.environ.get("ICMP_RANDOM_ID", "0") == "1"  # pre-phase-3 behaviour: a new echo id per packet
 LOGIN_TRIES = int(os.environ.get("LOGIN_TRIES", "1"))        # guesses per connection; the service hangs up after 3
-LOGIN_WORDS = ("admin", "password", "123456", "root", "letmein", "camera", "default", "secret")
+LOGIN_WORDS = ("admin", "123456", "letmein", "password", "camera-2020", "administrator", "iot-demo-admin", "changeme-please")  # as long as the right one, too
+MAX_LOGIN_PPS = 20.0                                        # a connection stays open for up to 9 s: at most about 180 at once
 CLIENT_ID = os.environ.get("ATTACK_CLIENT_ID") or DEVICE_ID  # topic abuse from a device that keeps its own session
 # Testbed-only credentials (broker password file is built from the first pair in brokers/Dockerfile).
 GOOD_USER, GOOD_PASS = "operator", "iot-demo-pass"
@@ -417,11 +418,12 @@ def arp_spoof():
 
 def login_bruteforce():
     """Every connection has its own thread: the service answers a wrong password only after a pause, so guessing one after
-    the other would set the pace. Credentials and source ports are drawn here, so SEED fixes them."""
+    the other would set the pace. SEED fixes the credentials; source ports go up from the start of ATTACK_SPORTS."""
     import threading
+    from itertools import count
 
     users = ("admin", "root", "user", GOOD_USER)           # a real username with wrong passwords too
-    done, errors, threads, used = [], [], [], [0]
+    done, errors, threads, used, rate = [], [], [], count(), min(RATE_PPS, MAX_PPS, MAX_LOGIN_PPS)
 
     def until(s, *ends):
         got = b""
@@ -448,10 +450,9 @@ def login_bruteforce():
             s.settimeout(10)
             if not SCAN_BIND:
                 break
-            used[0] += 1
             try:
                 s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                s.bind(("", next_port(used[0] - 1)))
+                s.bind(("", next_port(next(used))))
                 break
             except OSError as e:
                 s.close()
@@ -460,12 +461,13 @@ def login_bruteforce():
         threads.append(threading.Thread(target=guess, args=(s, [(rng.choice(users), rng.choice(LOGIN_WORDS)) for _ in range(LOGIN_TRIES)])))
         threads[-1].start()
 
-    log("bruteforce_begin", target=TARGET_IP, port=TARGET_PORT, connections_per_s=min(RATE_PPS, MAX_PPS), tries=LOGIN_TRIES)
+    log("bruteforce_begin", target=TARGET_IP, port=TARGET_PORT, connections_per_s=rate, tries=LOGIN_TRIES)
     try:
-        paced_loop(paced(RATE_PPS), DURATION_S, one)
+        paced_loop(paced(rate), DURATION_S, one)
     finally:
         for t in threads:
             t.join()
+        time.sleep(0.2)                                    # the last connection's closing packets belong to the attack
         log("bruteforce_end", connections=len(threads), guesses=len(done), refused=sum(done), errors=errors[:5], failed=len(errors))
 
 

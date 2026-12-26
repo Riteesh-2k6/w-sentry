@@ -16,8 +16,8 @@ import login_service  # noqa: E402
 import login_user  # noqa: E402
 import report_attack_run  # noqa: E402
 
-SCENARIOS = {"attack_login_bruteforce": ("plc-poller-01", "POLLER_ATTACK", "10.10.1.14"),
-             "attack_login_bruteforce_out": ("attacker-01", "ATTACK", "10.10.2.44")}
+SCENARIOS = {"attack_login_bruteforce": ("plc-poller-01", "POLLER", "10.10.1.14", "camera-01"),
+             "attack_login_bruteforce_out": ("smart-plug-01", "PLUG", "10.10.2.44", "camera-02")}
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def count(events, name):
 
 @pytest.mark.parametrize("mistakes,connections", [(0, 1), (1, 1), (2, 1), (3, 2)])
 def test_the_user_gets_in_after_the_mistakes(lab, mistakes, connections):
-    login_user.login(random.Random(1), mistakes)
+    login_user.login(random.Random(1), "person", mistakes)
     start, stop = lab[login_user]
     assert (start["event"], stop["event"]) == ("login_start", "login_stop")
     assert stop["mistakes"] == mistakes and stop["connections"] == connections and stop["commands"] >= 1
@@ -54,14 +54,41 @@ def test_the_user_gets_in_after_the_mistakes(lab, mistakes, connections):
 
 def test_a_mistyped_password_is_never_the_right_one():
     r = random.Random(3)
-    assert all(login_user.mistyped(r) != login_service.PASSWORD for _ in range(200))
+    typed = [login_user.mistyped(r) for _ in range(200)]
+    assert login_service.PASSWORD not in typed and {len(t) - len(login_service.PASSWORD) for t in typed} == {-1, 0, 1}
     assert (login_user.USER, login_user.PASSWORD) == (login_service.USER, login_service.PASSWORD)
 
 
 def test_every_block_of_sessions_holds_every_kind():
     kinds = login_user.kinds(random.Random(5))
     for _ in range(3):
-        assert {next(kinds) for _ in range(len(login_user.BLOCK))} == {0, 1, 2, 3}
+        block = sorted(next(kinds) for _ in range(8))
+        assert block == [("person", 0)] * 3 + [("person", 1), ("person", 2), ("person", 3)] + [("script", 0)] * 2
+
+
+def test_a_person_types_and_a_script_does_not(lab, monkeypatch):
+    waits = []
+    monkeypatch.setattr(login_user, "TYPING_S", (0.5, 2.5))
+    monkeypatch.setattr(login_user.time, "sleep", waits.append)        # the same module as the service's: its pauses are 0.05
+    for who in ("script", "person"):
+        del waits[:]
+        login_user.login(random.Random(1), who, 0)
+        assert [0.5 <= w <= 2.5 for w in waits] == [who == "person"] * len(waits) and len(waits) >= 4
+
+
+def test_the_service_waits_before_it_refuses(lab, monkeypatch):
+    waits = []
+    monkeypatch.setattr(login_service, "FAIL_DELAY_S", 3.0)
+    monkeypatch.setattr(login_service.time, "sleep", waits.append)
+    login_user.login(random.Random(1), "script", 2)
+    assert waits.count(3.0) == 2
+
+
+def test_the_user_stays_in_the_lab(monkeypatch):
+    monkeypatch.setattr(login_user, "HOST", "8.8.8.8")
+    monkeypatch.setattr(login_user, "log", lambda *a, **k: pytest.fail("acted before the check"))
+    with pytest.raises(SystemExit, match="outside the lab"):
+        login_user.main()
 
 
 @pytest.mark.parametrize("tries", [1, 3])
@@ -74,6 +101,26 @@ def test_the_attack_only_guesses_wrong_and_both_logs_agree(lab, monkeypatch, tri
     assert count(lab[login_service], "login_refused") == end["refused"] and not count(lab[login_service], "login_ok")
     assert report_attack_run.log_matches("login_bruteforce", {}, 10, end)
     assert not report_attack_run.log_matches("login_bruteforce", {}, 9, end)
+    for wrong in ({"refused": end["refused"] - 1}, {"failed": 1}, {"guesses": 0, "refused": 0}):
+        assert not report_attack_run.log_matches("login_bruteforce", {}, 10, {**end, **wrong})
+
+
+def test_the_attack_reports_what_went_wrong(lab, monkeypatch):
+    monkeypatch.setattr(attack, "LOGIN_WORDS", (login_service.PASSWORD,))
+    monkeypatch.setattr(attack.rng, "choice", lambda seq: seq[-1])      # the right account
+    attack.login_bruteforce()
+    end = lab[attack][-1]
+    assert (end["guesses"], end["refused"], end["failed"]) == (10, 0, 0)
+    monkeypatch.setattr(attack, "TARGET_PORT", 1)                       # nobody listens
+    attack.login_bruteforce()
+    end = lab[attack][-1]
+    assert (end["guesses"], end["failed"]) == (0, 10) and end["errors"]
+
+
+def test_the_attack_never_holds_too_many_connections(lab, monkeypatch):
+    monkeypatch.setattr(attack, "RATE_PPS", 200.0)
+    attack.login_bruteforce()
+    assert lab[attack][0]["connections_per_s"] == 20 and lab[attack][-1]["connections"] <= 11
 
 
 def test_the_attack_keeps_to_its_ports(lab, monkeypatch):
@@ -86,6 +133,8 @@ def test_the_attack_keeps_to_its_ports(lab, monkeypatch):
 
 def test_the_word_list_never_holds_the_password():
     assert login_service.PASSWORD not in attack.LOGIN_WORDS and attack.GOOD_PASS not in attack.LOGIN_WORDS
+    assert min(map(len, attack.LOGIN_WORDS)) < len(login_service.PASSWORD) < max(map(len, attack.LOGIN_WORDS))
+    assert len(login_service.PASSWORD) in map(len, attack.LOGIN_WORDS)
 
 
 @pytest.mark.parametrize("sent", [b"", b"x" * 5000, b"\xff\xfb\x01\r\n\xff\r\n", b"operator\r\n"])
@@ -96,7 +145,7 @@ def test_the_service_survives_odd_input(lab, sent):
         s.shutdown(socket.SHUT_WR)
         while s.recv(4096):
             pass
-    login_user.login(random.Random(1), 0)
+    login_user.login(random.Random(1), "script", 0)
     assert count(lab[login_service], "login_ok") == 1
 
 
@@ -109,20 +158,30 @@ def test_the_victims_log_is_the_second_witness():
     w = {"attacker_ip": "10.10.2.22", "attacker_port_range": [1024, 32767]}
     refused = lambda peer, port: {"event": "login_refused", "peer": peer, "port": port}
     evs = [refused("10.10.2.22", 2000), refused("10.10.2.22", 40000), refused("10.10.1.66", 2000), {"event": "login_ok", "peer": "10.10.2.22", "port": 2001}]
-    assert report_attack_run.victim_log(evs, w) == {"refused": 1, "accepted": 1}
+    evs.append({"event": "login_ok", "peer": "10.10.2.22", "port": 40001})
+    assert report_attack_run.victim_log(evs, w) == {"refused": 1, "accepted": 1, "user_logins": 1}
+
+
+def test_the_users_logins_are_counted_by_kind_and_against_the_window():
+    evs = [{"event": e, "ts": t, "who": "person", "mistakes": m} for e, t, m in
+           (("login_start", 1, 0), ("login_stop", 4, 0), ("login_start", 8, 2), ("login_stop", 12, 2), ("login_start", 21, 0), ("login_stop", 22, 0), ("login_start", 30, 1))]
+    assert report_attack_run.user_logins(evs, {"start_ts": 10, "end_ts": 20}) == {"completed": {"person_0": 2, "person_2": 1}, "during_attack": 1}
 
 
 @pytest.mark.parametrize("name", SCENARIOS)
 def test_scenarios_and_compose_agree(name):
-    device, prefix, target = SCENARIOS[name]
+    device, prefix, target, camera = SCENARIOS[name]
     sc = json.loads((ROOT / f"testbed/scenarios/{name}.json").read_text(encoding="utf-8"))
     overlay = (ROOT / "testbed/network/docker-compose.cov3.yml").read_text(encoding="utf-8")
     base = (ROOT / "testbed/network/docker-compose.yml").read_text(encoding="utf-8")
     env, w = sc["env"], sc["label_windows"][0]
     ip = {d["device_id"]: d["ip"] for d in sc["devices"]}
-    assert sc["compose_override"] == "cov3" and env[f"{prefix}_FAMILY"] == w["label"] == sc["attack_family"] == "login_bruteforce"
-    assert w["attacker_ip"] == ip[device] and w["target_ip"] == env[f"{prefix}_TARGET_IP"] == target and target in ip.values()
-    assert w["attacker_port_range"] == [1024, 32767]
+    assert sc["compose_override"] == "cov3" and env[f"{prefix}_ATTACK_FAMILY"] == w["label"] == sc["attack_family"] == "login_bruteforce"
+    assert w["attacker_ip"] == ip[device] and w["target_ip"] == env[f"{prefix}_ATTACK_TARGET_IP"] == target and target in ip.values()
+    assert env[f"{prefix}_LOGIN_HOST"] == target == ip[camera]                     # the user logs in where the attack guesses
+    assert w["attacker_port_range"] == [1024, 32767] == [int(p) for p in env[f"{prefix}_ATTACK_SPORTS"].split("-")]
+    service = lambda n: re.search(rf"^  {n}:\n(?:    .*\n)+", overlay, re.M).group(0)
+    assert "login_service.py" in service(camera) and "login_user.py & exec" in service(device) and "SEED=$$ATTACK_SEED python -u attack.py" in service(device)
     # the two ends lie on different sides of the gateway, or it would see nothing
     assert w["attacker_ip"].rsplit(".", 1)[0] != target.rsplit(".", 1)[0]
     for k in env:

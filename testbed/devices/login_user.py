@@ -1,8 +1,9 @@
-"""The person who logs in to login_service.py: the benign side of COV-3. Runs beside the workload of the host that also
-attacks, so neither a login nor the host's address means an attack.
+"""Who logs in to login_service.py with good reason: the benign side of COV-3. Runs beside the workload of the host that
+also attacks, so neither a login nor the host's address means an attack.
 
-Every seven logins hold four right ones and one each with 1, 2 and 3 mistyped passwords, in shuffled order. After the
-third mistake the service hangs up and the person connects again. LOGIN_HOST empty: nothing happens.
+Every eight logins hold three right ones and one each with 1, 2 and 3 mistyped passwords by a person, and two right ones
+by a script that answers at once, as the attack does; in shuffled order. After the third mistake the service hangs up and
+the person connects again. LOGIN_HOST empty: nothing happens. It must lie in the lab (attack.py's check, mounted beside).
 Standard library only; all randomness from SEED; one JSON line per event (ADR-003).
 """
 import json
@@ -18,7 +19,7 @@ PERIOD_S = float(os.environ.get("LOGIN_PERIOD_S", "30"))              # mean pau
 TYPING_S = tuple(float(x) for x in os.environ.get("LOGIN_TYPING_S", "0.5-2.5").split("-"))
 SEED = int(os.environ.get("LOGIN_SEED", "1"))
 USER, PASSWORD = "operator", "iot-demo-login"                         # testbed only; login_service.py has the same pair
-BLOCK = (0, 0, 0, 0, 1, 2, 3)
+BLOCK = (("person", 0),) * 3 + (("person", 1), ("person", 2), ("person", 3)) + (("script", 0),) * 2
 
 
 def log(event, **kw):
@@ -26,15 +27,15 @@ def log(event, **kw):
 
 
 def kinds(rng):
-    """Mistakes per login, for ever."""
+    """(who, mistakes) per login, for ever."""
     while True:
         yield from rng.sample(BLOCK, len(BLOCK))
 
 
 def mistyped(rng):
-    """The password with one character missing."""
+    """The password with one character missing, wrong or too many."""
     i = rng.randrange(len(PASSWORD))
-    return PASSWORD[:i] + PASSWORD[i + 1:]
+    return PASSWORD[:i] + rng.choice(("", "#", "#" + PASSWORD[i])) + PASSWORD[i + 1:]
 
 
 def read_until(s, *ends):
@@ -47,13 +48,13 @@ def read_until(s, *ends):
     return got
 
 
-def login(rng, mistakes):
-    """One person's login: connect, type, mistype, connect again if thrown out, run a few commands, leave."""
-    log("login_start", mistakes=mistakes)
+def login(rng, who, mistakes):
+    """One login: connect, type, mistype, connect again if thrown out, run a few commands, leave."""
+    log("login_start", who=who, mistakes=mistakes)
     left, connections, commands = mistakes, 0, rng.randint(1, 3)
 
     def type_line(text):
-        time.sleep(rng.uniform(*TYPING_S))
+        time.sleep(rng.uniform(*TYPING_S) if who == "person" else 0)
         s.sendall(text.encode() + b"\r\n")
 
     while True:
@@ -76,16 +77,18 @@ def login(rng, mistakes):
             type_line("exit")
             read_until(s)
             break
-    log("login_stop", mistakes=mistakes, connections=connections, commands=commands)
+    log("login_stop", who=who, mistakes=mistakes, connections=connections, commands=commands)
 
 
 def main():
+    from attack import lab_only
+    lab_only(HOST)
     rng = random.Random(SEED)
     log("login_user_start", host=HOST, period_s=PERIOD_S, seed=SEED)
-    for mistakes in kinds(rng):
+    for who, mistakes in kinds(rng):
         time.sleep(max(1.0, rng.gauss(PERIOD_S, PERIOD_S * 0.3)))
         try:
-            login(rng, mistakes)
+            login(rng, who, mistakes)
         except OSError as e:
             log("connect_failed", error=str(e))
 
