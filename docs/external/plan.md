@@ -1,6 +1,6 @@
 # External test plan: our frozen detectors on Gotham 2025 and IoT-23
 
-**Approved 2026-12-26: the plan, its limits and the EXT-0 download. Nothing is registered or scored yet.** The protocol goes to `experiments/configs/ext_protocol.md` and is committed before the first score.
+**Approved 2026-12-26: the plan, its limits and the EXT-0 download. EXT-0 to EXT-4 are done: E-EXT-2 supported, E-EXT-1 and E-EXT-3 not supported (`docs/external/results.md`). EXT-5 and EXT-6 are open.** The protocol goes to `experiments/configs/ext_protocol.md` and is committed before the first score.
 
 ## Why
 Every V2 result comes from our own virtual testbed. We wrote the devices, the attacks and the recorder, so we cannot tell whether a detector learned attacks or our lab. This test uses recordings made by others. **Nothing is trained or tuned on them** (ADR-010), whatever the result.
