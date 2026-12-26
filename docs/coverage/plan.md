@@ -123,7 +123,7 @@ Approved 2026-12-24, as proposed:
 1. The limits above.
 2. Web attacks stay out of scope.
 3. `R-MQTT-LOGIN` blocks for 300 s, as for topic abuse (ADR-012). Dry run.
-4. COV-1 to COV-3 come before Phase 6.
+4. COV-1 to COV-3 come before Phase 6. **Changed by the project lead on 2026-12-25:** Phase 6 is recorded first, because it is ready and COV-3 is not built.
 5. The system must also detect Wi-Fi-specific attacks.
 
 Open:

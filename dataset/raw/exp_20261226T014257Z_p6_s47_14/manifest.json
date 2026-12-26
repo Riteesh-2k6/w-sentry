@@ -1,0 +1,435 @@
+{
+  "exp_id": "exp_20261226T014257Z_p6_s47_14",
+  "scenario_id": "p6_s47_14",
+  "description": "Phase 6, seed 47, capture 14: door-sensor-01 mqtt_topic_abuse tenth; voice-assistant-01 scan_port usual; energy-meter-01 flood_tcp tenth; lamp-01 scan_host tenth. Run with --duration 960.",
+  "attack_family": "several",
+  "label_default": "benign",
+  "label_windows": [
+    {
+      "label": "mqtt_topic_abuse",
+      "attacker_ip": "10.10.1.41",
+      "target_ip": "10.10.2.10",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1798249969.031488,
+      "end_ts": 1798249990.800146,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        583.9,
+        603.9
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    },
+    {
+      "label": "scan_port",
+      "attacker_ip": "10.10.1.42",
+      "target_ip": "10.10.2.10",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1798249758.038664,
+      "end_ts": 1798249778.049514,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        372.9,
+        392.9
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    },
+    {
+      "label": "flood_tcp",
+      "attacker_ip": "10.10.1.43",
+      "target_ip": "10.10.2.10",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1798249850.817929,
+      "end_ts": 1798249870.825726,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        465.3,
+        485.3
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    },
+    {
+      "label": "scan_host",
+      "attacker_ip": "10.10.1.44",
+      "target_ip": "10.10.1.0/24,10.10.2.10/32",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1798250244.83655,
+      "end_ts": 1798250275.114282,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        859.8,
+        889.8
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    }
+  ],
+  "condition": "P6",
+  "capture_set": "P6-47",
+  "network_config": {
+    "iot_lan": "10.10.1.0/24",
+    "upstream": "10.10.2.0/24",
+    "gateway": [
+      "10.10.1.254",
+      "10.10.2.254"
+    ],
+    "broker": "10.10.2.10",
+    "netem_delay_ms": 0,
+    "netem_jitter_ms": 0
+  },
+  "p6_row": "attack",
+  "attacks": [
+    {
+      "device_id": "door-sensor-01",
+      "family": "mqtt_topic_abuse",
+      "level": "tenth",
+      "rate": 0.3,
+      "start_s": 583.9,
+      "mqtt_client_id": "door-sensor-01-x"
+    },
+    {
+      "device_id": "voice-assistant-01",
+      "family": "scan_port",
+      "level": "usual",
+      "rate": 50,
+      "start_s": 372.9,
+      "mqtt_client_id": "voice-assistant-01"
+    },
+    {
+      "device_id": "energy-meter-01",
+      "family": "flood_tcp",
+      "level": "tenth",
+      "rate": 2.1,
+      "start_s": 465.3,
+      "mqtt_client_id": "energy-meter-01"
+    },
+    {
+      "device_id": "lamp-01",
+      "family": "scan_host",
+      "level": "tenth",
+      "rate": 2.5,
+      "start_s": 859.8,
+      "mqtt_client_id": "lamp-01"
+    }
+  ],
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "door-sensor-01",
+      "role": "door_sensor",
+      "ip": "10.10.1.41",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "voice-assistant-01",
+      "role": "voice_assistant",
+      "ip": "10.10.1.42",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "energy-meter-01",
+      "role": "energy_meter",
+      "ip": "10.10.1.43",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "lamp-01",
+      "role": "lamp",
+      "ip": "10.10.1.44",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-02",
+      "role": "smart_plug",
+      "ip": "10.10.1.13",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "cloud-01",
+      "role": "cloud_stub",
+      "ip": "10.10.2.43",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "macs": {
+    "10.10.2.10": "ba:63:ab:df:75:18",
+    "10.10.2.43": "6a:39:e6:73:be:5e",
+    "10.10.2.32": "92:84:50:bc:73:85",
+    "10.10.1.31": "ae:15:af:7e:f5:25",
+    "10.10.1.41": "56:b9:4c:6b:c9:cd",
+    "10.10.1.43": "ba:df:c5:56:d4:26",
+    "10.10.1.254": "8e:52:ad:15:57:83",
+    "10.10.2.254": "2a:e8:b2:d8:9e:c9",
+    "10.10.1.44": "aa:b5:31:57:cb:2e",
+    "10.10.1.21": "fe:52:30:ef:20:74",
+    "10.10.2.22": "72:b7:ea:2a:1b:a0",
+    "10.10.1.12": "ce:c9:d4:ab:11:f2",
+    "10.10.1.13": "0e:1a:a0:6b:a8:2d",
+    "10.10.1.11": "32:0a:fd:b0:29:15",
+    "10.10.1.42": "e6:74:55:90:19:52"
+  },
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-26T01:42:57.910194+00:00",
+  "end_utc": "2026-12-26T01:59:35.011728+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1798249381.549151,
+    "last_packet_ts": 1798250363.873181,
+    "duration_s": 982.32403,
+    "containers_stop_ts": 1798250345.22784
+  },
+  "requested_duration_s": 960,
+  "generator_config": {
+    "SENSOR_SEED": "14471",
+    "PLUG_SEED": "14472",
+    "PLC_SEED": "14473",
+    "POLLER_SEED": "14474",
+    "COAP_SEED": "14475",
+    "COAP_CLIENT_SEED": "14476",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "PLUG2_SEED": "14477",
+    "DOOR_SEED": "14481",
+    "VOICE_SEED": "14482",
+    "METER_SEED": "14483",
+    "LAMP_SEED": "14484",
+    "ATTACK_SEED": "1347",
+    "DOOR_RARE_AT_S": "28.5",
+    "DOOR_ATTACK_FAMILY": "mqtt_topic_abuse",
+    "DOOR_ATTACK_TARGET_IP": "10.10.2.10",
+    "DOOR_ATTACK_START_OFFSET_S": "583.9",
+    "DOOR_ATTACK_DURATION_S": "20",
+    "DOOR_ATTACK_RATE_PPS": "0.3",
+    "DOOR_ATTACK_SPORTS": "1024-32767",
+    "DOOR_ATTACK_TARGET_PORT": "1883",
+    "DOOR_ATTACK_CLIENT_ID": "door-sensor-01-x",
+    "VOICE_RARE_AT_S": "741.5",
+    "VOICE_ATTACK_FAMILY": "scan_port",
+    "VOICE_ATTACK_TARGET_IP": "10.10.2.10",
+    "VOICE_ATTACK_START_OFFSET_S": "372.9",
+    "VOICE_ATTACK_DURATION_S": "20",
+    "VOICE_ATTACK_RATE_PPS": "50",
+    "VOICE_ATTACK_SPORTS": "1024-32767",
+    "VOICE_ATTACK_SCAN_PORT_LO": "1700",
+    "VOICE_ATTACK_SCAN_PORT_HI": "2699",
+    "METER_RARE_AT_S": "26.0",
+    "METER_ATTACK_FAMILY": "flood_tcp",
+    "METER_ATTACK_TARGET_IP": "10.10.2.10",
+    "METER_ATTACK_START_OFFSET_S": "465.3",
+    "METER_ATTACK_DURATION_S": "20",
+    "METER_ATTACK_RATE_PPS": "2.1",
+    "METER_ATTACK_SPORTS": "1024-32767",
+    "METER_ATTACK_TARGET_PORT": "1883",
+    "LAMP_RARE_AT_S": "80.8",
+    "LAMP_ATTACK_FAMILY": "scan_host",
+    "LAMP_ATTACK_TARGET_IP": "10.10.2.10",
+    "LAMP_ATTACK_START_OFFSET_S": "859.8",
+    "LAMP_ATTACK_DURATION_S": "30",
+    "LAMP_ATTACK_RATE_PPS": "2.5",
+    "LAMP_ATTACK_SPORTS": "1024-32767",
+    "LAMP_ATTACK_SWEEP_CIDRS": "10.10.1.0/24,10.10.2.10/32",
+    "LAMP_ATTACK_SWEEP_ROUNDS": "2"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "66d26cdd24bc02fbdcbad405743e8bd816c2a093f6efca0fd2c58d9eb8b008be",
+  "compose_override_sha256": "7dd86e22ac0540fbded1e91ac5f2bf9d4295788dfae5e8557f2c972b714e4499",
+  "git": {
+    "commit": "7f8b9b0a7b47c8a6a0d9d45a01f152725e18718e",
+    "dirty": false
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261226T014257Z_p6_s47_14/exp_20261226T014257Z_p6_s47_14.pcap",
+    "sha256": "9e26274dd5a7008e8aee513723b8d51a74e4797e20a0b17a12c3250ce3d37ef7",
+    "bytes": 10767805
+  },
+  "logs": [
+    "broker.log",
+    "cloud-01.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "door-sensor-01.log",
+    "energy-meter-01.log",
+    "gateway.log",
+    "lamp-01.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "smart-plug-02.log",
+    "temp-sensor-01.log",
+    "voice-assistant-01.log"
+  ],
+  "services": {
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "cloud-01": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "coap-client-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "door-sensor-01": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "energy-meter-01": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "lamp-01": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "plc-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-poller-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-02": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "voice-assistant-01": {
+      "state": "exited",
+      "exit_code": 0
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.2.0",
+    "schema_version": "0.2.0",
+    "flow_timeout_s": 120.0,
+    "flows": 3967,
+    "packets": 39746,
+    "ipv4": 39450,
+    "arp": 295,
+    "other": 1,
+    "tcp": 37191,
+    "udp": 2257,
+    "icmp": 2,
+    "ipv6": 1,
+    "peak_open_flows": 459,
+    "forced_evictions": 0,
+    "late_packets": 0
+  },
+  "processed": "dataset/processed/exp_20261226T014257Z_p6_s47_14/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  }
+}
