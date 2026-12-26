@@ -44,6 +44,12 @@ def test_label(packet, want):
     assert G.Rules(BENIGN["iotsim-pump"], "192.168.20.10", RULES)(*packet) == want
 
 
+@pytest.mark.parametrize("label,port,flags,want", [("unclear TCP Scan", 23, 2, "scan_telnet"), ("Unknown", 2323, 2, "scan_telnet"), ("Unknown", 23, 18, "unknown"), ("unclear TCP Scan", 80, 2, "unclear"),
+                                                   ("Benign", 23, 2, "benign"), ("Merlin TCP Flooding", 23, 2, "flood_tcp"), ("Telnet Brute Force", 23, 24, "login")])
+def test_a_telnet_scan_needs_a_connection_attempt(label, port, flags, want):
+    assert G.classify(label, {"proto": 6, "dport": port, "flags": flags}) == want
+
+
 def test_units(tmp_path):
     me, victim, srv, c2 = "192.168.20.10", "192.168.18.18", "192.168.4.1", "192.168.34.10"
     p = [(100.0, frame(me, srv, 17))] + [(100.5 + i / 10, frame(srv, me, 17, 80, 1000)) for i in range(3)]
@@ -69,6 +75,10 @@ def test_a_device_that_starts_nothing_keeps_its_units(tmp_path):
     capture(raw, [(10.0, frame("192.168.4.1", "192.168.20.10", 17)), (13.0, frame("192.168.4.1", "192.168.20.10", 17))])
     t = G.units(raw, "benign", BENIGN, [], tmp_path / "store")
     assert len(t) == 2 and t.active.sum() == 0 and t["received benign"].sum() == 2
+
+
+def test_time_of_the_authors_tables():
+    assert G.microseconds("Jan 14, 2025 18:40:22.618113000 GMT") == 1736880022618113
 
 
 def test_rules_are_the_pinned_files():
@@ -145,3 +155,18 @@ def test_a_device_that_starts_nothing_has_no_profile_and_no_recall():
     S, t, r = scored(cells={("benign_combined-cycle-1", c, 0, 400): 0.0 for c in ("fwd_pkts", "udp_pkts", "active")})
     assert not t.has_profile[t.device_id == "combined-cycle-1"].any()
     assert r["methods"]["profile"]["recall"] == 0.5 and S.verdict(r)["E-EXT-2"]["verdict"] == "not supported"
+
+
+def test_the_recomputation_agrees_with_the_scorer():
+    from models.external import recompute as C
+    S, t, r = scored(cells={("benign_lamp-1", "fwd_pkts", 300, 330): 900.0, ("merlin_building-monitor-1", "fwd_pkts", 200, 202): 1.0, ("benign_building-monitor-1", "bwd_pkts", 380, 390): 50.0})
+    for m in ("network", "forest"):
+        for s in range(3):
+            t[f"{m}_s{s}"] = (t.k + s) % 7 == 0
+    r = S.rates(t, ("merlin",))
+    text = t.astype(str)
+    units = {e: g.to_dict("records") for e, g in text.groupby("exp_id", sort=False)}
+    mine, v = C.main(units, {(x["exp_id"], x["k"]): x for g in units.values() for x in g}), S.verdict(r)
+    assert mine["E-EXT-1"] == pytest.approx(v["E-EXT-1"]["values"]) and max(mine["E-EXT-1"].values()) > 0
+    assert mine["E-EXT-2"] == pytest.approx(v["E-EXT-2"]["value"]) and 0 < mine["E-EXT-2"] < 1
+    assert mine["E-EXT-3"] == pytest.approx(v["E-EXT-3"]["values"])

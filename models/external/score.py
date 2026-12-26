@@ -113,7 +113,7 @@ def rates(t, scenarios):
         out["methods"][m] = {"fpr": fpr, "fpr_by_copy": {v: rate(t, m, good & (t.device_id == v)) for v in sorted(set(t.device_id))},
                              "alarms_per_hour": {k: None if fpr[k] is None else fpr[k] * units[k] / (((t.scenario == "benign") & t.judged & (t.kind == k)).sum() * G.UNIT_S / 3600) for k in units},
                              "recall_by_pair": {"/".join(p): x for p, x in rec.items()}, "recall": p6.mean(list(rec.values())), "balanced_accuracy": p6.mean(ba),
-                             "macro_f1": macro_f1(t, m, good, any_flood), "floods": floods(t, m, pairs), "other_traffic": other(t, m)}
+                             "macro_f1": macro_f1(t, m, good, any_flood), "floods": floods(t, m, pairs), "other_traffic": other(t, m), "telnet_scan_sent": scans(t, m)}
     return out
 
 
@@ -150,6 +150,12 @@ def other(t, m):
             if mask.any():
                 out[f"{s}/{c}"] = [int(mask.sum()), rate(t, m, mask)]
     return out
+
+
+def scans(t, m):
+    """Per infected device: units in which it sent telnet connection attempts, share flagged."""
+    hit = (t["sent scan_telnet"] > 0) & t.has_profile
+    return {v: [int((hit & (t.device_id == v)).sum()), rate(t, m, hit & (t.device_id == v))] for v in sorted(set(t.device_id[hit]))}
 
 
 def verdict(r):
@@ -192,7 +198,7 @@ def score():
         raise ValueError("the code and p4_frozen.json disagree")
     about = p4.committed(["models/external", "models/tcn", "models/baselines"])
     listed = json.loads((REPO_ROOT / "experiments/configs/ext_units.json").read_text())
-    if {p.name: m3.sha256(p) for p in sorted((G.HOME / "store/units").glob("*.csv.gz"))} != listed:
+    if {p.name: m3.sha256(p) for p in sorted((G.HOME / "store" / G.UNITS).glob("*.csv.gz"))} != listed:
         raise ValueError("the unit files are not the registered ones")
     t = table(G.load(), classifiers(), fz["unseen_threshold"])
     r = rates(t, ("merlin",))
