@@ -64,11 +64,13 @@ COV-1 to COV-3 share one recording campaign. COV-4 is desk work and runs beside 
 - SSH is not covered by this. It is encrypted, so only the number and length of connections can be seen. It is a possible later addition.
 
 **As built, 2026-12-26** (`login_service.py`, `login_user.py`, `docker-compose.cov3.yml`, attack `login_bruteforce`):
-- **Two directions, because the gateway sees only what crosses it.** Inwards: `plc-poller-01`, outside the LAN, guesses on `camera-01`. Outwards: `attacker-01`, inside the LAN, guesses on `camera-02` at another site, as an infected device would. Guessing between two devices of the same LAN is invisible at the gateway, as with ARP spoofing.
-- **The host that attacks also logs in as a person,** before, during and after the attack. Of every seven logins four are right and one each has 1, 2 and 3 mistyped passwords. So neither the host nor a login as such marks an attack.
-- The service answers a wrong password after 3 s and hangs up after three. The attack therefore opens connections in parallel. It makes one guess per connection or up to three (`LOGIN_TRIES`).
+- **Two directions, because the gateway sees only what crosses it.** Inwards: `plc-poller-01`, outside the LAN, guesses on `camera-01`. Outwards: `smart-plug-01`, inside the LAN, guesses on `camera-02` at another site, as an infected device would. Guessing between two devices of the same LAN is invisible at the gateway, as with ARP spoofing.
+- **The host that attacks keeps working and also logs in with good reason,** before, during and after the attack. Of every eight logins a person makes three right ones and one each with 1, 2 and 3 mistyped passwords; two come from a script that answers at once. So neither the host, a login nor machine speed as such marks an attack. `report_attack_run.py` checks that these logins took place.
+- The service answers a wrong password after 3 s and hangs up after three. The attack therefore opens connections in parallel, at most 20 per second. It makes one guess per connection or up to three (`LOGIN_TRIES`).
 - Ground truth is the attacker's log and its source ports, as for the other attacks. The service logs every refusal, so the victim's log is a second witness (`report_attack_run.py`).
 - No written rule: the plan asks first what the frozen detectors do.
+- **Independent review, 2026-12-26:** the labels were right. In the first version the outward attacker stopped its own work during the attack, only the attack answered at machine speed and all its passwords were shorter than the right one, and nothing checked the benign logins. All fixed; the fixes were not reviewed again.
+- **What still sets the attack apart in this testbed:** with one guess per connection it hangs up after one refusal, which the user never does; and all connections of one attack look alike, because it is one tool against one service.
 - Left open for the protocol: rates, the number of guesses per connection, how often the person logs in, and whether the 300 s in which a profile is learned contain logins. The last one decides much of the false-alarm rate.
 
 ## COV-4: AWID3 audit
