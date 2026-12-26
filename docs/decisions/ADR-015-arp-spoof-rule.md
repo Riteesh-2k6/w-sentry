@@ -18,10 +18,11 @@ ARP has no authentication: any device on the LAN can claim any address and so pu
 
 ## Consequences
 
-- E-ARP-1: no report in 6,176 ARP messages of 31 used captures; one made-up forged message per capture was traced to the right device in 31 of 31. This shows that the path works, **not how well real attacks are found:** no spoofing has been recorded yet.
+- E-ARP-1: no report in 6,176 ARP messages of 31 used captures; one made-up forged message per capture was traced to the right device in 31 of 31. This shows that the path works, **not how well real attacks are found:** no spoofing had been recorded then.
 - **A forged message sent only to its victim does not reach the gateway and is not seen.** It is recorded and reported as a known blind spot.
 - **A sender that uses another device's MAC throughout is mistaken for that device, which would then be isolated.** Only the port or the radio link a frame came in on can tell them apart. That check does not exist and is needed before live use.
 - **Isolation at the gateway does not undo the attack.** Victims keep the false address until their tables are repaired, and traffic between them and the attacker does not cross the gateway.
 - A proxy ARP device that answers for the gateway would be isolated. The lab has none; such a device belongs on the allowlist.
 - A device with a replaced network card raises alerts until the list is updated.
+- **Added 2026-12-26, first recorded attacks (E-COV2-SMOKE, one per variant, development seed):** all 30 broadcast messages were traced to the attacker, none of the 30 sent to one victim was seen. In both, the victims' IP packets reached the gateway with the attacker's MAC address. That is evidence this ADR does not use yet. It also means that isolating the attacker by its IP address does not stop the relayed traffic, which carries the victims' addresses.
 - Facts come from recorded files. Containment is not measured and there is no live producer.

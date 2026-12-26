@@ -15,7 +15,7 @@ import label_join  # noqa: E402
 import backfill_windows  # noqa: E402
 import report_attack_run  # noqa: E402
 import run_experiment  # noqa: E402
-from test_arpfacts import EVIL, GW, MAC, PLUG, arp  # noqa: E402
+from test_arpfacts import EVIL, GW, MAC, PLC, PLUG, arp  # noqa: E402
 
 
 @pytest.fixture
@@ -95,10 +95,12 @@ def test_report_holds_the_log_against_the_capture():
     evs = [{"event": "arpspoof_begin", "ts": 10.0, "own_mac": MAC[EVIL], "claimed_ip": GW, "victim_ip": "broadcast"},
            {"event": "arpspoof_end", "ts": 20.0, "frames": 1}, {"event": "arp_repair_sent", "ts": 25.0}]
     at = lambda t, f: (t, 1, f, len(f))
-    good = [at(11.0, arp(GW, MAC[EVIL])), at(15.0, ip(PLUG, MAC[EVIL])), at(30.0, ip(PLUG, MAC[PLUG])), at(30.0, ip(EVIL, MAC[EVIL]))]
+    good = [at(11.0, arp(GW, MAC[EVIL])), at(15.0, ip(PLUG, MAC[EVIL])), at(16.0, ip(PLC, MAC[EVIL])), at(30.0, ip(PLUG, MAC[PLUG])), at(30.0, ip(EVIL, MAC[EVIL]))]
     verdict = lambda p=good, e=evs, m=man: all(report_attack_run.arp_checks(p, e, m)[1].values())
     alone = [{**evs[0], "victim_ip": PLUG}, *evs[1:]]
-    assert verdict() and verdict(good[1:], alone)
+    only_plug = [good[1], *good[3:]]
+    assert verdict() and verdict(only_plug, alone)
+    assert not verdict(good[:2] + good[3:]) and not verdict(only_plug[1:], alone) and not verdict(good[1:], alone)  # every victim fell for it, nobody else
     assert not verdict(good[1:]) and not verdict(good, alone) and not verdict(good + [at(31.0, ip(PLUG, MAC[EVIL]))])
     assert not verdict(e=evs[:2]) and not verdict(e=[{"event": "error", "ts": 1.0}]) and not verdict(m={**man, "macs": {GW: MAC[GW]}})
 
