@@ -131,7 +131,7 @@ def one_run_per_log(events):
 def victim_log(events, w):
     """login_bruteforce as the login service saw it: its answers to the attack's ports, and the right logins of the same host's user."""
     lo, hi = w["attacker_port_range"]
-    n = Counter((e["event"], lo <= e["port"] <= hi) for e in events if e.get("peer") == w["attacker_ip"])
+    n = Counter((e["event"], lo <= e.get("port", 0) <= hi) for e in events if e.get("peer") == w["attacker_ip"])
     return {"refused": n["login_refused", True], "accepted": n["login_ok", True], "user_logins": n["login_ok", False]}
 
 
@@ -142,9 +142,18 @@ def user_logins(events, w):
         if e["event"] == "login_start":
             start = e["ts"]
         elif e["event"] == "login_stop":
-            done[f"{e['who']}_{e['mistakes']}"] += 1
+            done[f"{e.get('who', 'person')}_{e['mistakes']}"] += 1   # the first two smoke runs had no script
             during += start <= w["end_ts"] and e["ts"] >= w["start_ts"]
     return {"completed": dict(sorted(done.items())), "during_attack": during}
+
+
+def login_checks(seen, user, guesses, pps_before, pps_during):
+    """seen: victim_log; user: user_logins; the rates are the attacking host's benign packets per second."""
+    return {"victim_refused_every_guess": (seen["refused"], seen["accepted"]) == (guesses, 0),
+            "user_logged_in_on_the_same_pair": 0 <= seen["user_logins"] - sum(user["completed"].values()) <= 1,  # the recorder may cut the last one
+            "every_kind_of_login": set(user["completed"]) == {"person_0", "person_1", "person_2", "person_3", "script_0"},
+            "user_logged_in_during_attack": user["during_attack"] > 0,
+            "host_keeps_working": pps_during > 0.5 * pps_before}
 
 
 def report(manifest_path):
@@ -192,10 +201,6 @@ def report(manifest_path):
         victim = next(d["device_id"] for d in man["devices"] if d["ip"] == w["target_ip"])
         seen, user = victim_log(V.events(raw / f"{victim}.log")[0], w), user_logins(evs, w)
         rep["attack"].update(victim_log=seen, user_logins=user)
-        rep["checks"]["victim_refused_every_guess"] = (seen["refused"], seen["accepted"]) == (end["guesses"], 0)
-        rep["checks"]["user_logged_in_on_the_same_pair"] = 0 <= seen["user_logins"] - sum(user["completed"].values()) <= 1  # the recorder may cut the last one
-        rep["checks"]["every_kind_of_login"] = set(user["completed"]) == {"person_0", "person_1", "person_2", "person_3", "script_0"}
-        rep["checks"]["user_logged_in_during_attack"] = user["during_attack"] > 0
     captured, macs = wire_packets(ROOT / man["pcap"]["path"], atk, w["target_ip"], family, w.get("attacker_port_range"))
     rep["attack"]["attacker_macs_on_wire"] = macs
     if family in FLOODS:
@@ -208,7 +213,7 @@ def report(manifest_path):
         h = host_workload(ROOT / man["pcap"]["path"], rows, atk, w, evs, man["capture"]["first_packet_ts"])
         rep["attack"]["host_workload"] = h
         if family == "login_bruteforce":
-            rep["checks"]["host_keeps_working"] = h["benign_pps_during"] > 0.5 * h["benign_pps_before"]
+            rep["checks"].update(login_checks(seen, user, end["guesses"], h["benign_pps_before"], h["benign_pps_during"]))
         if man.get("condition") == "D":  # a quiet unseen device keeps one session open: no flow need start in 20 s
             rep["checks"]["host_benign_flow_starts_in_window"] = h["benign_flows_starting_in_window"] > 0
         rep["checks"]["window_is_attack_events"] = h["window_is_attack_events"]

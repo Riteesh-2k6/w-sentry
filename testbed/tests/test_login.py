@@ -158,8 +158,20 @@ def test_the_victims_log_is_the_second_witness():
     w = {"attacker_ip": "10.10.2.22", "attacker_port_range": [1024, 32767]}
     refused = lambda peer, port: {"event": "login_refused", "peer": peer, "port": port}
     evs = [refused("10.10.2.22", 2000), refused("10.10.2.22", 40000), refused("10.10.1.66", 2000), {"event": "login_ok", "peer": "10.10.2.22", "port": 2001}]
-    evs.append({"event": "login_ok", "peer": "10.10.2.22", "port": 40001})
+    evs += [{"event": "login_ok", "peer": "10.10.2.22", "port": 40001}, {"event": "dropped", "peer": "10.10.2.22", "error": "TimeoutError"}]
     assert report_attack_run.victim_log(evs, w) == {"refused": 1, "accepted": 1, "user_logins": 1}
+
+
+def test_each_login_check_can_fail():
+    kinds = dict.fromkeys(("person_0", "person_1", "person_2", "person_3", "script_0"), 1)
+    seen, user = {"refused": 9, "accepted": 0, "user_logins": 6}, {"completed": kinds, "during_attack": 1}
+    failed = lambda s={}, u={}, during=8: [k for k, ok in report_attack_run.login_checks({**seen, **s}, {**user, **u}, 9, 10, during).items() if not ok]
+    assert failed() == []
+    assert failed({"refused": 8}) == failed({"accepted": 1}) == ["victim_refused_every_guess"]
+    assert failed({"user_logins": 4}) == failed({"user_logins": 7}) == ["user_logged_in_on_the_same_pair"]
+    assert failed(u={"completed": {"person_0": 5}}) == ["every_kind_of_login"]
+    assert failed(u={"during_attack": 0}) == ["user_logged_in_during_attack"]
+    assert failed(during=2) == ["host_keeps_working"]
 
 
 def test_the_users_logins_are_counted_by_kind_and_against_the_window():
