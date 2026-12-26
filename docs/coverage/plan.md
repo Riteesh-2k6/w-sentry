@@ -29,7 +29,7 @@ No system detects every intrusion. The goal is therefore: **every major category
 | COV-3 | Password guessing on a device login | nothing new | code built 2026-12-26, evaluation open |
 | COV-4 | AWID3 audit, no training | access | when access is granted |
 | COV-5 | Wi-Fi detector | COV-4 passed | after COV-4 |
-| COV-6 | Botnet traffic from IoT-23 | licence decision | after the decision |
+| COV-6 | Botnet traffic from IoT-23 | licence decision | after the decision; design proposed in `docs/external/plan.md` (EXT-6) |
 | Phase 6 | New device types, weaker attacks (`docs/phase6/draft.md`) | its own approval | see below |
 
 COV-1 to COV-3 share one recording campaign. COV-4 is desk work and runs beside it on another computer. **Phase 6 may run while COV-4 waits for access;** only the laptop's recording time is shared, never two recordings at once. Wi-Fi attacks are required (confirmed 2026-12-24), so COV-5 has priority over Phase 6 as soon as COV-4 has passed.

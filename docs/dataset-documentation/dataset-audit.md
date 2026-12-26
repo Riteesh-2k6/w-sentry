@@ -97,6 +97,7 @@ Naming notes: the Gotham *dataset* is Belarbi et al. 2025; Saez-de-Camara et al.
 - **13 Suitability for training:** Good for training with device-level and scenario-level splits; per-packet labels let us label our own flows.
 - **14 Suitability for external evaluation:** Good external set because emulated and distinct from our testbed; hold out whole scenarios/devices.
 - **15 Processing our pipeline needs:** Run extractor per device PCAP; join metadata windows to flows (bidirectional flow label = majority/any-packet policy, documented); strip attacker IPs and scenario names before modelling.
+- **Correction 2026-12-26 (items 8, 10, 15):** the zip has no metadata folder; the label rules are in the authors' GitHub repository, and the published labelling code uses addresses, ports and protocol, no time windows. Details in `docs/external/plan.md`.
 - **Verified:** true (checked 2026-12-21)
 
 ## IoT-23 (Garcia, Parmisano, Erquiaga; Stratosphere Lab)
