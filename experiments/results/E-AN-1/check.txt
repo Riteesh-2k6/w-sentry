@@ -1,0 +1,26 @@
+attacker-01 295 flagged; hold attack packets 0
+  captures 10 [('benign_all_devices_v3_s11', 40), ('benign_all_devices_v3', 37), ('benign_all_devices_v3_s13', 37), ('benign_all_devices_v3_s17', 36), ('benign_all_devices_v3_s19_a', 36), ('benign_all_devices_v3_s19_c', 36)]
+  largest feature [('distinct_peers', 281), ('icmp_pkts', 8), ('distinct_dst_ports', 3), ('arp_pkts', 3)]
+  units from the window (min,median,max before / after) [(-30, -29, -29, 2)]
+attacker-02 72 flagged; hold attack packets 0
+  captures 2 [('benign_all_devices_v3_s19_b', 36), ('benign_all_devices_v3_s23_b', 36)]
+  largest feature [('distinct_peers', 70), ('icmp_pkts', 2)]
+  units from the window (min,median,max before / after) []
+--- without the attackers as normal devices
+   net_mem_all {'fpr_mean': 0.006, 'fpr_worst': 0.018, 'usual': 0.799, 'weak': 0.404, 'topic': 0.0}
+   net_mem {'fpr_mean': 0.007, 'fpr_worst': 0.021, 'usual': 0.948, 'weak': 0.582, 'topic': 0.0}
+   net {'fpr_mean': 0.007, 'fpr_worst': 0.026, 'usual': 0.85, 'weak': 0.549, 'topic': 0.0}
+   profile {'fpr_mean': 0.006, 'fpr_worst': 0.013, 'usual': 0.986, 'weak': 0.6, 'topic': 0.0}
+   profile_frozen {'fpr_mean': 0.003, 'fpr_worst': 0.007, 'usual': 0.98, 'weak': 0.588, 'topic': 0.0}
+   linear {'fpr_mean': 0.006, 'fpr_worst': 0.041, 'usual': 0.691, 'weak': 0.466, 'topic': 0.0}
+   mixture {'fpr_mean': 0.007, 'fpr_worst': 0.031, 'usual': 0.983, 'weak': 0.669, 'topic': 0.0}
+   {'conditions': {'1_false_alarms': np.True_, '2_benefit': np.False_, '3_no_loss': np.False_}, 'gain_weak': np.float64(-0.26485479556877795), 'gain_topic': np.float64(0.0), 'difference_usual': np.float64(-0.18644797332297336), 'go': False}
+--- without units that hold an attack packet outside the window
+   net_mem_all {'fpr_mean': 0.012, 'fpr_worst': 0.08, 'usual': 0.831, 'weak': 0.371, 'topic': 0.0}
+   net_mem {'fpr_mean': 0.011, 'fpr_worst': 0.084, 'usual': 0.916, 'weak': 0.453, 'topic': 0.0}
+   net {'fpr_mean': 0.008, 'fpr_worst': 0.037, 'usual': 0.841, 'weak': 0.529, 'topic': 0.0}
+   profile {'fpr_mean': 0.011, 'fpr_worst': 0.084, 'usual': 0.94, 'weak': 0.458, 'topic': 0.0}
+   profile_frozen {'fpr_mean': 0.013, 'fpr_worst': 0.084, 'usual': 0.98, 'weak': 0.588, 'topic': 0.0}
+   linear {'fpr_mean': 0.006, 'fpr_worst': 0.041, 'usual': 0.691, 'weak': 0.466, 'topic': 0.0}
+   mixture {'fpr_mean': 0.012, 'fpr_worst': 0.088, 'usual': 0.939, 'weak': 0.531, 'topic': 0.0}
+   {'conditions': {'1_false_alarms': np.False_, '2_benefit': np.False_, '3_no_loss': np.False_}, 'gain_weak': np.float64(-0.216129763354242), 'gain_topic': np.float64(0.0), 'difference_usual': np.float64(-0.14863582713582713), 'go': False}
