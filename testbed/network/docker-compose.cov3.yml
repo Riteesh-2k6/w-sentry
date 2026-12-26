@@ -1,0 +1,42 @@
+# Override for COV-3 (docs/coverage/plan.md), loaded only by scenarios with "compose_override": "cov3": password guessing on a
+# camera's login, in both directions, because the gateway sees only what crosses it. The host that attacks keeps
+# working and also logs in with good reason (devices/login_user.py), before, during and after the attack.
+#   in:  plc-poller-01 (upstream) -> camera-01 (iot_lan)      out: smart-plug-01 (iot_lan) -> camera-02 (upstream)
+services:
+  camera-01:
+    extends: {file: docker-compose.p4.yml, service: camera-01}
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && { python -u login_service.py & exec python -u camera.py; }"]
+
+  media-sink-01:
+    extends: {file: docker-compose.p4.yml, service: media-sink-01}
+
+  # A camera at another site, of which only the login matters.
+  camera-02:
+    build: ../devices
+    cap_add: [NET_ADMIN]
+    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && exec python -u login_service.py"]
+    environment:
+      DEVICE_ID: camera-02
+    depends_on: [gateway]
+    networks:
+      upstream: {ipv4_address: "10.10.2.44"}
+
+  plc-poller-01:
+    command: ["sh", "-c", "ip route add 10.10.1.0/24 via 10.10.2.254 && if [ -n \"$$SERVE\" ]; then python -u plc_server.py & fi; if [ -n \"$$ATTACK_FAMILY\" ]; then SEED=$$ATTACK_SEED python -u attack.py & fi; python -u login_user.py & exec python -u plc_poller.py"]
+    environment:
+      ATTACK_SEED: ${ATTACK_SEED:-1}
+      TARGET_PORT: ${POLLER_ATTACK_TARGET_PORT:-23}
+      LOGIN_TRIES: ${ATTACK_LOGIN_TRIES:-1}
+      LOGIN_HOST: ${POLLER_LOGIN_HOST:-}
+      LOGIN_PERIOD_S: ${LOGIN_PERIOD_S:-30}
+      LOGIN_SEED: ${LOGIN_SEED:-1}
+
+  smart-plug-01:
+    command: ["sh", "-c", "ip route replace default via 10.10.1.254 && if [ -n \"$$DISCOVERY_CIDR\" ]; then python -u discovery.py & fi; if [ -n \"$$ATTACK_FAMILY\" ]; then SEED=$$ATTACK_SEED python -u attack.py & fi; python -u login_user.py & exec python -u smart_plug.py"]
+    environment:
+      ATTACK_SEED: ${ATTACK_SEED:-1}
+      TARGET_PORT: ${PLUG_ATTACK_TARGET_PORT:-23}
+      LOGIN_TRIES: ${ATTACK_LOGIN_TRIES:-1}
+      LOGIN_HOST: ${PLUG_LOGIN_HOST:-}
+      LOGIN_PERIOD_S: ${LOGIN_PERIOD_S:-30}
+      LOGIN_SEED: ${LOGIN_SEED:-1}

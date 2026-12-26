@@ -168,7 +168,7 @@ Protocol `experiments/configs/p6_protocol.md` (limits and design approved 2026-1
 | E-P6-2 recall at least 80 % and, at a tenth of the setting, 60 % | **supported**: 99 and 97 % |
 | E-P6-3 balanced accuracy 10 points above network and forest | **supported**: at least 14 and 23 points, by recall; the forest has fewer false alarms, and without the first 8 s of each attack the margin over the network is 12.8 and 9.6 points |
 
-Next: COV-1 to COV-3 (`docs/coverage/plan.md`).
+COV-3 (password guessing on a device login) is built since 2026-12-26: login service, benign user with mistyped passwords, attack `login_bruteforce`, smoke captures in both directions (E-COV3-SMOKE-2). No detector has been tested on it. Next: one protocol and one recording campaign for COV-1 to COV-3 (`docs/coverage/plan.md`).
 
 ## Blockers (shared)
 
