@@ -69,7 +69,7 @@ Feature names, types, units, missing values: `feature-extractor/schema/flow_sche
 Timestamps: POSIX seconds UTC from the capture. Device id: string from the scenario
 inventory, resolved by IP at label-join time. Label taxonomy v0: `benign`, then attack
 families `flood_tcp`, `flood_udp`, `flood_icmp`, `scan_port`, `scan_host`, `arp_spoof`,
-`mqtt_auth_abuse`, `mqtt_topic_abuse`, `mqtt_conn_exhaust`, `modbus_unauthorized`,
+`mqtt_auth_abuse`, `mqtt_topic_abuse`, `login_bruteforce`, `mqtt_conn_exhaust`, `modbus_unauthorized`,
 `lateral_abnormal`, `beacon_malware` (binary label = benign vs not). Sequence: N
 chronological flows of one device, stride S, features only, plus a device embedding id
 passed separately. Model I/O: `gateway/INTERFACES.md`.

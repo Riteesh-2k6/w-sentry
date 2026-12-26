@@ -14,7 +14,7 @@ No system detects every intrusion. The goal is therefore: **every major category
 | MQTT topic abuse | tested; from `attacker-01` the profile misses it, the written rule finds it | Phase 4, E-MQTT-3 | none |
 | MQTT failed logins | the models find it when trained on it, the profile when not; no written rule | M3, Phase 4 | COV-1 |
 | Spoofing, man in the middle | a rule for false address claims (ADR-015), not yet tested on a recorded attack | none | COV-2 |
-| Password guessing outside MQTT | missing | none | COV-3 |
+| Password guessing outside MQTT | login, user and attack built, not yet tested on any detector | none | COV-3 |
 | Wi-Fi link attacks | missing | none | COV-4, COV-5 |
 | Botnet and malware traffic | missing | none | COV-6 |
 | Unfamiliar attacks | partly: mean recall 84 % over left-out families, topic abuse 0 % | E-P4-2 | Phase 6 |
@@ -26,7 +26,7 @@ No system detects every intrusion. The goal is therefore: **every major category
 | COV-0 | Wi-Fi attacks are required: confirmed 2026-12-24. Open: request AWID3 access | a team member (the form asks for personal details) | now |
 | COV-1 | Failed MQTT logins as a written fact | nothing new | rule built 2026-12-24 (ADR-014), evaluation open |
 | COV-2 | ARP spoofing: evidence, attack, rule | nothing new | code built 2026-12-24 (ADR-015), nothing recorded yet, evaluation open |
-| COV-3 | Password guessing on a device login | a small login service | after approval |
+| COV-3 | Password guessing on a device login | nothing new | code built 2026-12-26, evaluation open |
 | COV-4 | AWID3 audit, no training | access | when access is granted |
 | COV-5 | Wi-Fi detector | COV-4 passed | after COV-4 |
 | COV-6 | Botnet traffic from IoT-23 | licence decision | after the decision |
@@ -62,6 +62,14 @@ COV-1 to COV-3 share one recording campaign. COV-4 is desk work and runs beside 
 - Benign controls: correct logins, and a user who mistypes one to three times. Without them the detector would only learn that a login means an attack.
 - **First test: the frozen TCN and the device profile as they are.** For them this is an attack family never seen in training. A retrained model would be a new version with its own protocol; the frozen models do not change.
 - SSH is not covered by this. It is encrypted, so only the number and length of connections can be seen. It is a possible later addition.
+
+**As built, 2026-12-26** (`login_service.py`, `login_user.py`, `docker-compose.cov3.yml`, attack `login_bruteforce`):
+- **Two directions, because the gateway sees only what crosses it.** Inwards: `plc-poller-01`, outside the LAN, guesses on `camera-01`. Outwards: `attacker-01`, inside the LAN, guesses on `camera-02` at another site, as an infected device would. Guessing between two devices of the same LAN is invisible at the gateway, as with ARP spoofing.
+- **The host that attacks also logs in as a person,** before, during and after the attack. Of every seven logins four are right and one each has 1, 2 and 3 mistyped passwords. So neither the host nor a login as such marks an attack.
+- The service answers a wrong password after 3 s and hangs up after three. The attack therefore opens connections in parallel. It makes one guess per connection or up to three (`LOGIN_TRIES`).
+- Ground truth is the attacker's log and its source ports, as for the other attacks. The service logs every refusal, so the victim's log is a second witness (`report_attack_run.py`).
+- No written rule: the plan asks first what the frozen detectors do.
+- Left open for the protocol: rates, the number of guesses per connection, how often the person logs in, and whether the 300 s in which a profile is learned contain logins. The last one decides much of the false-alarm rate.
 
 ## COV-4: AWID3 audit
 No model is trained in this step. Questions, each answered from the files:
@@ -123,7 +131,7 @@ Approved 2026-12-24, as proposed:
 1. The limits above.
 2. Web attacks stay out of scope.
 3. `R-MQTT-LOGIN` blocks for 300 s, as for topic abuse (ADR-012). Dry run.
-4. COV-1 to COV-3 come before Phase 6. **Changed by the project lead on 2026-12-25:** Phase 6 is recorded first, because it is ready and COV-3 is not built.
+4. COV-1 to COV-3 come before Phase 6. **Changed by the project lead on 2026-12-25:** Phase 6 is recorded first, because it is ready and COV-3 is not built. Phase 6 was scored on 2026-12-26 (`docs/phase6/results.md`).
 5. The system must also detect Wi-Fi-specific attacks.
 
 Open:

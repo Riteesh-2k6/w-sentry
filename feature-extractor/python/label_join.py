@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 # What attack.py logs around an attack. Any other event of a device, "firmware_begin" for example, never moves a window.
-ATTACK_BEGIN = ("flood_begin", "scan_begin", "sweep_begin", "auth_abuse_begin", "topic_abuse_begin", "arpspoof_begin")
+ATTACK_BEGIN = ("flood_begin", "scan_begin", "sweep_begin", "auth_abuse_begin", "topic_abuse_begin", "arpspoof_begin", "bruteforce_begin")
 ATTACK_END = tuple(n.replace("_begin", "_end") for n in ATTACK_BEGIN)
 
 

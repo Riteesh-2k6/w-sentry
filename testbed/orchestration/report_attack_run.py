@@ -97,6 +97,7 @@ def log_matches(family, sent, tcp_flows, end):
         "scan_host": lambda: sent.get("1", 0) == end["icmp_probes"] and sent.get("2054", 0) >= end["arp_probes"],  # the sweep pairs also carry the attacker's own ARP
         "mqtt_auth_abuse": lambda: tcp_flows == end["tried"] == end["refused"],
         "mqtt_topic_abuse": lambda: tcp_flows == end["rounds"],
+        "login_bruteforce": lambda: tcp_flows == end["connections"] and end["guesses"] == end["refused"] > 0 and not end["failed"],
     }[family]()
 
 
@@ -125,6 +126,13 @@ def one_run_per_log(events):
     """False if an attack begin event occurs twice: the log then holds more than one run."""
     begins = [e["event"] for e in events if e["event"].endswith("_begin") and not e["event"].startswith(("reconnect_", "idle_"))]
     return len(begins) == len(set(begins))
+
+
+def victim_log(events, w):
+    """login_bruteforce as the login service saw it: answers to the attacker's own ports, not to the logins of its host's user."""
+    lo, hi = w["attacker_port_range"]
+    n = Counter(e["event"] for e in events if e.get("peer") == w["attacker_ip"] and lo <= e.get("port", 0) <= hi)
+    return {"refused": n["login_refused"], "accepted": n["login_ok"]}
 
 
 def report(manifest_path):
@@ -168,6 +176,10 @@ def report(manifest_path):
         rep["checks"].update(checks)
     else:
         rep["checks"]["attacker_log_matches_attack_traffic"] = log_matches(family, sent, len(proto(6)), end)
+    if family == "login_bruteforce":
+        victim = next(d["device_id"] for d in man["devices"] if d["ip"] == w["target_ip"])
+        rep["attack"]["victim_log"] = victim_log(V.events(raw / f"{victim}.log")[0], w)
+        rep["checks"]["victim_refused_every_guess"] = rep["attack"]["victim_log"] == {"refused": end["guesses"], "accepted": 0}
     captured, macs = wire_packets(ROOT / man["pcap"]["path"], atk, w["target_ip"], family, w.get("attacker_port_range"))
     rep["attack"]["attacker_macs_on_wire"] = macs
     if family in FLOODS:

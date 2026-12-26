@@ -1,0 +1,298 @@
+{
+  "exp_id": "exp_20261226T053215Z_attack_login_bruteforce",
+  "scenario_id": "attack_login_bruteforce",
+  "description": "COV-3 smoke run, not data, seed 7. plc-poller-01, outside the LAN, guesses passwords on camera-01: 5 connections per second for 20 s, one guess each. Its user logs in rightly and with 1 to 3 mistyped passwords all the time. Run with --duration 160.",
+  "attack_family": "login_bruteforce",
+  "label_default": "benign",
+  "label_windows": [
+    {
+      "label": "login_bruteforce",
+      "attacker_ip": "10.10.2.22",
+      "target_ip": "10.10.1.14",
+      "attacker_port_range": [
+        1024,
+        32767
+      ],
+      "start_ts": 1798263211.454503,
+      "end_ts": 1798263234.259642,
+      "source": "attacker_log",
+      "declared_offset_s": [
+        60,
+        80
+      ],
+      "offset_reference": "attacker container start, not capture start"
+    }
+  ],
+  "smoke": true,
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "camera-01",
+      "role": "camera",
+      "ip": "10.10.1.14",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "media-sink-01",
+      "role": "media_sink",
+      "ip": "10.10.2.42",
+      "protocols": [
+        "tcp"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "macs": {
+    "10.10.2.10": "8a:05:85:62:d7:2b",
+    "10.10.1.14": "ba:0a:b6:da:ab:53",
+    "10.10.2.32": "5e:b2:6f:53:f2:a8",
+    "10.10.1.31": "4a:c0:c2:21:8f:b0",
+    "10.10.1.254": "1a:9e:c2:70:cd:db",
+    "10.10.2.254": "ca:19:01:1b:a2:12",
+    "10.10.2.42": "2e:f5:81:ff:f6:99",
+    "10.10.1.21": "ee:8b:b7:05:80:c9",
+    "10.10.2.22": "da:0e:f3:6d:7b:60",
+    "10.10.1.12": "2e:48:de:7c:1e:2e",
+    "10.10.1.11": "e6:00:f5:e8:ec:64"
+  },
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "start_utc": "2026-12-26T05:32:15.738055+00:00",
+  "end_utc": "2026-12-26T05:35:39.226241+00:00",
+  "clock_note": "start_utc/end_utc are the orchestrator's wall clock; use capture.first_packet_ts for anything measured against packets",
+  "capture": {
+    "first_packet_ts": 1798263148.928968,
+    "last_packet_ts": 1798263330.546097,
+    "duration_s": 181.617129,
+    "containers_stop_ts": 1798263311.558589
+  },
+  "requested_duration_s": 160,
+  "generator_config": {
+    "SENSOR_SEED": "71",
+    "PLUG_SEED": "72",
+    "PLC_SEED": "73",
+    "POLLER_SEED": "74",
+    "COAP_SEED": "75",
+    "COAP_CLIENT_SEED": "76",
+    "SENSOR_PERIOD_S": "1.5",
+    "SENSOR_P_RECONNECT": "0.5",
+    "SENSOR_RECONNECT_GAP_S": "0.2-1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "PLUG_P_RECONNECT": "0.9",
+    "PLUG_RECONNECT_GAP_S": "0.1-0.5",
+    "PLUG_DISCOVERY_CIDR": "10.10.1.0/26",
+    "POLLER_PERIOD_S": "0.6",
+    "POLLER_P_RECONNECT": "0.7",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "ATTACK_SEED": "7",
+    "LOGIN_SEED": "77",
+    "LOGIN_PERIOD_S": "6",
+    "POLLER_ATTACK_FAMILY": "login_bruteforce",
+    "POLLER_ATTACK_TARGET_IP": "10.10.1.14",
+    "POLLER_ATTACK_START_OFFSET_S": "60",
+    "POLLER_ATTACK_DURATION_S": "20",
+    "POLLER_ATTACK_RATE_PPS": "5",
+    "POLLER_ATTACK_SPORTS": "1024-32767",
+    "POLLER_LOGIN_HOST": "10.10.1.14"
+  },
+  "compose_file": "testbed/network/docker-compose.yml",
+  "compose_sha256": "66d26cdd24bc02fbdcbad405743e8bd816c2a093f6efca0fd2c58d9eb8b008be",
+  "compose_override_sha256": "4bf3bb91cb4cca273fe34b320273f1362aaee16306003fce324dd7f04bf447e8",
+  "git": {
+    "commit": "b8f3469af1e63711d92ab9aa2274429007d51aab",
+    "dirty": true
+  },
+  "pcap": {
+    "path": "dataset/raw/exp_20261226T053215Z_attack_login_bruteforce/exp_20261226T053215Z_attack_login_bruteforce.pcap",
+    "sha256": "ab042d0a566a191b417098eac3fd039d4b84651ffcb9796482012841ec3a51f7",
+    "bytes": 2141952
+  },
+  "logs": [
+    "broker.log",
+    "camera-01.log",
+    "coap-client-01.log",
+    "coap-sensor-01.log",
+    "gateway.log",
+    "media-sink-01.log",
+    "plc-01.log",
+    "plc-poller-01.log",
+    "smart-plug-01.log",
+    "temp-sensor-01.log"
+  ],
+  "services": {
+    "broker": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "camera-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-client-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "coap-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "gateway": {
+      "state": "exited",
+      "exit_code": 0
+    },
+    "media-sink-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "plc-poller-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "smart-plug-01": {
+      "state": "exited",
+      "exit_code": 137
+    },
+    "temp-sensor-01": {
+      "state": "exited",
+      "exit_code": 137
+    }
+  },
+  "extraction": {
+    "extractor_version": "0.2.0",
+    "schema_version": "0.2.0",
+    "flow_timeout_s": 120.0,
+    "flows": 717,
+    "packets": 8477,
+    "ipv4": 8368,
+    "arp": 108,
+    "other": 1,
+    "tcp": 7953,
+    "udp": 413,
+    "icmp": 2,
+    "ipv6": 1,
+    "peak_open_flows": 561,
+    "forced_evictions": 0,
+    "late_packets": 0
+  },
+  "processed": "dataset/processed/exp_20261226T053215Z_attack_login_bruteforce/flows.csv",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  },
+  "labels": {
+    "label_join_version": "0.1.1",
+    "rule": "attack iff {ip_a, ip_b} == {attacker_ip, target_ip} and [start_ts, end_ts] overlaps the window (closed)",
+    "capture_start_ts": 1798263149.468548,
+    "windows": [
+      {
+        "label": "login_bruteforce",
+        "attacker_ip": "10.10.2.22",
+        "target_ip": "10.10.1.14",
+        "start_ts": 1798263211.454503,
+        "end_ts": 1798263234.259642,
+        "attacker_port_range": [
+          1024,
+          32767
+        ],
+        "source": "manifest:attacker_log",
+        "declared_offset_s": [
+          60,
+          80
+        ],
+        "flows": 100
+      }
+    ],
+    "counts": {
+      "label": {
+        "attack": 100,
+        "benign": 617
+      },
+      "attack_family": {
+        "login_bruteforce": 100,
+        "none": 617
+      },
+      "device_id": {
+        "broker": 1,
+        "camera-01": 3,
+        "coap-client-01": 120,
+        "coap-sensor-01": 1,
+        "gateway": 3,
+        "plc-01": 1,
+        "plc-poller-01": 310,
+        "smart-plug-01": 233,
+        "temp-sensor-01": 45
+      }
+    },
+    "labelled": "dataset/processed/exp_20261226T053215Z_attack_login_bruteforce/flows_labelled.csv",
+    "labelled_sha256": "2b93f4638efa3de127ab247e5db9c558395da8cb91db39f28a3b6317b0ee8eed",
+    "flows": 717
+  }
+}
