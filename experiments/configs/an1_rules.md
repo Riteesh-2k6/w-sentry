@@ -56,6 +56,8 @@ Made after training had begun (the 3 `net` runs of the plug fold were finished) 
 
 **Correction, 2026-12-25, after the result:** not 3 but 18 runs were finished when training was stopped for these amendments: 15 of the plug fold (`net`, `net_all`, `net_mem`, autoencoder, and the three simple methods) and the 3 `net` runs of the attacker fold. All 18 were discarded; their scores were not opened. The 3 was the count of the evening before.
 
+**Addition, 2026-12-26, after a second review:** three more plug networks (`net_mem_all`) had been trained but not scored when training was stopped; they were discarded too. The review found no record that a score of the discarded runs was opened and no file of them in the final result. With nine folds the threshold comes from the other eight kinds, not nine. Nothing was run again.
+
 Made plain, not changed:
 - Condition 2 is read strictly: the same one of its two measures must be 5 points above all four rivals.
 - In training the standard is any 150 consecutive normal units of the device in the set; in judging a long capture it is its first 300 s.

@@ -39,7 +39,7 @@ The project lead's picture (2026-12-24): like motion detection, the system has a
 - **Input:** the last 8 units of 2 s of one device (16 s, as `tcn_2s`), with the 21 features of the profile. No address, name, port number or MAC address (ADR-009).
 - **Output:** for each feature the expected value of the next unit **and how much it normally varies.** Without the second, every ordinary burst would be an anomaly. The prediction may hold up to 3 normal states, each with its own values and share.
 - **Network:** the existing small TCN (`models/tcn/model.py`) with another output layer. No new architecture and no new dependency.
-- **Training:** normal traffic only. No attack is used for training, for the threshold (1 % of normal units of devices left out) or to choose the network. Attacks serve only the comparison and the go decision.
+- **Training:** normal traffic only. No attack is used for training, for the threshold (0.5 % of normal units of devices left out, as in the rules; the draft said 1 %) or to choose the network. Attacks serve only the comparison and the go decision.
 - **Adapting to a device:** the first 300 s set the scale of its errors. The network itself is not retrained there.
 - **Silence is not an alarm.** In our recordings some devices go quiet while they attack, which is a trait of the recording. The score therefore counts only what rises above the prediction, as the profile does. A two-sided score is reported as an audit, never as the result.
 
@@ -111,6 +111,10 @@ DIoT and Kitsune were checked in the full text for these points only, the last t
 
 **The network fails all three limits. The device profile stays; AN-2 to AN-4 do not follow for this network.** Exploratory: captures used before, weak and growing attacks simulated. Details: `E-AN-1` in the registry, `experiments/results/E-AN-1/`.
 
+A second independent review on 2026-12-26 checked the amended code. It rebuilt the units from the 209 recordings, re-scored all 108 saved networks from their weights, and recomputed thresholds, rates and verdict with its own code: the same result on every condition. It found no error that puts the network at a disadvantage. The slow increase was not rebuilt.
+
+**What the stop does not say.** Every method in the table fails the first limit, the frozen profile included (worst device 3.7 to 8.8 %). The network fails the second and third limit in each seed (a tenth of the rate 48, 31, 33 %; usual rate 88, 79, 83 %). That the profile is enough is not shown: it finds none of the attackers' topic abuse.
+
 | Method (devices left out, mean of three seeds) | False alarms, mean / worst device | Attacks found, usual rate | A tenth of the rate | Slow increase: share of the attack at the first event |
 |---|---|---|---|---|
 | **Network with both additions** | 1.2 / 8.0 % | 83 % | 37 % | 29 % |
@@ -127,9 +131,11 @@ Usual rate without topic abuse by the attackers, which none of the methods in th
 
 - **Attention to the device's own standard** helped at the usual rate (84 to 92 %) but not against weak attacks or the slow increase. It brings the network close to what the profile already does.
 - **The global view made it worse** in every measure of detection, alone and together with the attention.
-- **The slow increase** was found earliest by the profile, whose fixed standard cannot be dragged along.
-- **False alarms:** nearly all come from the two attackers in captures without an attack. There they contact more devices at once than in the captures their standard comes from. This weakness of the short captures raises the threshold for all other devices. Without the attackers as normal devices, checked **after** the verdict, the network passes the first limit but stays 26 points behind on weak attacks and 19 at the usual rate. The verdict does not depend on it.
+- **The slow increase** was found earliest by the frozen profile (11 %). Its fixed standard does not explain that alone, because every method is scored against one: with the common threshold rule the profile (18 %), the mixture (18 %) and the network with neither addition (21 %) are close. The additions made it later (23 to 37 %).
+- **False alarms:** most come from the two attackers in captures without an attack (91 % of the network's flagged normal units are theirs, by the reviewer's count, and 63 % of the frozen profile's). There they contact more devices at once than in the captures their standard comes from. This weakness of the short captures raises the threshold for all other devices. Without the attackers as normal devices, checked **after** the verdict, the network passes the first limit but stays 26 points behind on weak attacks and 19 at the usual rate. The verdict does not depend on it.
 - A score that also counts what falls below the standard finds a third of the topic abuse (mixture, 35 %). The attackers' normal traffic stops while they attack, so this may be the recording procedure and not the attack. It is no evidence.
+- **Long captures apart,** where a device is judged by its own first 300 s, as in real use: network 80 % at the usual rate and 28 % at a tenth, frozen profile 99 and 80 %; false alarms 0.03 and 0.33 %.
+- **Training length:** with three times the steps on one fold, tried by the reviewer after the verdict, the recalls of that fold moved by at most 2 points. Training had not fully converged.
 - **Limits:** 12 devices of 9 kinds, one network setting without search, one training length. This says that this network does not beat the profile on this data, not that no network can.
 
 ## Decisions, approved 2026-12-24
