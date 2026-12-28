@@ -13,7 +13,7 @@ Naming notes: the Gotham *dataset* is Belarbi et al. 2025; Saez-de-Camara et al.
 | UNSW IoT Analytics traces | yes | none | no | MIT-0 notice, scope unclear | partial |
 | UNSW-IoTraffic | yes | none | no | not named | partial |
 | CICIoT2023 | yes | category (granularity unverified) | yes | none stated | partial |
-| Gotham Dataset 2025 | yes | per packet (time window) | yes | CC BY 4.0 | yes |
+| Gotham Dataset 2025 | yes | per packet (address and port rules) | yes | CC BY 4.0 | yes |
 | IoT-23 | yes (per scenario on host; not in light package) | per flow (Zeek) | yes (malware) | CC BY 4.0 (Zenodo); READMEs ask for authorisation | yes (audited 2026-12-21) |
 | MU-IoT | yes | per flow row | yes | none stated | partial |
 | Deakin IoT Traffic Dataset | yes (snippets) | none | no | unverified | partial |
@@ -97,7 +97,7 @@ Naming notes: the Gotham *dataset* is Belarbi et al. 2025; Saez-de-Camara et al.
 - **13 Suitability for training:** Good for training with device-level and scenario-level splits; per-packet labels let us label our own flows.
 - **14 Suitability for external evaluation:** Good external set because emulated and distinct from our testbed; hold out whole scenarios/devices.
 - **15 Processing our pipeline needs:** Run extractor per device PCAP; join metadata windows to flows (bidirectional flow label = majority/any-packet policy, documented); strip attacker IPs and scenario names before modelling.
-- **Correction 2026-12-26 (items 8, 10, 15):** the zip has no metadata folder; the label rules are in the authors' GitHub repository, and the published labelling code uses addresses, ports and protocol, no time windows. Details in `docs/external/plan.md`.
+- **Correction 2026-12-26 (items 8, 10, 11, 15):** the zip has no metadata folder; the label rules are in the authors' GitHub repository, and the published labelling code uses addresses, ports and protocol, no time windows. Details in `docs/external/plan.md`.
 - **Verified:** true (checked 2026-12-21)
 
 ## IoT-23 (Garcia, Parmisano, Erquiaga; Stratosphere Lab)
@@ -217,7 +217,7 @@ Naming notes: the Gotham *dataset* is Belarbi et al. 2025; Saez-de-Camara et al.
 ## Ranked recommendation: integrate first
 
 1. **IoT-23** - PCAPs plus per-flow labels, CC BY 4.0 on its Zenodo record, real benign IoT hardware and real malware. Label join to our flows is a documented Zeek tuple+time reconcile. Weakness: thin benign side and scenario-per-family, so split by scenario.
-2. **Gotham 2025** - PCAPs, per-packet labels reproducible from metadata windows, CC BY 4.0, 10 classes, different from our software testbed enough to count as external. Resolve the packet-count discrepancy (3.13M in paper vs 23.8 GB zip) before reporting numbers.
+2. **Gotham 2025** - PCAPs, per-packet labels reproducible from the authors' address and port rules, CC BY 4.0, 10 classes, different from our software testbed enough to count as external. Resolve the packet-count discrepancy (3.13M in paper vs 23.8 GB zip) before reporting numbers.
 3. **CICIoT2023** - most attack families and real devices, PCAPs present; but licence unstated and label provenance unverified, so integrate only after emailing CIC and confirming how labels map to PCAPs. Fallback if that stalls: UNSW-IoTraffic 2025 as a benign false-positive set (after confirming its Dryad licence) and MU-IoT after licence clarification.
 
 Not first: BoT-IoT and ToN_IoT (UNSW pages unreadable, synthetic, known leakage-prone), UNSW 2018 and Deakin (benign only), Edge-IIoTset (V1 baseline only).
