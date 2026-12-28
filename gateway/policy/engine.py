@@ -35,6 +35,7 @@ Input records, in time order. More than clock_jitter_s late: logged and ignored.
         {"mqtt_unreadable": {"reason": "..."}}   (a connection whose topics cannot be checked)
         {"modbus_write": {"function": 6}}
         {"arp_spoof": {"claimed_ip": "10.10.1.254", "src_mac": "02:..."}}   (an address the sender does not own; device_id is the sender)
+        {"ip_mac_mismatch": {"claimed_ip": "10.10.1.12", "src_mac": "02:..."}}   (IP packets with another device's address; device_id owns src_mac)
         {"arp_reply": {"claimed_ip": "10.10.1.254", "src_mac": "02:..."}}
   OperatorCommand         has "operator": {"command": "rollback", "by": "<name>", "reason": "..."}
 """
@@ -48,7 +49,7 @@ import sys
 from collections import Counter, deque
 from pathlib import Path
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 IFACE_VERSION = "0.2"
 ACCEPTED_IFACE = ("0.1", "0.2")
 ACTIONS = ("allow", "log_only", "rate_limit", "block_temp", "isolate_device")
@@ -209,10 +210,12 @@ def check_record(rec):
             v = p["mqtt_unreadable"]
             if not isinstance(v, dict) or not isinstance(v.get("reason"), str) or not v["reason"]:
                 raise ValueError("mqtt_unreadable needs a reason")
-        if "arp_spoof" in p:
-            v = p["arp_spoof"]
+        for k in ("arp_spoof", "ip_mac_mismatch"):
+            if k not in p:
+                continue
+            v = p[k]
             if not isinstance(v, dict) or not isinstance(v.get("src_mac"), str) or not re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", v["src_mac"]):
-                raise ValueError("arp_spoof needs claimed_ip and src_mac")
+                raise ValueError(f"{k} needs claimed_ip and src_mac")
             host_address(v.get("claimed_ip"), "claimed_ip")
         for k in ("modbus_write", "arp_reply"):
             if not isinstance(p.get(k), (dict, type(None))):
@@ -419,6 +422,9 @@ class PolicyEngine:
             # another device's address: a swapped or outdated address list looks the same, so alert only
             hits.append(("isolate_device" if p["arp_spoof"]["claimed_ip"] == self.gateway_ip else "log_only", "R-ARP-SPOOF",
                          f"ARP message claims {p['arp_spoof']['claimed_ip']} for MAC {p['arp_spoof']['src_mac']}, which does not own it"))
+        if "ip_mac_mismatch" in p:                       # a forwarding device or an outdated address list looks the same: alert only (ADR-015)
+            hits.append(("log_only", "R-IP-MAC", f"IP packets with the address {p['ip_mac_mismatch']['claimed_ip']} come from MAC {p['ip_mac_mismatch']['src_mac']}, "
+                         "which does not own it: redirected through that device, or forged"))
         arp = p.get("arp_reply")
         if arp and arp.get("claimed_ip") == self.gateway_ip and \
                 (arp.get("src_mac") or "").lower() != self.gateway_mac:
@@ -593,7 +599,7 @@ class PolicyEngine:
         duration_x = 1
         if det:
             action, rule, why = det
-            severity = "medium" if rule == "R-MQTT-UNREADABLE" or (rule, action) == ("R-ARP-SPOOF", "log_only") else None
+            severity = "medium" if rule in ("R-MQTT-UNREADABLE", "R-IP-MAC") or (rule, action) == ("R-ARP-SPOOF", "log_only") else None
             if st.units >= c["limit_units"]:             # model evidence raises severity/duration
                 why += f"; device already has {st.units} disjoint windows of model hits"
                 duration_x = 2
