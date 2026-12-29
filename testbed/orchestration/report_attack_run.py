@@ -138,14 +138,13 @@ def arp_checks(packets, events, man):
     after, back = sum(redirected(repair["ts"], float("inf")).values()), set(direct(repair["ts"], float("inf")))
     gw_back = sum(1 for s, dip, m, dm in rows(begin["ts"], end["ts"]) if two_way and dm == own and dip == victim and m == macs.get(claimed))
     attacker_work = sum(1 for s, _, m, _ in rows(begin["ts"], end["ts"]) if m == own and s == attacker_ip)
-    want_ip = victim if two_way else claimed      # the forged ARP the gateway can see claims the victim (two-way) or the gateway
-    forged_captured = sum(1 for ts, ip, mac, _ in arpfacts.claims(packets) if begin["ts"] <= ts <= end["ts"] and mac == forged_mac and ip == want_ip)
+    forged_captured = len(arpfacts.forged_ts(packets, begin, end))   # the attacker's own forged claims, by mode (one shared ground truth)
     visible = end.get("visible", end["frames"] if everyone or two_way else 0)
 
     if mode == "relay":
         effect = set(through) == victims and all(through[v] > direct_during.get(v, 0) for v in victims) and (gw_back > 0 if two_way else True)
     elif mode == "cut":
-        effect = all(v not in through and direct_during.get(v, 0) == 0 for v in victims)
+        effect = end["frames"] > 0 and all(v not in through and direct_during.get(v, 0) == 0 for v in victims)
     else:  # framed: the traffic goes to the framed device, not to us; the captured forged ARP naming it is the proof
         effect = forged_captured > 0
     info = {"mode": mode, "forged_sent": end["frames"], "forged_captured": forged_captured, "visible_expected": visible,

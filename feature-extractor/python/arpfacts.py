@@ -46,6 +46,17 @@ def claims(packets):
             yield ts, socket.inet_ntoa(d[off + 14:off + 18]), d[off + 8:off + 14].hex(":"), d[6:12].hex(":")
 
 
+def forged_ts(packets, begin, end):
+    """Timestamps of the attacker's own forged ARP claims in [begin, end], by the mode it logged: the claim carries the
+    forged MAC (another device's, when 'framed'; else the attacker's own) and names the gateway-facing IP (the victim,
+    for a two-way attack; else the claimed address). Old logs without those fields reduce to (claimed_ip, own_mac). The
+    one ground truth for arp_spoof, shared by label_join.forged_arp and report_attack_run."""
+    own = begin["own_mac"]
+    forged_mac = begin.get("forged_mac", own)
+    want_ip = begin.get("victim_ip", begin["claimed_ip"]) if begin.get("two_way") else begin["claimed_ip"]
+    return [ts for ts, ip, mac, _ in claims(packets) if begin["ts"] <= ts <= end["ts"] and (ip, mac) == (want_ip, forged_mac)]
+
+
 def owners(inventory, macs, gateway_ip):
     """(IP -> MAC, MAC -> device id) from the operator's list."""
     macs = {ip: m.lower() for ip, m in macs.items()}

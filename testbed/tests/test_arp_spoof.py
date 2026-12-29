@@ -160,6 +160,7 @@ def test_report_knows_the_harder_variants():
     assert failed([*base, relayed]) == set() == failed(base, **cut)
     assert failed(base) == effect == failed([*base, relayed], **cut)               # says it relays but does not, and the other way round
     assert failed([*base, *(at(10.5 + t / 2, ip(PLUG, MAC[PLUG])) for t in range(19))], **cut) == effect     # the victim just went on
+    assert failed(base, frames=0, **cut) == effect                                 # a cut that sent no forged frames did not take effect
     back = [at(16.0, ip("10.10.2.10", MAC[GW], PLUG, MAC[EVIL])), at(12.0, arp(PLUG, MAC[EVIL]))]
     assert failed([*base, relayed, *back], 10, 1, two_way=True) == set()
     assert failed([*base, relayed, back[1]], 10, 1, two_way=True) == effect        # the gateway did not fall for it
@@ -182,6 +183,15 @@ def test_ground_truth_is_the_attackers_own_frames_by_mac():
     frames = [arp(GW, MAC[EVIL]), arp(GW, MAC[GW]), arp(GW, MAC[GW], eth=MAC[EVIL]), arp(EVIL, MAC[EVIL])]
     packets = [(t, 1, f, len(f)) for t in (9.0, 11.0, 21.0) for f in frames]
     assert label_join.forged_arp(packets, begin, {"ts": 20.0}) == [11.0]
+
+
+def test_forged_arp_matches_framed_and_two_way():
+    # framed: the forged claim carries another device's MAC, so the old (claimed_ip, own_mac) match missed it
+    fb = {"ts": 10.0, "own_mac": MAC[EVIL], "forged_mac": MAC[PLC], "claimed_ip": GW, "victim_ip": PLUG}
+    assert label_join.forged_arp([(11.0, 1, arp(GW, MAC[PLC]), 0)], fb, {"ts": 20.0}) == [11.0]
+    # two-way: the gateway-facing forgery names the victim's IP, not the gateway's
+    tb = {"ts": 10.0, "own_mac": MAC[EVIL], "claimed_ip": GW, "victim_ip": PLUG, "two_way": True}
+    assert label_join.forged_arp([(12.0, 1, arp(PLUG, MAC[EVIL]), 0)], tb, {"ts": 20.0}) == [12.0]
 
 
 def test_no_flow_is_labelled_by_the_forged_address():
