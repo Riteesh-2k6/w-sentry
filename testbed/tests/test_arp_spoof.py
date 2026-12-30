@@ -79,6 +79,27 @@ def test_two_way_also_deceives_the_gateway_and_repairs_both(lab, monkeypatch):
         attack.arp_spoof()
 
 
+def test_two_way_repair_survives_a_failed_re_resolution(lab, monkeypatch):
+    # Regression: the two-way repair must heal the gateway with the victim's real MAC even when the
+    # victim can no longer be resolved after the attack. The old code re-resolved at repair time;
+    # getmacbyip() -> None then made scapy backfill the attacker's own MAC and re-poison the gateway.
+    sent, _, _ = lab
+    monkeypatch.setattr(attack, "ARP_VICTIM_IP", PLUG)
+    monkeypatch.setattr(attack, "ARP_TWO_WAY", True)
+    seen = {"n": 0}
+
+    def flaky(addr):
+        if addr == PLUG:
+            seen["n"] += 1
+            return MAC[PLUG] if seen["n"] == 1 else None                          # resolves once, then fails
+        return MAC.get(addr)
+
+    monkeypatch.setattr(sys.modules["scapy.all"], "getmacbyip", flaky)
+    attack.arp_spoof()
+    pair = lambda mac: [(MAC[PLUG], GW, mac or MAC[GW]), (MAC[GW], PLUG, mac or MAC[PLUG])]
+    assert [(f["dst"], f["psrc"], f["hwsrc"]) for f in sent] == pair(MAC[EVIL]) * 5 + pair(None) * 4
+
+
 @pytest.mark.parametrize("how,claimed", [("sender", EVIL), ("framed", PLC)])
 def test_disguise_uses_another_devices_mac_but_repairs_under_its_own(lab, monkeypatch, how, claimed):
     sent, events, _ = lab

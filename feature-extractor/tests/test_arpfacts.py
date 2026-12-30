@@ -104,6 +104,16 @@ def test_through_the_policy_engine():
     assert set(e.restricted()) == {"attacker-01"}
 
 
+def test_a_framed_arp_isolates_the_innocent_device_it_names():
+    # Known, disclosed limitation (ADR-015): a frame that carries an innocent device's MAC and claims
+    # the gateway's address makes the fact name that device, so R-ARP-SPOOF isolates the innocent one.
+    # Only the ingress port or radio could tell the attacker apart, and that check does not exist.
+    e = PolicyEngine(allowlist=["gateway"], gateway_ip=GW, inventory={d: i for i, d in DEV.items()})
+    [d] = [e.handle(r) for r in facts(arp(GW, MAC[PLC]))]
+    assert (d["action"], d["rule"], d["src_ip"], d["enforce"]) == ("isolate_device", "R-ARP-SPOOF", PLC, True)
+    assert set(e.restricted()) == {"plc-01"}                                      # the framed device, not the attacker
+
+
 def ip(src, mac, tag=b"", ihl=0x45):
     raw = lambda m: bytes.fromhex(m.replace(":", ""))
     return b"\x02" * 6 + raw(mac) + tag + b"\x08\x00" + bytes([ihl]) + b"\0" * 11 + socket.inet_aton(src) + socket.inet_aton("10.10.2.10")

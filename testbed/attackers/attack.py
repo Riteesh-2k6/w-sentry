@@ -441,7 +441,7 @@ def arp_spoof():
     def repair():
         one(2, own, victim_mac, true, ARP_CLAIM_IP, ARP_VICTIM_IP or ARP_CLAIM_IP)
         if ARP_TWO_WAY:
-            one(2, own, true, getmacbyip(ARP_VICTIM_IP), ARP_VICTIM_IP, ARP_CLAIM_IP)
+            one(2, own, true, victim_mac, ARP_VICTIM_IP, ARP_CLAIM_IP)   # reuse the resolved MAC: re-resolving here can fail and re-poison the gateway
 
     log("arpspoof_begin", claimed_ip=ARP_CLAIM_IP, claimed_mac=true, own_mac=own, forged_mac=forged, sender_mac=sender,
         victim_ip=ARP_VICTIM_IP or "broadcast", two_way=ARP_TWO_WAY, relay=relays(), ops=list(ARP_OPS), rate_pps=min(RATE_PPS, MAX_PPS))
