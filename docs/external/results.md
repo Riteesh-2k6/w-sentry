@@ -63,7 +63,7 @@ Found after the scoring (`python -m models.external.explore`); changes no verdic
 - Macro-F1, all benign units and the 29 flood units: profile 0.52, network 0.46, forest 0.45, one feature 0.57. They are low because 64,334 benign units stand against 29.
 
 ## What this means
-1. The profile's high flood recall and its false alarms both carry over from our own testbed. Its lead over the network does not: 6.7 points here, 14 to 16 in Phase 6.
+1. The profile's high flood recall and its false alarms both carry over from our own testbed. Its lead over the network does not: 6.7 points here, 14.4 and 16.5 in Phase 6.
 2. The 300 s observation is one weak point, a range that allows almost no variation is the other. A longer observation could help with both, but not with the two technical effects (address lookups split by the 2 s grid, and who counts as the starter). Those need a change in how traffic is counted. **None of this was tested. It has to be developed on our own data, because these captures are now used.**
 3. No method is good enough alone: the forest misses the floods, the network and the forest each fail on one device kind, and the profile raises alarms on rare or slightly larger normal traffic.
 
