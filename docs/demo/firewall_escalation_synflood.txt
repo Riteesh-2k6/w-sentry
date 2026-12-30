@@ -1,0 +1,48 @@
+==============================================================================
+W-SENTRY AI firewall -- end-to-end DRY RUN (nothing is enforced)
+==============================================================================
+capture        : exp_20261222T044337Z_attack_syn_flood_v3_s13
+split part     : val  (not used to train the frozen model)
+model          : E-M3-TCN-8/h1a_multiclass_s0 (frozen; sha256 8bd4cf849fa6...)
+pipeline       : pcap -> flows (flowmeter) -> 2 s bins -> TCN -> policy engine -> nftables (dry run)
+mode           : ILLUSTRATION (every 2 s bin is one evidence unit; NON-DEFAULT, shows the full ladder)
+bins (events)  : 648 across 8 devices
+attack (truth) : flood_tcp from attacker-01, 10.0 s (ground truth from the attacker log, not the model)
+
+Escalation on the attacking device (relative to attack start):
+      t+s  device               p_attack  rule           action          nft
+  ------------------------------------------------------------------------
+     1.13  attacker-01             1.000  R-EVID-1       log_only        add element inet iotv2 logged
+     3.13  attacker-01             1.000  R-EVID-LIMIT   rate_limit      add element inet iotv2 limited
+     5.13  attacker-01             1.000  R-EVID-LIMIT   rate_limit      rate_limit
+     7.13  attacker-01             1.000  R-EVID-ISOLATE isolate_device  add element inet iotv2 isolated
+     9.13  attacker-01             1.000  R-EVID-ISOLATE isolate_device  isolate_device
+    11.13  attacker-01             1.000  R-EVID-ISOLATE isolate_device  isolate_device
+
+Outcome:
+  reached observe        : +1.13 s after attack start
+  reached alert          : not reached
+  reached rate_limit     : +3.13 s after attack start
+  reached isolate_device : +7.13 s after attack start
+  benign bins that triggered a restriction : 0
+  devices restricted at end of capture     : ['attacker-01']
+  nftables commands that WOULD be issued   : 9 (none executed)
+
+NOTE: dry run on a recorded capture (see split part above); exploratory, not a detection or
+      real-time claim. A single confident bin never blocks; the model proposes evidence,
+      the policy engine decides.
+      ILLUSTRATION thresholds are NON-DEFAULT; the registered default does not auto-block a short burst.
+
+nftables table the gateway would install (bootstrap, dry run):
+  add table inet iotv2
+  add set inet iotv2 logged { type ipv4_addr; flags timeout; }
+  add set inet iotv2 limited { type ipv4_addr; flags timeout; }
+  add set inet iotv2 blocked { type ipv4_addr; flags timeout; }
+  add set inet iotv2 isolated { type ipv4_addr; flags timeout; }
+  add chain inet iotv2 forward { type filter hook forward priority 0; policy accept; }
+  flush chain inet iotv2 forward
+  add rule inet iotv2 forward ip saddr @isolated drop
+  add rule inet iotv2 forward ip daddr @isolated drop
+  add rule inet iotv2 forward ip saddr @blocked drop
+  add rule inet iotv2 forward ip saddr @limited limit rate over 10/second drop
+  add rule inet iotv2 forward ip saddr @logged log prefix "iotv2-observe " 
