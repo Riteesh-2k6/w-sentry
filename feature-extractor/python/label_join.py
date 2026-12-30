@@ -69,9 +69,10 @@ def ports(w):
 
 
 def forged_arp(packets, begin, end):
-    """Times of the forged ARP messages. begin, end: the arpspoof_begin and arpspoof_end events of the attacker's log."""
-    from arpfacts import claims
-    return [ts for ts, ip, mac, _ in claims(packets) if begin["ts"] <= ts <= end["ts"] and (ip, mac) == (begin["claimed_ip"], begin["own_mac"])]
+    """Times of the attacker's forged ARP messages, mode-aware (arpfacts.forged_ts): framed and two-way claims count too,
+    not only a plain claim to the gateway under the attacker's own MAC. begin, end: its arpspoof_begin/arpspoof_end events."""
+    from arpfacts import forged_ts
+    return forged_ts(packets, begin, end)
 
 
 def resolve_windows(manifest, capture_start, source="auto", root=ROOT):

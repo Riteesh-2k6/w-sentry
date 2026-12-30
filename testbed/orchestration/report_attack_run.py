@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_benign_run as V  # noqa: E402
 import flowmeter  # noqa: E402  (V puts feature-extractor/python on sys.path)
+import arpfacts  # noqa: E402
 import label_join  # noqa: E402
 from label_join import ATTACK_BEGIN  # noqa: E402
 import timebins  # noqa: E402
@@ -102,30 +103,61 @@ def log_matches(family, sent, tcp_flows, end):
 
 
 def arp_checks(packets, events, man):
-    """arp_spoof labels no flow, so the log is held against the capture by MAC address (label_join.forged_arp).
-    Sent to one device only, the forged messages do not reach the gateway: then none may be there. That the attack took
-    effect shows in the victims' IP packets: during it most of each victim's come from the attacker's MAC (it asks for the
-    gateway now and then and gets a true answer too), after the repair none, and each victim is heard directly again.
-    An attacker that does not relay fails this check."""
+    """arp_spoof labels no flow, so the log is held against the capture by MAC. The effect is read from the victims' IP
+    packets, by the mode the attacker logged:
+      relay  (forged_mac is the attacker's own): each victim is redirected through the attacker's MAC during the attack,
+             more than it is heard directly, and (two-way) the gateway's return traffic is redirected too;
+      cut    (relay off): each victim falls silent during the attack (no traffic of its own);
+      framed (another device's MAC is claimed): nothing is redirected to the attacker, so the forged ARP naming that
+             device is the only proof. Old logs without the mode fields read as a one-way relay attack.
+    Every mode also checks that the addresses were repaired and that the attacking host kept doing its own work."""
     ev = {e["event"]: e for e in events if e["event"].startswith("arp")}
     begin, end, repair = (ev.get(k) for k in ("arpspoof_begin", "arpspoof_end", "arp_repair_sent"))
     if not (begin and end and repair):
         return {}, {"arp_attack_ran_and_repaired": False}
     macs, own, claimed = man.get("macs") or {}, begin["own_mac"], begin["claimed_ip"]
-    forged, everyone = len(label_join.forged_arp(packets, begin, end)), begin["victim_ip"] == "broadcast"
-    lan = {d["ip"] for d in man["devices"] if d["ip"].rsplit(".", 1)[0] == claimed.rsplit(".", 1)[0] and macs.get(d["ip"]) != own}
-    victims = lan - {claimed} if everyone else {begin["victim_ip"]}
+    victim, everyone = begin["victim_ip"], begin["victim_ip"] == "broadcast"
+    forged_mac, two_way = begin.get("forged_mac", own), begin.get("two_way", False)
+    mode = "framed" if forged_mac != own else "cut" if not begin.get("relay", True) else "relay"
+    attacker_ip = next((ip for ip, m in macs.items() if m == own), None)
+    lan = {d["ip"] for d in man["devices"] if d["ip"].rsplit(".", 1)[0] == claimed.rsplit(".", 1)[0] and macs.get(d["ip"]) not in (own, None)}
+    victims = (lan - {claimed}) if everyone else {victim}
 
-    def heard(lo, hi):
-        """IP packets by listed source address: (through the attacker, directly)."""
-        n = Counter((socket.inet_ntoa(d[26:30]), d[6:12].hex(":")) for ts, _, d, _ in packets if lo <= ts <= hi and d[12:14] == b"\x08\x00")
-        return ({ip: k for (ip, m), k in sorted(n.items()) if m == own != macs.get(ip, own)}, {ip: k for (ip, m), k in sorted(n.items()) if m == macs.get(ip)})
-    (through, direct), (after, back) = heard(begin["ts"], end["ts"]), heard(repair["ts"], float("inf"))
-    return ({"forged_sent": end["frames"], "forged_captured": forged, "victim": begin["victim_ip"], "victims_packets_through_attacker": through,
-             "victims_packets_direct": {ip: direct.get(ip, 0) for ip in sorted(victims)}, "others_packets_from_attacker_after_repair": sum(after.values())},
-            {"arp_attack_ran_and_repaired": not after and victims <= set(back), "mac_list_complete": all(d["ip"] in macs for d in man["devices"]),
-             "attack_took_effect_on_its_victims_only": set(through) == victims and all(through[ip] > direct.get(ip, 0) for ip in victims),
-             "attacker_log_matches_attack_traffic": end["frames"] > 0 and forged == (end["frames"] if everyone else 0)})
+    def rows(lo, hi):
+        for ts, _, d, _ in packets:
+            if lo <= ts <= hi and d[12:14] == b"\x08\x00" and len(d) >= 34:
+                yield socket.inet_ntoa(d[26:30]), socket.inet_ntoa(d[30:34]), d[6:12].hex(":"), d[0:6].hex(":")
+
+    def redirected(lo, hi):   # a victim's IP seen from the attacker's own MAC: it is forwarding under its own identity
+        return Counter(s for s, _, m, _ in rows(lo, hi) if m == own and macs.get(s, own) != own)
+
+    def direct(lo, hi):
+        return Counter(s for s, _, m, _ in rows(lo, hi) if m == macs.get(s))
+
+    through, direct_during = redirected(begin["ts"], end["ts"]), direct(begin["ts"], end["ts"])
+    after, back = sum(redirected(repair["ts"], float("inf")).values()), set(direct(repair["ts"], float("inf")))
+    gw_back = sum(1 for s, dip, m, dm in rows(begin["ts"], end["ts"]) if two_way and dm == own and dip == victim and m == macs.get(claimed))
+    attacker_work = sum(1 for s, _, m, _ in rows(begin["ts"], end["ts"]) if m == own and s == attacker_ip)
+    forged_captured = len(arpfacts.forged_ts(packets, begin, end))   # the attacker's own forged claims, by mode (one shared ground truth)
+    visible = end.get("visible", end["frames"] if everyone or two_way else 0)
+
+    if mode == "relay":
+        effect = set(through) == victims and all(through[v] > direct_during.get(v, 0) for v in victims) and (gw_back > 0 if two_way else True)
+    elif mode == "cut":
+        effect = end["frames"] > 0 and all(v not in through and direct_during.get(v, 0) == 0 for v in victims)
+    else:  # framed: the traffic goes to the framed device, not to us; the captured forged ARP naming it is the proof
+        effect = forged_captured > 0
+    info = {"mode": mode, "forged_sent": end["frames"], "forged_captured": forged_captured, "visible_expected": visible,
+            "victim": victim, "victims_redirected": dict(sorted(through.items())),
+            "victims_direct_during": {v: direct_during.get(v, 0) for v in sorted(victims)},
+            "gateway_return_redirected": gw_back, "redirected_after_repair": after, "attacker_benign_packets_during": attacker_work}
+    checks = {"arp_attack_ran_and_repaired": after == 0 and victims <= back,
+              "mac_list_complete": all(d["ip"] in macs for d in man["devices"]),
+              "attack_took_effect_on_its_victims_only": effect,
+              "attacker_log_matches_attack_traffic": forged_captured == visible}
+    if "two_way" in begin:          # only new-format logs; the first trials ran attacker-01, which does stop during the attack
+        checks["attacking_host_keeps_working"] = attacker_work > 0
+    return info, checks
 
 
 def window_inside_capture(man):

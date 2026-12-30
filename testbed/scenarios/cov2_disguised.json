@@ -1,0 +1,106 @@
+{
+  "scenario_id": "cov2_disguised",
+  "description": "COV-2 harder-variant smoke run, not data, seed 7. smart-plug-01 (inside the LAN, kept publishing) spoofs ARP for 20 s at 1/s, then repairs: sender disguise: sent from plc-01's MAC, still claiming the plug's own MAC (the fact names nobody). Run with --duration 90.",
+  "attack_family": "arp_spoof",
+  "label_default": "benign",
+  "capture_location": "gateway iot_lan interface (10.10.1.254)",
+  "devices": [
+    {
+      "device_id": "temp-sensor-01",
+      "role": "sensor",
+      "ip": "10.10.1.11",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "smart-plug-01",
+      "role": "smart_plug",
+      "ip": "10.10.1.12",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "plc-01",
+      "role": "plc",
+      "ip": "10.10.1.21",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "plc-poller-01",
+      "role": "modbus_poller",
+      "ip": "10.10.2.22",
+      "protocols": [
+        "modbus"
+      ]
+    },
+    {
+      "device_id": "coap-sensor-01",
+      "role": "coap_sensor",
+      "ip": "10.10.1.31",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "coap-client-01",
+      "role": "coap_client",
+      "ip": "10.10.2.32",
+      "protocols": [
+        "coap"
+      ]
+    },
+    {
+      "device_id": "broker",
+      "role": "mqtt_broker",
+      "ip": "10.10.2.10",
+      "protocols": [
+        "mqtt"
+      ]
+    },
+    {
+      "device_id": "gateway",
+      "role": "gateway",
+      "ip": "10.10.1.254",
+      "protocols": []
+    }
+  ],
+  "env": {
+    "SENSOR_SEED": "71",
+    "PLUG_SEED": "72",
+    "PLC_SEED": "73",
+    "POLLER_SEED": "74",
+    "COAP_SEED": "75",
+    "COAP_CLIENT_SEED": "76",
+    "SENSOR_PERIOD_S": "1.5",
+    "PLUG_PERIOD_S": "0.6",
+    "POLLER_PERIOD_S": "0.6",
+    "COAP_CLIENT_PERIOD_S": "1.5",
+    "POLLER_SERVE": "1",
+    "COAP_CLIENT_FRESH": "1",
+    "COAP_CLIENT_SERVE": "1",
+    "PLUG_ATTACK_FAMILY": "arp_spoof",
+    "PLUG_ATTACK_START_OFFSET_S": "30",
+    "PLUG_ATTACK_DURATION_S": "20",
+    "PLUG_ATTACK_RATE_PPS": "1",
+    "ATTACK_ARP_CLAIM_IP": "10.10.1.254",
+    "ATTACK_ARP_DISGUISE": "sender",
+    "ATTACK_ARP_DISGUISE_IP": "10.10.1.21",
+    "PLUG_IP_FORWARD": "1"
+  },
+  "label_windows": [
+    {
+      "start_offset_s": 30,
+      "end_offset_s": 50,
+      "attacker_ip": "10.10.1.12",
+      "target_ip": "10.10.1.0/24",
+      "claimed_ip": "10.10.1.254",
+      "label": "arp_spoof"
+    }
+  ],
+  "compose_override": "cov2",
+  "smoke": true
+}

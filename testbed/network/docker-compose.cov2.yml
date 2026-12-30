@@ -1,0 +1,20 @@
+# Override for COV-2 harder-variant ARP trials (docs/coverage/plan.md), loaded only by scenarios with
+# "compose_override": "cov2". The ARP attacker is a working device, smart-plug-01, inside the LAN: it keeps publishing
+# while it spoofs, so a detector cannot pass by spotting the attacker fall silent (the COV-3 review lesson). The base
+# smart-plug command already launches attack.py when PLUG_ATTACK_FAMILY is set; this file only hands it the ARP
+# settings and the forwarding switch.
+#
+# PLUG_IP_FORWARD is set explicitly, not left to Docker's default: on for the interception variants (the victim's
+# traffic is relayed through the plug and still reaches the gateway), off for the no-relay "cut" variant (the victim
+# loses its connection). The forged addresses are always repaired when the attack ends.
+services:
+  smart-plug-01:
+    sysctls:
+      net.ipv4.ip_forward: "${PLUG_IP_FORWARD:-0}"
+    environment:
+      ARP_CLAIM_IP: ${ATTACK_ARP_CLAIM_IP:-10.10.1.254}
+      ARP_VICTIM_IP: ${ATTACK_ARP_VICTIM_IP:-}
+      ARP_OPS: ${ATTACK_ARP_OPS:-2}
+      ARP_TWO_WAY: ${ATTACK_ARP_TWO_WAY:-0}
+      ARP_DISGUISE: ${ATTACK_ARP_DISGUISE:-}
+      ARP_DISGUISE_IP: ${ATTACK_ARP_DISGUISE_IP:-}

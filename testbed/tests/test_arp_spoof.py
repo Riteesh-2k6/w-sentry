@@ -41,6 +41,7 @@ def lab(monkeypatch):
     monkeypatch.setattr(attack, "DURATION_S", 5.0)
     monkeypatch.setattr(attack, "ARP_CLAIM_IP", GW)
     monkeypatch.setattr(attack, "ARP_VICTIM_IP", "")
+    monkeypatch.setattr(attack, "relays", lambda: True)
     waits = []
     monkeypatch.setattr(attack.time, "sleep", waits.append)
     return sent, events, waits
@@ -57,6 +58,64 @@ def test_forges_for_the_duration_then_repairs(lab, monkeypatch, victim):
     assert waits == [1.2] * 4                                                     # slower than Linux's 1 s lock
     assert [e["event"] for e in events] == ["arpspoof_begin", "arpspoof_end", "arp_repair_sent"]
     assert events[0]["own_mac"] == MAC[EVIL] and events[0]["claimed_ip"] == GW and events[1]["frames"] == 5
+
+
+def test_requests_and_replies_take_turns(lab, monkeypatch):
+    monkeypatch.setattr(attack, "ARP_OPS", (2, 1))
+    attack.arp_spoof()
+    assert [f["op"] for f in lab[0]] == [2, 1, 2, 1, 2] + [2] * 4 and {f["psrc"] for f in lab[0]} == {GW}
+
+
+def test_two_way_also_deceives_the_gateway_and_repairs_both(lab, monkeypatch):
+    sent, events, _ = lab
+    monkeypatch.setattr(attack, "ARP_VICTIM_IP", PLUG)
+    monkeypatch.setattr(attack, "ARP_TWO_WAY", True)
+    attack.arp_spoof()
+    pair = lambda mac: [(MAC[PLUG], GW, mac or MAC[GW]), (MAC[GW], PLUG, mac or MAC[PLUG])]
+    assert [(f["dst"], f["psrc"], f["hwsrc"]) for f in sent] == pair(MAC[EVIL]) * 5 + pair(None) * 4
+    assert (events[1]["frames"], events[1]["visible"]) == (10, 5)                  # the gateway sees its own half
+    monkeypatch.setattr(attack, "ARP_VICTIM_IP", "")
+    with pytest.raises(SystemExit, match="victim"):
+        attack.arp_spoof()
+
+
+def test_two_way_repair_survives_a_failed_re_resolution(lab, monkeypatch):
+    # Regression: the two-way repair must heal the gateway with the victim's real MAC even when the
+    # victim can no longer be resolved after the attack. The old code re-resolved at repair time;
+    # getmacbyip() -> None then made scapy backfill the attacker's own MAC and re-poison the gateway.
+    sent, _, _ = lab
+    monkeypatch.setattr(attack, "ARP_VICTIM_IP", PLUG)
+    monkeypatch.setattr(attack, "ARP_TWO_WAY", True)
+    seen = {"n": 0}
+
+    def flaky(addr):
+        if addr == PLUG:
+            seen["n"] += 1
+            return MAC[PLUG] if seen["n"] == 1 else None                          # resolves once, then fails
+        return MAC.get(addr)
+
+    monkeypatch.setattr(sys.modules["scapy.all"], "getmacbyip", flaky)
+    attack.arp_spoof()
+    pair = lambda mac: [(MAC[PLUG], GW, mac or MAC[GW]), (MAC[GW], PLUG, mac or MAC[PLUG])]
+    assert [(f["dst"], f["psrc"], f["hwsrc"]) for f in sent] == pair(MAC[EVIL]) * 5 + pair(None) * 4
+
+
+@pytest.mark.parametrize("how,claimed", [("sender", EVIL), ("framed", PLC)])
+def test_disguise_uses_another_devices_mac_but_repairs_under_its_own(lab, monkeypatch, how, claimed):
+    sent, events, _ = lab
+    monkeypatch.setattr(attack, "ARP_DISGUISE", how)
+    monkeypatch.setattr(attack, "ARP_DISGUISE_IP", PLC)
+    attack.arp_spoof()
+    assert [(f["src"], f["hwsrc"]) for f in sent] == [(MAC[PLC], MAC[claimed])] * 5 + [(MAC[EVIL], MAC[GW])] * 4
+    assert (events[0]["own_mac"], events[0]["forged_mac"], events[0]["sender_mac"]) == (MAC[EVIL], MAC[claimed], MAC[PLC])
+    for bad in ("", EVIL, GW, "10.10.1.98", "10.10.2.10"):                         # nobody, itself, the claimed one, no answer, elsewhere
+        monkeypatch.setattr(attack, "ARP_DISGUISE_IP", bad)
+        sent.clear()
+        try:
+            attack.arp_spoof()
+        except SystemExit:
+            pass
+        assert not sent
 
 
 def test_repairs_when_it_breaks_off_and_sends_nothing_if_it_could_not_repair(lab, monkeypatch):
@@ -107,7 +166,32 @@ def test_report_holds_the_log_against_the_capture():
     assert not verdict(e=evs[:2]) and not verdict(e=[{"event": "error", "ts": 1.0}]) and not verdict(m={**man, "macs": {GW: MAC[GW]}})
 
 
-@pytest.mark.parametrize("name", ["ARP_CLAIM_IP", "ARP_VICTIM_IP"])
+def test_report_knows_the_harder_variants():
+    raw = lambda m: bytes.fromhex(m.replace(":", ""))
+    ip = lambda src, mac, dst="10.10.2.10", to=MAC[GW]: raw(to) + raw(mac) + b"\x08\x00" + b"\0" * 12 + bytes(map(int, src.split("."))) + bytes(map(int, dst.split(".")))
+    at = lambda t, f: (t, 1, f, len(f))
+    man = {"macs": MAC, "devices": [{"ip": i} for i in MAC]}
+    quiet = [at(t / 2, ip(i, MAC[i])) for i in (PLUG, PLC, EVIL) for t in range(20)] + [at(30.0, ip(i, MAC[i])) for i in (PLUG, PLC, EVIL)]
+    base = [*quiet, *(at(10.5 + t, ip(EVIL, MAC[EVIL])) for t in range(9)), *(at(10.5 + t, ip(PLC, MAC[PLC])) for t in range(9))]      # only the plug is attacked
+    begin = {"event": "arpspoof_begin", "ts": 10.0, "own_mac": MAC[EVIL], "forged_mac": MAC[EVIL], "sender_mac": MAC[EVIL], "claimed_ip": GW, "victim_ip": PLUG, "two_way": False, "relay": True}
+    failed = lambda p, frames=5, visible=0, **kw: {k for k, ok in report_attack_run.arp_checks(
+        p, [{**begin, **kw}, {"event": "arpspoof_end", "ts": 20.0, "frames": frames, "visible": visible}, {"event": "arp_repair_sent", "ts": 25.0}], man)[1].items() if not ok}
+    relayed, cut = at(15.0, ip(PLUG, MAC[EVIL])), {"relay": False}
+    effect = {"attack_took_effect_on_its_victims_only"}
+    assert failed([*base, relayed]) == set() == failed(base, **cut)
+    assert failed(base) == effect == failed([*base, relayed], **cut)               # says it relays but does not, and the other way round
+    assert failed([*base, *(at(10.5 + t / 2, ip(PLUG, MAC[PLUG])) for t in range(19))], **cut) == effect     # the victim just went on
+    assert failed(base, frames=0, **cut) == effect                                 # a cut that sent no forged frames did not take effect
+    back = [at(16.0, ip("10.10.2.10", MAC[GW], PLUG, MAC[EVIL])), at(12.0, arp(PLUG, MAC[EVIL]))]
+    assert failed([*base, relayed, *back], 10, 1, two_way=True) == set()
+    assert failed([*base, relayed, back[1]], 10, 1, two_way=True) == effect        # the gateway did not fall for it
+    everyone = [*quiet, *(at(10.5 + t, ip(EVIL, MAC[EVIL])) for t in range(9)), at(11.0, arp(GW, MAC[PLC], eth=MAC[PLC]))]
+    assert failed(everyone, 1, 1, victim_ip="broadcast", forged_mac=MAC[PLC], sender_mac=MAC[PLC]) == set()
+    assert failed([*everyone, at(16.0, ip(PLUG, MAC[PLC]))], 1, 1, victim_ip="broadcast", forged_mac=MAC[PLC], sender_mac=MAC[PLC]) == set()  # the framed device passes it on
+    assert failed([p for p in base if not (10 < p[0] < 20 and p[2][6:12] == raw(MAC[EVIL]))] + [relayed]) == {"attacking_host_keeps_working"}
+
+
+@pytest.mark.parametrize("name", ["ARP_CLAIM_IP", "ARP_VICTIM_IP", "ARP_DISGUISE_IP"])
 def test_only_inside_the_lab(monkeypatch, name):
     monkeypatch.setattr(attack, name, "192.168.1.1")
     monkeypatch.setattr(attack, "log", lambda *a, **k: pytest.fail("acted before the check"))
@@ -120,6 +204,15 @@ def test_ground_truth_is_the_attackers_own_frames_by_mac():
     frames = [arp(GW, MAC[EVIL]), arp(GW, MAC[GW]), arp(GW, MAC[GW], eth=MAC[EVIL]), arp(EVIL, MAC[EVIL])]
     packets = [(t, 1, f, len(f)) for t in (9.0, 11.0, 21.0) for f in frames]
     assert label_join.forged_arp(packets, begin, {"ts": 20.0}) == [11.0]
+
+
+def test_forged_arp_matches_framed_and_two_way():
+    # framed: the forged claim carries another device's MAC, so the old (claimed_ip, own_mac) match missed it
+    fb = {"ts": 10.0, "own_mac": MAC[EVIL], "forged_mac": MAC[PLC], "claimed_ip": GW, "victim_ip": PLUG}
+    assert label_join.forged_arp([(11.0, 1, arp(GW, MAC[PLC]), 0)], fb, {"ts": 20.0}) == [11.0]
+    # two-way: the gateway-facing forgery names the victim's IP, not the gateway's
+    tb = {"ts": 10.0, "own_mac": MAC[EVIL], "claimed_ip": GW, "victim_ip": PLUG, "two_way": True}
+    assert label_join.forged_arp([(12.0, 1, arp(PLUG, MAC[EVIL]), 0)], tb, {"ts": 20.0}) == [12.0]
 
 
 def test_no_flow_is_labelled_by_the_forged_address():
@@ -193,3 +286,17 @@ def test_scenarios_and_compose_agree():
         assert w["claimed_ip"] == env["ATTACK_ARP_CLAIM_IP"] == GW and float(env["ATTACK_RATE_PPS"]) <= 2
         for k in ("ATTACK_ARP_CLAIM_IP", "ATTACK_ARP_VICTIM_IP"):
             assert re.search(rf"^\s+{k[7:]}: \$\{{{k}:-", compose, re.M)
+
+
+def test_variant_scenarios_and_compose_agree():
+    base, over = ((ROOT / f"testbed/network/docker-compose{x}.yml").read_text(encoding="utf-8") for x in ("", ".cov2"))
+    names = {p.stem for p in (ROOT / "testbed/scenarios").glob("cov2_*.json")}
+    assert names == {f"cov2_{v}" for v in ("broadcast", "victim", "victim_cut", "two_way", "disguised", "framed")}
+    for name in names:
+        sc = json.loads((ROOT / f"testbed/scenarios/{name}.json").read_text(encoding="utf-8"))
+        env, w = sc["env"], sc["label_windows"][0]
+        assert sc["compose_override"] == "cov2" and sc["smoke"] and env["PLUG_ATTACK_FAMILY"] == w["label"] == "arp_spoof"
+        assert w["attacker_ip"] == PLUG and w["claimed_ip"] == GW and w["target_ip"] == env.get("ATTACK_ARP_VICTIM_IP", "10.10.1.0/24")
+        assert (w["start_offset_s"], w["end_offset_s"]) == (int(env["PLUG_ATTACK_START_OFFSET_S"]), int(env["PLUG_ATTACK_START_OFFSET_S"]) + int(env["PLUG_ATTACK_DURATION_S"]))
+        for k in env:
+            assert f"${{{k}:-" in base + over, k                                     # a name nobody reads would change nothing
