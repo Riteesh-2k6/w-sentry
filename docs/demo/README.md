@@ -6,8 +6,10 @@ One command runs the whole system on a recorded capture and prints what the fire
 PYTHONPATH=. python gateway/demo_firewall.py                 # default: a port scan, safe default config
 PYTHONPATH=. python gateway/demo_firewall.py --list          # allowed captures that contain an attack
 PYTHONPATH=. python gateway/demo_firewall.py --exp <exp_id> --show-ruleset
-PYTHONPATH=. python gateway/demo_firewall.py --exp exp_20261222T040908Z_attack_syn_flood_v3 --illustrate-escalation
+PYTHONPATH=. python gateway/demo_firewall.py --exp exp_20261222T044337Z_attack_syn_flood_v3_s13 --illustrate-escalation
 ```
+
+Every run prints the capture's split part (train / val / test / in no scored split); the frozen model trained on the `train` part only.
 
 Use the interpreter that has torch (here: `C:/ProgramData/anaconda3/python.exe`).
 
@@ -33,14 +35,15 @@ pcap --> flows (flowmeter) --> 2 s time bins --> frozen TCN (evidence) --> polic
 
 2. **`--illustrate-escalation` (non-default).** Counts each 2 s bin as one evidence unit so the full ladder is
    visible on a short capture: observe -> rate_limit -> isolate, ending with a rendered
-   `add element inet iotv2 isolated` (a DROP). This reproduces `monitoring/replay_captures.py`'s sensitivity
-   exploration and is labelled NON-DEFAULT in the header. See `firewall_escalation_synflood.txt`.
+   `add element inet iotv2 isolated` (a DROP). This reproduces one cell of `gateway/monitoring/replay_captures.py`'s
+   sensitivity grid and is labelled NON-DEFAULT in the header. See `firewall_escalation_synflood.txt` (a val-split capture).
 
 ## Honesty / scope
 
-- This is a **dry run on captures that were already recorded and scored** -- exploratory, not a new detection
-  result and not a real-time measurement (same basis as `monitoring/replay_captures.py`). The clock is the end
-  of each 2 s bin.
+- This is a **dry run on recorded captures** -- exploratory, not a new detection result and not a real-time
+  measurement (same basis as `gateway/monitoring/replay_captures.py`). Each run prints which split part the
+  capture is in (the default is in no scored split; the escalation sample is a val capture). The clock is the
+  end of each 2 s bin.
 - Ground truth for the attack line comes from the **attacker's log**, never from the model.
 - The demo refuses captures after the registration cutoff (`check_allowed`), so it cannot touch an unscored
   registered test set.
@@ -50,6 +53,6 @@ Regenerate the sample files:
 
 ```
 PYTHONPATH=. python gateway/demo_firewall.py --show-ruleset --save docs/demo/firewall_default_portscan.txt
-PYTHONPATH=. python gateway/demo_firewall.py --exp exp_20261222T040908Z_attack_syn_flood_v3 \
+PYTHONPATH=. python gateway/demo_firewall.py --exp exp_20261222T044337Z_attack_syn_flood_v3_s13 \
     --illustrate-escalation --show-ruleset --save docs/demo/firewall_escalation_synflood.txt
 ```

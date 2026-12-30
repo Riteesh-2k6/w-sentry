@@ -1,7 +1,7 @@
 """AI firewall, one capture end to end (dry run): packets -> flows -> 2 s bins -> frozen TCN -> policy engine -> nftables text that is printed, never run.
 
-This is an exploratory DRY RUN on a capture that was already recorded and scored. It is not a new
-detection result and not a real-time measurement (same basis as monitoring/replay_captures.py). The
+This is an exploratory DRY RUN on a recorded capture (its split part is printed in the header). It is
+not a new detection result and not a real-time measurement (same basis as monitoring/replay_captures.py). The
 model names no action (ADR-005), a single confident bin never blocks, and no code path here touches a
 real firewall (ADR-011). The clock is the end of each 2 s bin.
 
@@ -65,6 +65,19 @@ def p_of(ev):
     return None
 
 
+def split_part(exp):
+    """Which part of the identity_phase3b_h1a split the capture is in. The frozen model trained on 'train'."""
+    import json
+    try:
+        s = json.loads((ROOT / "experiments/splits/identity_phase3b_h1a.json").read_text())["splits"]
+    except Exception:
+        return "unknown"
+    for part in ("train", "val", "test"):
+        if exp in s[part]["exp_ids"]:
+            return part
+    return "in no scored split"
+
+
 def run(exp, run_name, show_ruleset, illustrate=False):
     lines = []
     def emit(s=""):
@@ -76,8 +89,10 @@ def run(exp, run_name, show_ruleset, illustrate=False):
     events, _forced, _conf = events_of(adapter, rows)
     man = manifest_path(exp)
     protected = protected_from_manifest(man) | {GATEWAY_UPSTREAM}
-    # Illustration mode reproduces replay_captures' "none" exploration: each 2 s bin counts as its own
-    # disjoint evidence unit, so the full escalation ladder (to a DROP) is visible on a short capture.
+    # Illustration mode uses the p>=0.85, span 2 s, limit 2, isolate 4 cell of replay_captures'
+    # sensitivity grid (E-M4-3): each 2 s bin becomes its own disjoint evidence unit, so the full
+    # escalation ladder (to a DROP) is visible on a short capture. NON-DEFAULT; the registered
+    # default (span 16 s) does not auto-block a short burst.
     overrides = {"evidence_span_s": 2.0, "limit_units": 2, "isolate_units": 4} if illustrate else {}
     eng = PolicyEngine(protected, ENGINEERING, inventory=inventory_from_manifest(man), **overrides)
 
@@ -87,6 +102,7 @@ def run(exp, run_name, show_ruleset, illustrate=False):
             ev = {**ev, "window": {**ev["window"], "start_ts": ev["ts"]}}  # shrink window to its end (every_bin)
         d = eng.handle(ev)
         r = nft_apply(d, eng.allowlist)
+        assert not r.get("applied") and not r.get("error"), r  # dry-run invariant: nothing enforced, no render error
         timeline.append((label, ev, d, r.get("commands", []), r.get("error")))
     restricted_end = sorted(eng.restricted())
     eng.close()
@@ -95,6 +111,8 @@ def run(exp, run_name, show_ruleset, illustrate=False):
     emit("W-SENTRY AI firewall -- end-to-end DRY RUN (nothing is enforced)")
     emit("=" * 78)
     emit(f"capture        : {exp}")
+    part = split_part(exp)
+    emit(f"split part     : {part}  ({'the frozen model was TRAINED on this capture' if part == 'train' else 'not used to train the frozen model'})")
     emit(f"model          : E-M3-TCN-8/{run_name} (frozen; sha256 {adapter.sha256[:12]}...)")
     emit(f"pipeline       : pcap -> flows (flowmeter) -> 2 s bins -> TCN -> policy engine -> nftables (dry run)")
     if illustrate:
@@ -146,8 +164,11 @@ def run(exp, run_name, show_ruleset, illustrate=False):
     emit(f"  devices restricted at end of capture     : {restricted_end or 'none'}")
     emit(f"  nftables commands that WOULD be issued   : {total_cmds} (none executed)")
     emit("")
-    emit("NOTE: dry run on an already-scored capture; exploratory, not a detection or real-time claim.")
-    emit("      A single confident bin never blocks; the model proposes evidence, the policy engine decides.")
+    emit("NOTE: dry run on a recorded capture (see split part above); exploratory, not a detection or")
+    emit("      real-time claim. A single confident bin never blocks; the model proposes evidence,")
+    emit("      the policy engine decides.")
+    if illustrate:
+        emit("      ILLUSTRATION thresholds are NON-DEFAULT; the registered default does not auto-block a short burst.")
 
     if show_ruleset:
         emit("")
@@ -165,7 +186,7 @@ def main(argv=None):
     ap.add_argument("--list", action="store_true", help="list allowed captures that contain an attack, then exit")
     ap.add_argument("--show-ruleset", action="store_true")
     ap.add_argument("--illustrate-escalation", action="store_true",
-                    help="NON-DEFAULT: count each 2 s bin as one evidence unit so the full observe->alert->rate_limit->isolate ladder (a rendered DROP) is visible on a short capture")
+                    help="NON-DEFAULT: count each 2 s bin as one evidence unit so the full observe->rate_limit->isolate ladder (a rendered DROP) is visible on a short capture")
     ap.add_argument("--save", metavar="PATH", help="also write the report text here")
     a = ap.parse_args(argv)
     if a.list:

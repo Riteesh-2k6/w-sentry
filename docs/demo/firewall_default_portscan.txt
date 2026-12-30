@@ -2,6 +2,7 @@
 W-SENTRY AI firewall -- end-to-end DRY RUN (nothing is enforced)
 ==============================================================================
 capture        : exp_20261222T042651Z_attack_port_scan_v3
+split part     : in no scored split  (not used to train the frozen model)
 model          : E-M3-TCN-8/h1a_multiclass_s0 (frozen; sha256 8bd4cf849fa6...)
 pipeline       : pcap -> flows (flowmeter) -> 2 s bins -> TCN -> policy engine -> nftables (dry run)
 bins (events)  : 664 across 8 devices
@@ -23,8 +24,9 @@ Outcome:
   devices restricted at end of capture     : none
   nftables commands that WOULD be issued   : 6 (none executed)
 
-NOTE: dry run on an already-scored capture; exploratory, not a detection or real-time claim.
-      A single confident bin never blocks; the model proposes evidence, the policy engine decides.
+NOTE: dry run on a recorded capture (see split part above); exploratory, not a detection or
+      real-time claim. A single confident bin never blocks; the model proposes evidence,
+      the policy engine decides.
 
 nftables table the gateway would install (bootstrap, dry run):
   add table inet iotv2
