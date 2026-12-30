@@ -10,7 +10,7 @@ COV-1 (failed MQTT logins), COV-2 (ARP spoofing) and COV-3 (password guessing on
 ## Known when written
 - Every result up to and including Phase 6 (`docs/phase6/results.md`), the external test (`docs/external/results.md`), and the two coverage smoke trials: **E-COV2-SMOKE** (seed 7, both ARP variants work; `docs/coverage/plan.md`) and **E-COV3-SMOKE** (seed 7, login brute force built, labels confirmed by an independent review).
 - The frozen models and their hashes (`m3_frozen_models.json`, `p4_frozen.json`): the profile (21 features, 150 units, threshold 0.5), the network `tcn_2s`, the forest `rf_bin2s` (binary, seeds 0/1/2, threshold 0.5).
-- COV-1 rule `R-MQTT-LOGIN` (ADR-014) and COV-2 rule `R-ARP-SPOOF` (ADR-015) as built; the COV-2 source-MAC / IP-MAC consistency check is **PR #46 (review + trials pending)** — see *Open decisions*.
+- COV-1 rule `R-MQTT-LOGIN` (ADR-014) and COV-2 rule `R-ARP-SPOOF` (ADR-015) as built; the COV-2 source-MAC / IP-MAC consistency check from **PR #46** is in scope (decided 2026-12-29) and must be merged into `v2` before registration — see *Decisions* and the sequencing gate.
 - The smoke captures used only to see that everything runs; no detector score was computed on them.
 - **Expected before any score (COV-3):** the 300 s observation window holds no login (decided 2026-12-29), so benign logins that follow are novel to the profile. As in Phase 6, the profile is therefore likely to **miss** the COV-3 benign-FPR limit; the supervised TCN, not a novelty detector, is the more likely of the two to meet it. The design and limit stay as they are; this is recorded so the result is not reinterpreted afterward.
 
@@ -58,7 +58,7 @@ Per capture/variant/direction/device: recall over the full attack window; attack
 A capture older than the registration commit; a changed hash; scoring before both sets are complete; a second scoring. An invalid run is reported and repeated only if no score was seen.
 
 ## Other methods on these captures
-Only the frozen methods named here may be scored. Any other method (e.g. a retrained model, or the source-MAC check if added later) may be scored only under its own protocol, frozen and registered before the first seed-53/59 capture exists; otherwise these captures count as **used** for it.
+Only the frozen methods named here may be scored. Any other method (e.g. a retrained model) may be scored only under its own protocol, frozen and registered before the first seed-53/59 capture exists; otherwise these captures count as **used** for it.
 
 ## What this cannot show
 - COV-1..3 are virtual devices without a radio: they widen attack-category coverage, not the evidence for wireless networks.
@@ -66,9 +66,10 @@ Only the frozen methods named here may be scored. Any other method (e.g. a retra
 - COV-2 limits are partly **met by construction** while the attack uses the attacker's own MAC and Docker's default relaying; the harder variants exist to make the evaluation meaningful.
 - Same-LAN guessing (COV-3) and victim-only unicast ARP (COV-2) are invisible at the gateway; reported as known blind spots needing a sensor at the switch/AP.
 
-## Open decisions for the project lead (confirm before registration)
-1. **COV-1:** confirm N=5 refusals / W=60 s, or set other values (fixed on seed-7 dev captures).
-2. **COV-2 variant set:** which of the harder variants are in the campaign; and **is the source-MAC/IP-MAC check (PR #46) merged and in-scope** for COV-2, or deferred to its own protocol?
-3. **COV-2 counting:** does an alert without a restriction count as "reported"; is the attack counted or the message; does the label window run to the repair?
-4. **COV-3:** confirm benign login rate (`LOGIN_PERIOD_S`), guesses per connection, attacker rate, and **whether the 300 s observation window contains logins**.
-5. **Counts:** confirm ≥5 attack per variant/set and ≥2 benign per set are achievable in the campaign's recording time.
+## Decisions (resolved 2026-12-29 by the project lead)
+These were the five open parameters; each is now fixed and folded into the sections above. Values were tuned on the seed-7 development captures and do not change after the `REGISTERED` commit.
+1. **COV-1 threshold:** `R-MQTT-LOGIN` = **5 refused CONNACKs from one device within 60 s** (*Development step*, *Methods*).
+2. **COV-2 scope and variants:** the source-MAC / IP-MAC consistency check (**PR #46**) is **in scope** for COV-2, frozen and registered with `R-ARP-SPOOF`; **PR #46 must merge into `v2` before registration** (sequencing gate). Variant set: (a) broadcast, (b) victim-only, (c) another device's MAC, (d) forged requests, (e) gateway-forgery about a victim, (f) non-relaying; relaying is set explicitly per capture (*Data*, *Methods*).
+3. **COV-2 counting:** an alert that **names the correct device** counts as "reported" (a restriction is not required); the **attack run** is counted, not the message; the **label window runs to the ARP repair** (*Development step*, *Units and ground truth*).
+4. **COV-3 schedule:** up to **3 guesses per connection** (`LOGIN_TRIES=3`), attacker rate **≤20 connections/s**, benign-login period **`LOGIN_PERIOD_S` ≈ 20 s**; the **300 s observation window contains no login**, so benign logins are novel to the profile — which is therefore expected to miss the COV-3 benign-FPR limit, the TCN the more likely of the two to meet it (*Known when written*, *Development step*, *Data*).
+5. **Counts:** **≥5 attack captures per variant/set and ≥2 benign per set** are achievable in the campaign's recording time (*Limits*).
